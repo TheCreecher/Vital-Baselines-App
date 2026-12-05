@@ -9,6 +9,12 @@ export interface SettingsState {
   /** False until the first-launch setup is finished or skipped. */
   onboarded: boolean;
   showSteps: boolean;
+  /** "Don't show again on launch" for the privacy and data notice. */
+  hideLaunchNotice: boolean;
+  setHideLaunchNotice: (on: boolean) => void;
+  /** True between saving the first profile and finishing Step 3 (metric picker). */
+  metricsPending: boolean;
+  setMetricsPending: (on: boolean) => void;
   setAppName: (name: string) => void;
   setTheme: (theme: ThemeChoice) => void;
   togglePurpose: (p: Purpose) => void;
@@ -21,6 +27,14 @@ export interface UIState {
   settingsOpen: boolean;
   setupOpen: boolean;
   unlocked: boolean;
+  /** The launch notice was acknowledged during this app session. */
+  noticeAcked: boolean;
+  noticeOpen: boolean;
+  ackNotice: () => void;
+  openNotice: () => void;
+  metricPickerOpen: boolean;
+  openMetricPicker: () => void;
+  closeMetricPicker: () => void;
   openSettings: () => void;
   closeSettings: () => void;
   openSetup: () => void;

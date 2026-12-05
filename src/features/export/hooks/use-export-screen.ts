@@ -15,10 +15,12 @@ import { PANELS } from '@/features/labs/utils/lab-catalog';
 import { useLogStore } from '@/features/log/store/log-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
-import { usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { type ReportSection, usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { useSelectionStore } from '@/features/selection/store/selection-store';
+import { useReportAvailability } from '@/features/export/hooks/use-report-availability';
 import { useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
-import { countRecords, readAllStores, writeAllStores, writeSafetyBackup } from '@/lib/db';
+import { SCHEMA_VERSION, countRecords, readAllStores, writeAllStores, writeSafetyBackup } from '@/lib/db';
 import { displayName, useSettingsStore } from '@/features/settings/store/settings-store';
 import { addDays, daysBetween, endOfDay, fmtHoursMinutes, startOfDay } from '@/lib/dates';
 import { trimNumber, unitSpec } from '@/lib/units';
@@ -58,7 +60,9 @@ export function useExportScreen() {
   const entries = useLogStore((s) => s.entries);
   const meals = useNutritionStore((s) => s.meals);
   const labs = useLabsStore();
-  const sections = usePrefsStore((s) => s.sections);
+  const chosen = usePrefsStore((s) => s.sections);
+  const available = useReportAvailability();
+  const sections = Object.fromEntries(Object.entries(chosen).map(([k, v]) => [k, v && available[k as ReportSection]])) as Record<ReportSection, boolean>;
   const toggleSection = usePrefsStore((s) => s.toggleSection);
   const lockEnabled = usePrefsStore((s) => s.lockEnabled);
   const setLock = usePrefsStore((s) => s.setLock);
@@ -66,7 +70,7 @@ export function useExportScreen() {
   const [preset, setPresetState] = useState<RangePreset>('7');
   const [startDate, setStartDate] = useState(() => startOfDay(addDays(new Date(), -6)));
   const [endDate, setEndDate] = useState(() => new Date());
-  const [busy, setBusy] = useState<'pdf' | 'share' | 'json' | 'csv' | 'restore' | null>(null);
+  const [busy, setBusy] = useState<'pdf' | 'share' | 'json' | 'transfer' | 'csv' | 'restore' | null>(null);
   const [lastPDF, setLastPDF] = useState<File | null>(null);
 
   const mine = entries.filter((e) => e.profileID === profile.id);
@@ -162,13 +166,29 @@ export function useExportScreen() {
       await share(f, 'application/pdf', 'com.adobe.pdf');
     });
 
+  const snapshot = (name: string) => {
+    const payload = { app: 'vital-baselines', version: 2, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), stores: readAllStores() };
+    return writeTemp(name, JSON.stringify(payload, null, 2));
+  };
+
   const exportJSON = () =>
     run('json', async () => {
       if (!(await unlock('Unlock to back up your data'))) return;
-      const payload = { app: 'vital-baselines', version: 2, exportedAt: new Date().toISOString(), stores: readAllStores() };
-      const f = writeTemp(`${fileStem()}-backup-${stamp()}.json`, JSON.stringify(payload, null, 2));
+      const f = snapshot(`${fileStem()}-backup-${stamp()}.json`);
       Presets.System.notificationSuccess();
       await share(f, 'application/json', 'public.json');
+    });
+
+  const transfer = () =>
+    run('transfer', async () => {
+      if (!(await unlock('Unlock to transfer your data'))) return;
+      const f = snapshot(`${fileStem()}-transfer-${stamp()}.json`);
+      Presets.System.notificationSuccess();
+      await share(f, 'application/json', 'public.json');
+      Alert.alert(
+        'Before you wipe this phone',
+        `Open ${f.name} on the new device and restore it there. Check the record counts match before you erase anything here.`,
+      );
     });
 
   const exportCSV = () =>
@@ -198,12 +218,17 @@ export function useExportScreen() {
         return;
       }
       const when = (parsed as { exportedAt?: string }).exportedAt;
+      const schema = (parsed as { schemaVersion?: number }).schemaVersion;
+      if (typeof schema === 'number' && schema > SCHEMA_VERSION) {
+        Alert.alert('Update the app first', `This backup was made with data schema v${schema}. This copy of the app reads up to v${SCHEMA_VERSION}. Update the app, then restore again.`);
+        return;
+      }
       const counts = countRecords(stores)
         .map((c) => `${c.label}: ${c.count}`)
         .join('\n');
       confirmDelete({
         title: 'Replace everything with this backup?',
-        message: `All profiles, logs, meals, labs and settings on this phone will be replaced with the backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}. A safety copy of your current data is saved first.\n\nBackup contains:\n${counts}`,
+        message: `All profiles, logs, meals, labs and settings on this phone will be replaced with the backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}. A safety copy of your current data is saved first.\n\nSchema: v${schema ?? 'older'} (this app v${SCHEMA_VERSION})\nBackup contains:\n${counts}`,
         confirmLabel: 'Restore',
         onConfirm: () => {
           writeSafetyBackup('Before restore');
@@ -216,6 +241,7 @@ export function useExportScreen() {
             usePrefsStore.persist.rehydrate(),
             useWearablesStore.persist.rehydrate(),
             useSettingsStore.persist.rehydrate(),
+            useSelectionStore.persist.rehydrate(),
           ]).then(() => {
             Presets.System.notificationSuccess();
             Alert.alert('Backup restored', 'Your data has been restored from the backup.');
@@ -250,6 +276,7 @@ export function useExportScreen() {
     setEnd,
     days,
     sections,
+    available,
     toggleSection,
     summaries,
     anySection,
@@ -258,6 +285,7 @@ export function useExportScreen() {
     generatePDF,
     sharePDF,
     exportJSON,
+    transfer,
     exportCSV,
     restore,
     lockEnabled,

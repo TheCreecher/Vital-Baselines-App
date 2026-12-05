@@ -9,6 +9,7 @@ import { PillToggle } from '@/components/pill-toggle';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
 import { ActionTile } from '@/features/export/components/action-tile';
+import { TransferGuideCard } from '@/features/export/components/transfer-guide-card';
 import { VisitPresetsCard } from '@/features/export/components/visit-presets-card';
 import { SectionToggleRow } from '@/features/export/components/section-toggle-row';
 import { useExportScreen } from '@/features/export/hooks/use-export-screen';
@@ -56,12 +57,12 @@ export default function ExportScreen() {
           </View>
         </View>
         <View>
-          <SectionToggleRow icon="clipboard-pulse-outline" color={Palette.mint} title="Body deltas & composition" subtitle="Weight, body fat, measurements" summary={s.summaries.body} value={s.sections.body} onToggle={() => s.toggleSection('body')} />
-          <SectionToggleRow icon="weather-night" color={Palette.sky} title="Sleep & apnea" subtitle="Sleep, AHI, PAP usage" summary={s.summaries.sleep} value={s.sections.sleep} onToggle={() => s.toggleSection('sleep')} />
-          <SectionToggleRow icon="silverware-fork-knife" color={Palette.mint} title="Fasting & macros" subtitle="Fasting windows, nutrition, calories" summary={s.summaries.fasting} value={s.sections.fasting} onToggle={() => s.toggleSection('fasting')} />
+          {s.available.body ? <SectionToggleRow icon="clipboard-pulse-outline" color={Palette.mint} title="Body deltas & composition" subtitle="Weight, body fat, measurements" summary={s.summaries.body} value={s.sections.body} onToggle={() => s.toggleSection('body')} /> : null}
+          {s.available.sleep ? <SectionToggleRow icon="weather-night" color={Palette.sky} title="Sleep & apnea" subtitle="Sleep, AHI, PAP usage" summary={s.summaries.sleep} value={s.sections.sleep} onToggle={() => s.toggleSection('sleep')} /> : null}
+          {s.available.fasting ? <SectionToggleRow icon="silverware-fork-knife" color={Palette.mint} title="Fasting & macros" subtitle="Fasting windows, nutrition, calories" summary={s.summaries.fasting} value={s.sections.fasting} onToggle={() => s.toggleSection('fasting')} /> : null}
           <SectionToggleRow icon="pill" color={Palette.violet} title="Meds & supplements" subtitle="Current medications and supplements" summary={s.summaries.meds} value={s.sections.meds} onToggle={() => s.toggleSection('meds')} />
-          <SectionToggleRow icon="eye-outline" color={Palette.violet} title="Vision & eye health" subtitle="Vision, eye pressure, screen time" summary={s.summaries.vision} value={s.sections.vision} onToggle={() => s.toggleSection('vision')} />
-          <SectionToggleRow icon="flask-outline" color={Palette.lavender} title="Labs & health markers" subtitle="Latest lab results and trends" summary={s.summaries.labs} value={s.sections.labs} onToggle={() => s.toggleSection('labs')} />
+          {s.available.vision ? <SectionToggleRow icon="eye-outline" color={Palette.violet} title="Vision & eye health" subtitle="Vision, eye pressure, screen time" summary={s.summaries.vision} value={s.sections.vision} onToggle={() => s.toggleSection('vision')} /> : null}
+          {s.available.labs ? <SectionToggleRow icon="flask-outline" color={Palette.lavender} title="Labs & health markers" subtitle="Latest lab results and trends" summary={s.summaries.labs} value={s.sections.labs} onToggle={() => s.toggleSection('labs')} /> : null}
         </View>
       </Card>
 
@@ -74,7 +75,11 @@ export default function ExportScreen() {
         <ActionTile icon="code-json" color={Palette.lavender} title="Export JSON" subtitle="Full data backup" busy={s.busy === 'json'} onPress={s.exportJSON} />
         <ActionTile icon="backup-restore" color={Palette.lavender} title="Restore" subtitle="From a backup file" busy={s.busy === 'restore'} onPress={s.restore} />
       </View>
-      <ActionTile icon="file-table-outline" color={Palette.mint} title="Export CSV" subtitle="Data for your own analysis" busy={s.busy === 'csv'} onPress={s.exportCSV} />
+      <View className="flex-row gap-2">
+        <ActionTile icon="cellphone-arrow-down" color={Palette.sky} title="Transfer Between Devices" subtitle="Send a JSON snapshot" busy={s.busy === 'transfer'} onPress={s.transfer} />
+        <ActionTile icon="file-table-outline" color={Palette.mint} title="Export CSV" subtitle="Data for your own analysis" busy={s.busy === 'csv'} onPress={s.exportCSV} />
+      </View>
+      <TransferGuideCard />
 
       <Card compact>
         <View className="flex-row items-center gap-3">

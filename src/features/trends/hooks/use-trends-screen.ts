@@ -6,11 +6,12 @@ import { profileEntries, useLogStore } from '@/features/log/store/log-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
 import type { ChartMarker, RangeID } from '@/features/trends/types/trends';
-import { buildSeries, deltas, inRange, perEntryChanges, rangeStart } from '@/features/trends/utils/metrics';
+import { METRICS, buildSeries, deltas, metricKey, inRange, perEntryChanges, rangeStart } from '@/features/trends/utils/metrics';
+import { useSelection } from '@/features/selection/store/selection-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { examDateOf } from '@/features/exams/utils/rx';
 import { panelByID } from '@/features/labs/utils/lab-catalog';
-import { fmtShort } from '@/lib/dates';
+import { endOfDay, fmtShort, localTime, startOfDay } from '@/lib/dates';
 import { trimNumber } from '@/lib/units';
 
 export function useTrendsScreen() {
@@ -23,8 +24,17 @@ export function useTrendsScreen() {
   const results = useLabsStore((s) => s.results);
   const ouraDays = useWearablesStore((s) => s.days);
   const [range, setRange] = useState<RangeID>('7D');
-  const [metricA, setMetricA] = useState('weight');
-  const [metricB, setMetricB] = useState<string | null>('n_net');
+  const [pickedA, setMetricA] = useState('weight');
+  const [pickedB, setMetricB] = useState<string | null>('n_net');
+  const sel = useSelection();
+  const metrics = METRICS.filter((m) => {
+    const k = metricKey(m.id);
+    return k === null || sel.isOn(k);
+  });
+  const nothingSelected = metrics.every((m) => metricKey(m.id) === null);
+  const ids = metrics.map((m) => m.id);
+  const metricA = ids.includes(pickedA) ? pickedA : (ids[0] ?? 'weight');
+  const metricB = pickedB && ids.includes(pickedB) && pickedB !== metricA ? pickedB : null;
 
   const now = Date.now();
   const entries = profileEntries(allEntries, profile.id);
@@ -41,7 +51,7 @@ export function useTrendsScreen() {
       .filter((m) => m.profileID === profile.id)
       .map((m) => ({
         id: m.id,
-        t: new Date(m.startDate).getTime(),
+        t: localTime(m.startDate),
         label: m.name,
         detail: m.dose,
         tone: m.kind === 'medication' ? ('violet' as const) : ('mint' as const),
@@ -49,11 +59,11 @@ export function useTrendsScreen() {
       })),
     ...conditions
       .filter((c) => c.profileID === profile.id)
-      .map((c) => ({ id: c.id, t: new Date(c.diagnosedAt).getTime(), label: c.name, detail: 'Diagnosed', tone: c.tone, kind: 'condition' as const })),
+      .map((c) => ({ id: c.id, t: localTime(c.diagnosedAt), label: c.name, detail: 'Diagnosed', tone: c.tone, kind: 'condition' as const })),
     ...examMarkers(entries),
     ...labMarkers(results, profile.id),
   ].sort((a, b) => a.t - b.t);
-  const markers = allMarkers.filter((m) => m.t >= chartStart && m.t <= now);
+  const markers = allMarkers.filter((m) => m.t >= startOfDay(chartStart).getTime() && m.t <= endOfDay(now).getTime());
   const isMed = (m: ChartMarker) => m.kind === 'medication' || m.kind === 'supplement' || m.kind === 'treatment';
   const medEvents = (markers.some(isMed) ? markers : allMarkers).filter(isMed).slice(-4).reverse();
   const isExam = (m: ChartMarker) => m.kind === 'exam' || m.kind === 'lab';
@@ -66,6 +76,8 @@ export function useTrendsScreen() {
   const insight = buildInsight(seriesA.metric.label, seriesA.unit, seriesA.digits, dA, seriesB?.metric.label, dB);
 
   return {
+    metrics,
+    nothingSelected,
     range,
     setRange,
     metricA,
@@ -94,7 +106,7 @@ function examMarkers(entries: LogEntry[]): ChartMarker[] {
     .filter((e) => typeof e.values.exam_date === 'string' || Object.keys(e.values).some((k) => k.startsWith('gl_') || k.startsWith('cl_')))
     .map((e) => ({
       id: `exam-${e.id}`,
-      t: new Date(examDateOf(e)).getTime(),
+      t: localTime(examDateOf(e)),
       label: 'Eye exam',
       detail: typeof e.values.exam_kind === 'string' ? e.values.exam_kind : 'Rx updated',
       tone: 'amber' as const,
@@ -107,7 +119,7 @@ function labMarkers(results: { id: string; profileID: string; panelID: Parameter
   for (const r of results) {
     if (r.profileID !== profileID) continue;
     const day = r.date.slice(0, 10);
-    const cur = byDay.get(day) ?? { t: new Date(r.date).getTime(), panels: [], id: r.id };
+    const cur = byDay.get(day) ?? { t: localTime(day), panels: [], id: r.id };
     cur.panels.push(panelByID(r.panelID).short);
     byDay.set(day, cur);
   }

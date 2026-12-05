@@ -45,12 +45,73 @@ export interface Targets {
   fat: number;
   fiber: number;
   micros: Record<string, number>;
+  /** Optional upper bounds (macro or micro key → amount). */
+  upper?: Record<string, number>;
+  plan?: NutritionPlan;
+  metabolic?: MetabolicInputs;
+}
+
+export type PlanMode = 'carbCap' | 'weight' | 'split' | 'custom';
+export type WeightBasis = 'current' | 'goal' | 'lean';
+export type BodyProfile = 'male' | 'female' | 'custom';
+export type BMRFormula = 'mifflin' | 'katch';
+export type GoalOffset = 'cut' | 'maintain' | 'gain';
+
+export interface NutritionPlan {
+  mode: PlanMode;
+  presetID: string;
+  /** Hard-carb-cap: net carb grams. */
+  carbCap: number;
+  /** Protein share of the calories left after carbs (carb-cap) or of total (split). */
+  proteinPct: number;
+  fatPct: number;
+  carbPct: number;
+  /** Weight-anchored. */
+  proteinPerKg: number;
+  basis: WeightBasis;
+  satFatCap: boolean;
+  addedSugarCap: boolean;
+}
+
+export interface MetabolicInputs {
+  /** Centimetres, kilograms, years. Stored metric, shown in the profile's units. */
+  heightCm?: number;
+  weightKg?: number;
+  goalWeightKg?: number;
+  age?: number;
+  bodyFatPct?: number;
+  profile: BodyProfile;
+  /** Multiplier: 1.2, 1.375, 1.55, 1.725 or 1.9. */
+  activity: number;
+  formula: BMRFormula;
+  goal: GoalOffset;
+  /** kcal added to TDEE (negative for a cut). */
+  offset: number;
+}
+
+export interface LifestylePreset {
+  id: string;
+  name: string;
+  mode: PlanMode;
+  note: string;
+  carbCap?: number;
+  proteinPct?: number;
+  fatPct?: number;
+  carbPct?: number;
+  kcalRange?: [number, number];
+  softCap?: number;
+  foodNotes?: string[];
 }
 
 export interface MicroDef {
   key: string;
   label: string;
   unit: string;
+  hint?: string;
+}
+
+export interface CustomMicro extends MicroDef {
+  profileID: string;
 }
 
 export interface NutritionState {
@@ -67,4 +128,7 @@ export interface NutritionState {
   saveMealAsSaved: (mealID: string) => void;
   deleteSaved: (id: string) => void;
   setTargets: (profileID: string, targets: Targets) => void;
+  customMicros: CustomMicro[];
+  addCustomMicro: (profileID: string, label: string, unit: string) => string;
+  removeCustomMicro: (key: string) => void;
 }

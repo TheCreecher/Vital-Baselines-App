@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
 import type { Condition, LabResult, Med, PanelDef } from '@/features/labs/types/labs';
 import { PANELS } from '@/features/labs/utils/lab-catalog';
+import { useSelection } from '@/features/selection/store/selection-store';
 import { readMarker, type MarkerReading } from '@/features/labs/utils/lab-display';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
 
@@ -37,7 +38,8 @@ export function useLabsScreen() {
   const [medsOpen, setMedsOpen] = useState(true);
   const [condOpen, setCondOpen] = useState(true);
 
-  const views: PanelView[] = PANELS.map((panel) => {
+  const sel = useSelection();
+  const views: PanelView[] = PANELS.filter((panel) => sel.isOn(`panel:${panel.id}`)).map((panel) => {
     const list = panelResults(results, profile.id, panel.id);
     const markers = markersFor(panel.id, custom, profile.id);
     const keyMarker = markers.find((mk) => mk.key === panel.keyMarker) ?? markers.find((mk) => list[0]?.values[mk.key] !== undefined) ?? markers[0];
@@ -69,6 +71,8 @@ export function useLabsScreen() {
   const myConditions = conditions.filter((c) => c.profileID === profile.id);
 
   return {
+    showQuick: sel.isOn('lab:quick'),
+    noPanels: views.length === 0,
     profile,
     units,
     views,

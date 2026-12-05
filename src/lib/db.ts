@@ -13,7 +13,7 @@ export const sqliteStorage: StateStorage = {
   },
 };
 
-export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs', 'vl-wearables', 'vl-settings'] as const;
+export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs', 'vl-wearables', 'vl-settings', 'vl-selection'] as const;
 
 /** Bump with every data-shape change; `migrate` runs once per step. */
 export const SCHEMA_VERSION = 3;

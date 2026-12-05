@@ -57,7 +57,7 @@ export default function LabsScreen() {
           <ScreenHeader icon="flask-outline" iconColor={Palette.lavender} title="Medical" subtitle="Labs, medications, conditions and visit prep" art={require('../../assets/images/art/mascot-labs.png')} />
         </Card>
 
-        <LabQuickStatus onJump={setPanel} />
+        {s.showQuick ? <LabQuickStatus onJump={setPanel} /> : null}
 
         <Card compact>
           <CardHeader icon="flask-outline" title="Lab panels">
@@ -76,7 +76,8 @@ export default function LabsScreen() {
                 <PanelRow view={v} trends={s.panelMode === 'trends'} onPress={() => setPanel(v.panel.id)} />
               </View>
             ))}
-            {s.visiblePanels.length === 0 ? <Text className="py-3 text-xs text-muted">No panels with two or more tests yet.</Text> : null}
+            {s.noPanels ? <Text className="py-3 text-xs text-muted">No lab panels selected. Choose them in Settings › Choose tracked metrics.</Text> : null}
+            {!s.noPanels && s.visiblePanels.length === 0 ? <Text className="py-3 text-xs text-muted">No panels with two or more tests yet.</Text> : null}
             {!s.showExpanded && s.hiddenCount > 0 ? (
               <Pressable accessibilityRole="button" onPress={() => s.setShowExpanded(true)} className="border-t border-border py-2">
                 <Text className="text-xs font-semibold text-lavender">Show {s.hiddenCount} expanded panels · CBC, Thyroid, Metabolic, Vitamins, Hormones</Text>

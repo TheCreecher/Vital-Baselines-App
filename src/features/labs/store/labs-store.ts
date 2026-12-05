@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { CustomMarker, LabResult, LabsState, MarkerDef, PanelID, Range } from '@/features/labs/types/labs';
 import { MARKERS } from '@/features/labs/utils/lab-catalog';
+import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
@@ -24,8 +25,10 @@ export const useLabsStore = create<LabsState>()(
         const mine = { ...(get().ranges[profileID] ?? {}), [key]: range };
         set({ ranges: { ...get().ranges, [profileID]: mine } });
       },
-      addCustomMarker: (marker) =>
-        set({ customMarkers: [...get().customMarkers, { ...marker, key: `cm_${uid('k')}`, panelID: 'custom' }] }),
+      addCustomMarker: (marker) => {
+        set({ customMarkers: [...get().customMarkers, { ...marker, key: `cm_${uid('k')}`, panelID: 'custom' }] });
+        useSelectionStore.getState().enable(marker.profileID, ['panel:custom']);
+      },
       removeCustomMarker: (key) => set({ customMarkers: get().customMarkers.filter((c) => c.key !== key) }),
       upsertMed: (med) => {
         if (med.id) {

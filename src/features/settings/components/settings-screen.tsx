@@ -21,10 +21,12 @@ import { type ThemeChoice, useThemeSwitch } from '@/components/theme-switch-host
 import { Palette } from '@/constants/theme';
 import { useLabsStore } from '@/features/labs/store/labs-store';
 import { useLogStore } from '@/features/log/store/log-store';
-import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
+import { MICROS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { usePrefsStore } from '@/features/prefs/store/prefs-store';
-import { ensureProfileID, useActiveProfile } from '@/features/profile/store/profile-store';
+import { ensureProfileID, useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
 import { loadSampleData, removeSampleData } from '@/features/seed/sample-data';
+import { useSelectionStore } from '@/features/selection/store/selection-store';
+import { legacyKeys } from '@/features/selection/utils/pick-catalog';
 import { DEFAULT_APP_NAME, displayName, PURPOSES, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import { diagnosticText } from '@/features/settings/utils/diagnostics';
 import { cn } from '@/lib/cn';
@@ -69,6 +71,8 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const s = useSettingsStore();
   const lockEnabled = usePrefsStore((p) => p.lockEnabled);
   const openSetup = useUIStore((u) => u.openSetup);
+  const openNotice = useUIStore((u) => u.openNotice);
+  const openMetricPicker = useUIStore((u) => u.openMetricPicker);
   const switchTheme = useThemeSwitch();
   const [name, setName] = useState(s.appName);
   const [category, setCategory] = useState<Category>('Suggestion');
@@ -158,6 +162,27 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
         <Section title="Privacy">
           <Card list>
             <ToggleRow label="App lock" body="Ask for your fingerprint, face or passcode when the app opens and before exports." value={lockEnabled} onChange={(v) => void toggleAppLock(v)} />
+            <ToggleRow
+              label="Show data notice on launch"
+              body="The privacy, backup and not-medical-advice notice each time the app opens."
+              value={!s.hideLaunchNotice}
+              onChange={(v) => s.setHideLaunchNotice(!v)}
+            />
+            <ListRow
+              title="View data & privacy notice"
+              onPress={() => {
+                onClose();
+                openNotice();
+              }}
+            />
+            <ListRow
+              title="Choose tracked metrics"
+              onPress={() => {
+                onClose();
+                seedSelection();
+                openMetricPicker();
+              }}
+            />
             <ListRow
               title="Run setup again"
               onPress={() => {
@@ -291,4 +316,13 @@ export function Disclaimer() {
       </View>
     </View>
   );
+}
+
+/** Profiles made before the picker existed show everything; their first picker visit ticks everything they could see. */
+function seedSelection() {
+  const { activeProfileID } = useProfileStore.getState();
+  const store = useSelectionStore.getState();
+  if (store.byProfile[activeProfileID]) return;
+  const micros = [...MICROS, ...useNutritionStore.getState().customMicros.filter((m) => m.profileID === activeProfileID)];
+  store.setKeys(activeProfileID, legacyKeys(activeProfileID, useSettingsStore.getState().purposes, useLogStore.getState().customFields, useLabsStore.getState().customMarkers, micros));
 }

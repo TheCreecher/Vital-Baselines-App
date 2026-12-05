@@ -7,7 +7,7 @@ import { Icon, type IconName } from '@/components/icon-badge';
 import { Palette } from '@/constants/theme';
 import type { ChartMarker, Point } from '@/features/trends/types/trends';
 import { fmtTick, scaleFor } from '@/features/trends/utils/scale';
-import { fmtShort } from '@/lib/dates';
+import { dayKey, fmtShort, startOfDay } from '@/lib/dates';
 import { timing } from '@/lib/motion';
 import { cn } from '@/lib/cn';
 
@@ -57,21 +57,22 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
   const sb = scaleFor(b ?? []);
   const plotW = Math.max(1, width - PAD.l - PAD.r);
   const plotH = height - PAD.t - PAD.b;
-  const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * plotW;
+  const x = (t: number) => PAD.l + (Math.max(0, t - t0) / (t1 - t0)) * plotW;
   const ya = (v: number) => PAD.t + plotH - ((v - sa.min) / (sa.max - sa.min || 1)) * plotH;
   const yb = (v: number) => PAD.t + plotH - ((v - sb.min) / (sb.max - sb.min || 1)) * plotH;
   const ptsA = a.map((p) => ({ x: x(p.t), y: ya(p.v) }));
   const ptsB = (b ?? []).map((p) => ({ x: x(p.t), y: yb(p.v) }));
-  const visibleMarkers = markers.filter((m) => m.t >= t0 && m.t <= t1);
+  const visibleMarkers = markers.filter((m) => m.t >= startOfDay(t0).getTime() && m.t <= t1);
   const pills: { m: ChartMarker; extra: number }[] = [];
-  for (const m of visibleMarkers.slice(-4)) {
+  for (const m of visibleMarkers) {
     const last = pills[pills.length - 1];
-    if (last && Math.abs(x(m.t) - x(last.m.t)) < 96) {
+    if (last && dayKey(last.m.t) === dayKey(m.t)) {
       pills[pills.length - 1] = { m: last.m.kind === 'lab' || last.m.kind === 'exam' ? last.m : m, extra: last.extra + 1 };
       continue;
     }
     pills.push({ m, extra: 0 });
   }
+  const lanes = pills.map((_, i) => i % 2);
   const dots = a.length <= 32;
   const dateTicks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => t0 + f * (t1 - t0));
 
@@ -110,11 +111,11 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
               {fmtShort(t)}
             </Text>
           ))}
-          {pills.map(({ m, extra }) => (
+          {pills.map(({ m, extra }, i) => (
             <View
               key={`p${m.id}`}
               className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : cn('border bg-ink', TONE_BORDER[m.tone]))}
-              style={{ top: 0, left: Math.min(width - 96, Math.max(0, x(m.t) - 44)) }}>
+              style={{ top: lanes[i] * 13, left: Math.min(width - 96, Math.max(0, x(m.t) - 44)) }}>
               <Icon name={MARKER_ICON[m.kind]} size={11} color={m.tone === 'violet' ? Palette.white : markerColor(m.tone)} />
               <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : TONE_TEXT[m.tone])}>
                 {extra > 0 ? `${m.label} +${extra}` : m.label}

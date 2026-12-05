@@ -20,21 +20,12 @@ import { useLogStore } from '@/features/log/store/log-store';
 import type { Cadence, SectionID, Tier } from '@/features/log/types/log';
 import { measureDue } from '@/features/log/utils/cadence';
 import { CADENCE_SECTIONS, sectionByID } from '@/features/log/utils/catalog';
-import { useSettingsStore } from '@/features/settings/store/settings-store';
+import { useSelection } from '@/features/selection/store/selection-store';
+import { SECTION_PURPOSE, sectionKeys } from '@/features/selection/utils/pick-catalog';
+import { useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import type { Purpose } from '@/features/settings/types/settings-state';
 import { cn } from '@/lib/cn';
 import { fadeIn } from '@/lib/motion';
-
-const SECTION_PURPOSE: Record<SectionID, Purpose[]> = {
-  vitals: ['health', 'fitness'],
-  hydration: ['health'],
-  energy: ['health'],
-  eyes: ['health'],
-  training: ['fitness'],
-  body: ['tailoring', 'fitness'],
-  apnea: ['health'],
-  vision: ['labs'],
-};
 
 interface QuickMode {
   id: string;
@@ -56,13 +47,21 @@ const MODES: QuickMode[] = [
 export default function LogScreen() {
   const { profile, entries, draft, now, lastMeal, hasData, save, celebrate, dismissCelebrate } = useLogScreen();
   const purposes = useSettingsStore((s) => s.purposes);
-  const allowed = (id: SectionID) => SECTION_PURPOSE[id].some((p) => purposes.includes(p));
-  const hasLabs = purposes.includes('labs');
+  const sel = useSelection();
+  const customFields = useLogStore((s) => s.customFields);
+  const openPicker = useUIStore((s) => s.openMetricPicker);
+  const allowed = (id: SectionID) => {
+    if (sel.active) return sectionKeys(id, profile.id, customFields).some((k) => sel.isOn(k));
+    return SECTION_PURPOSE[id].some((p) => purposes.includes(p));
+  };
+  const labKeys = sel.keys.some((k) => k === 'lab:quick' || k.startsWith('panel:'));
+  const hasLabs = sel.active ? allowed('vision') || labKeys : purposes.includes('labs');
+  const showSession = sel.active ? sel.keys.some((k) => k.startsWith('session:')) : purposes.includes('health');
   const daily = CADENCE_SECTIONS.daily.filter(allowed);
   const periodic = CADENCE_SECTIONS.periodic.filter(allowed);
   const tabs = (
     [
-      { id: 'daily', show: daily.length > 0 },
+      { id: 'daily', show: daily.length > 0 || showSession },
       { id: 'periodic', show: periodic.length > 0 },
       { id: 'exams', show: hasLabs },
     ] as const
@@ -70,7 +69,11 @@ export default function LogScreen() {
   const [picked, setCadence] = useState<Cadence>(tabs[0]?.id ?? 'daily');
   const cadence: Cadence = tabs.some((t) => t.id === picked) ? picked : (tabs[0]?.id ?? 'daily');
   const [mode, setMode] = useState<{ id: string; open: SectionID | null; tier: Tier; n: number } | null>(null);
-  const modes = MODES.filter((m) => m.needs.some((p) => purposes.includes(p)));
+  const modes = MODES.filter((m) => {
+    if (!sel.active) return m.needs.some((p) => purposes.includes(p));
+    if (m.open) return allowed(m.open);
+    return labKeys;
+  });
   const measureCadence = useLogStore((s) => s.measureCadence[profile.id] ?? 'monthly');
   const due = measureDue(entries, measureCadence, now);
   const periodicLabel = due.state === 'overdue' || due.state === 'never' ? 'Periodic •' : 'Periodic';
@@ -134,7 +137,7 @@ export default function LogScreen() {
       ) : null}
       {cadence === 'daily' ? (
         <>
-          {purposes.includes('health') ? <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} /> : null}
+          {showSession ? <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} /> : null}
           {daily.map(drawer)}
         </>
       ) : null}
@@ -148,10 +151,20 @@ export default function LogScreen() {
       ) : null}
       {cadence === 'exams' ? (
         <>
-          <RxSummaryCard entries={entries} now={now} />
-          {drawer('vision')}
-          <LabPanelsCard />
+          {allowed('vision') ? <RxSummaryCard entries={entries} now={now} /> : null}
+          {allowed('vision') ? drawer('vision') : null}
+          {!sel.active || labKeys ? <LabPanelsCard /> : null}
         </>
+      ) : null}
+      {tabs.length === 0 ? (
+        <Card compact className="items-center gap-2 px-3 py-6">
+          <Icon name="playlist-check" size={28} color={Palette.dim} />
+          <Text className="text-base font-semibold text-foreground">Nothing selected to log</Text>
+          <Text className="text-center text-sm text-muted">Pick the metrics you want to track. Anything you have logged before is kept.</Text>
+          <Pressable accessibilityRole="button" onPress={openPicker} className="rounded-full bg-accent px-4 py-2.5">
+            <Text className="text-sm font-semibold text-on-accent">Choose metrics</Text>
+          </Pressable>
+        </Card>
       ) : null}
       {celebrate ? (
         <Animated.View entering={fadeIn}>

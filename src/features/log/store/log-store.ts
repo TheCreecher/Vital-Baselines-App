@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Draft, LogEntry, LogState } from '@/features/log/types/log';
+import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
@@ -86,8 +87,12 @@ export const useLogStore = create<LogState>()(
         return entry;
       },
       deleteEntry: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
-      addCustomField: (profileID, input) =>
-        set({ customFields: [...get().customFields, { ...input, id: `custom_${uid('f')}`, profileID }] }),
+      addCustomField: (profileID, input) => {
+        const id = `custom_${uid('f')}`;
+        set({ customFields: [...get().customFields, { ...input, id, profileID }] });
+        useSelectionStore.getState().enable(profileID, [id]);
+        return id;
+      },
       removeCustomField: (id) => set({ customFields: get().customFields.filter((f) => f.id !== id) }),
       addCustomTag: (tag) => {
         if (get().customTags.includes(tag)) return;

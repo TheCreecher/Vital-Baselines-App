@@ -25,6 +25,11 @@ export const METRICS: MetricDef[] = [
   { id: 'ahi', label: 'AHI', group: 'Sleep & PAP', icon: 'weather-windy' },
   { id: 'pap_usage', label: 'PAP usage', group: 'Sleep & PAP', icon: 'clock-outline' },
   { id: 'spo2_min', label: 'SpO₂ minimum', group: 'Sleep & PAP', icon: 'water-percent' },
+  { id: 'w_sleep_score', label: 'Sleep score', group: 'Wearable', icon: 'sleep' },
+  { id: 'w_readiness', label: 'Readiness', group: 'Wearable', icon: 'battery-charging-medium' },
+  { id: 'w_total_sleep', label: 'Total sleep', group: 'Wearable', icon: 'clock-outline' },
+  { id: 'w_hrv', label: 'Overnight HRV', group: 'Wearable', icon: 'pulse' },
+  { id: 'w_hr', label: 'Overnight HR', group: 'Wearable', icon: 'heart' },
   { id: 'oura_sleep', label: 'Oura sleep', group: 'Wearable', icon: 'ring' },
   { id: 'oura_hrv', label: 'Oura HRV', group: 'Wearable', icon: 'heart-flash' },
   { id: 'oura_readiness', label: 'Oura readiness', group: 'Wearable', icon: 'gauge' },
@@ -58,6 +63,19 @@ export const METRICS: MetricDef[] = [
   { id: 'lab_hscrp', label: 'hs-CRP', group: 'Labs', icon: 'flask-outline' },
   { id: 'lab_total_t', label: 'Testosterone', group: 'Labs', icon: 'flask-outline' },
 ];
+
+/** Selection key that gates a Trends metric; null means always available. */
+export function metricKey(id: string): string | null {
+  if (id.startsWith('oura_')) return null;
+  if (id.startsWith('n_')) return `macro:${{ n_calories: 'calories', n_protein: 'protein', n_net: 'netCarbs', n_fat: 'fat', n_fiber: 'fiber' }[id] ?? 'calories'}`;
+  if (id === 'sleep') return 'session:sleep';
+  if (id === 'fasting') return 'session:fasting';
+  if (id.startsWith('lab_')) {
+    const marker = MARKERS.find((m) => m.key === id.slice(4));
+    return marker ? `panel:${marker.panelID}` : 'lab:quick';
+  }
+  return id;
+}
 
 export const metricByID = (id: string) => METRICS.find((m) => m.id === id) ?? METRICS[0];
 
@@ -135,7 +153,7 @@ export function buildSeries(id: string, entries: LogEntry[], meals: Meal[], prof
 
 export function rangeStart(range: RangeID, now: number): number {
   const days = RANGE_DAYS[range];
-  return Number.isFinite(days) ? now - days * MS.day : -Infinity;
+  return Number.isFinite(days) ? startOfDay(now - days * MS.day).getTime() : -Infinity;
 }
 
 export function inRange(points: Point[], start: number): Point[] {

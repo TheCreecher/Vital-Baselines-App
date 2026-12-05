@@ -12,6 +12,8 @@ import { Palette } from '@/constants/theme';
 import { ChangeBars } from '@/features/trends/components/change-bars';
 import { DeltaCard } from '@/features/trends/components/delta-card';
 import { MetricPickerSheet } from '@/features/trends/components/metric-picker-sheet';
+import { MintButton } from '@/components/mint-button';
+import { useUIStore } from '@/features/settings/store/settings-store';
 import { TrendChart } from '@/features/trends/components/trend-chart';
 import { useTrendsScreen } from '@/features/trends/hooks/use-trends-screen';
 import { RANGES } from '@/features/trends/utils/metrics';
@@ -40,6 +42,16 @@ export default function TrendsScreen() {
           </Pressable>
         ))}
       </View>
+
+      {s.nothingSelected ? (
+        <Card compact>
+          <View className="gap-2">
+            <Text className="text-sm font-semibold text-foreground">No chartable metrics selected</Text>
+            <Text className="text-xs text-muted">Pick the metrics you log and they appear here as charts. Nothing you logged before is removed.</Text>
+            <MintButton label="Choose metrics" variant="ghost" icon="tune-variant" onPress={() => useUIStore.getState().openMetricPicker()} />
+          </View>
+        </Card>
+      ) : null}
 
       <Card compact>
         <View className="gap-2">
@@ -142,7 +154,7 @@ export default function TrendsScreen() {
         </Card>
       </Pressable>
 
-      <MetricPickerSheet open={picker} onClose={() => setPicker(false)} metricA={s.metricA} metricB={s.metricB} onChangeA={s.setMetricA} onChangeB={s.setMetricB} />
+      <MetricPickerSheet open={picker} onClose={() => setPicker(false)} metrics={s.metrics} metricA={s.metricA} metricB={s.metricB} onChangeA={s.setMetricA} onChangeB={s.setMetricB} />
     </ScrollView>
   );
 }

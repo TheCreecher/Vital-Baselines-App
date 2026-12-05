@@ -15,7 +15,8 @@ import { SectionSummary } from '@/features/log/components/section-summary';
 import { latestEntryWith, useLogStore } from '@/features/log/store/log-store';
 import { AddCustomMetric } from '@/features/log/components/add-custom-metric';
 import type { CustomField, Draft, FieldDef, LogEntry, NodeCadence, SectionDef, Tier } from '@/features/log/types/log';
-import { useSettingsStore } from '@/features/settings/store/settings-store';
+import { useSelection } from '@/features/selection/store/selection-store';
+import { useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import { BODY_GROUPS, QUICK_TAGS } from '@/features/log/utils/catalog';
 import type { Units } from '@/features/profile/types/profile';
 import { confirmDelete } from '@/lib/confirm';
@@ -39,6 +40,7 @@ const DEFAULT_CADENCE: Record<SectionDef['id'], NodeCadence> = {
   energy: 'Daily',
   eyes: 'Daily',
   training: 'Daily',
+  wearable: 'Daily',
   body: 'Monthly',
   apnea: 'Monthly',
   vision: 'Annually',
@@ -55,7 +57,12 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
   const custom: FieldDef[] = customFields
     .filter((c) => c.profileID === profileID && (c.section ?? 'body') === section.id)
     .map((c) => customToField(c));
-  const visible = [...section.fields, ...custom].filter((f) => (tier === 'expanded' || f.tier === 'core') && (f.optIn !== 'steps' || showSteps));
+  const sel = useSelection();
+  const openPicker = useUIStore((s) => s.openMetricPicker);
+  const visible = [...section.fields, ...custom].filter((f) => {
+    if (sel.active) return sel.isOn(f.key);
+    return (tier === 'expanded' || f.tier === 'core') && (f.optIn !== 'steps' || showSteps);
+  });
   const hasSummary = (section.summary?.length ?? 0) > 0;
   const tintColor = section.tint === 'mint' ? 'text-mint' : 'text-foreground';
 
@@ -73,15 +80,17 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
             {section.subtitle ? <Text className="text-xs text-muted">{section.subtitle}</Text> : null}
           </View>
         </Pressable>
-        <PillToggle
-          values={['core', 'expanded'] as const}
-          labels={['Core', 'Expanded']}
-          value={tier}
-          onChange={(v) => {
-            setTier(v);
-            setOpen(true);
-          }}
-        />
+        {sel.active ? null : (
+          <PillToggle
+            values={['core', 'expanded'] as const}
+            labels={['Core', 'Expanded']}
+            value={tier}
+            onChange={(v) => {
+              setTier(v);
+              setOpen(true);
+            }}
+          />
+        )}
         <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Collapse' : 'Expand'} onPress={() => setOpen(!open)} className="p-1">
           <Chevron direction={open ? 'up' : 'down'} color={Palette.lavender} />
         </Pressable>
@@ -93,13 +102,24 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
 
       {open ? (
         <Animated.View entering={fadeIn} className="gap-4 pt-1">
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => copyPrevious(profileID, visible.map((f) => f.key))}
-            className="flex-row items-center gap-1.5 self-start rounded-full border border-border bg-inset px-3 py-1.5">
-            <Icon name="content-copy" size={14} />
-            <Text className="text-xs text-lavender">Copy previous values</Text>
-          </Pressable>
+          <View className="flex-row flex-wrap gap-2">
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => copyPrevious(profileID, visible.map((f) => f.key))}
+              className="flex-row items-center gap-1.5 rounded-full border border-border bg-inset px-3 py-1.5">
+              <Icon name="content-copy" size={14} />
+              <Text className="text-xs text-lavender">Copy previous values</Text>
+            </Pressable>
+            {sel.active ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={openPicker}
+                className="flex-row items-center gap-1.5 rounded-full border border-border bg-inset px-3 py-1.5">
+                <Icon name="tune-variant" size={14} />
+                <Text className="text-xs text-lavender">Edit metrics</Text>
+              </Pressable>
+            ) : null}
+          </View>
           {section.id === 'hydration' ? <SodiumPotassium draft={draft} /> : null}
           {section.id === 'vitals' ? <WaistHip draft={draft} /> : null}
           {section.id === 'body' || section.id === 'vision' ? (

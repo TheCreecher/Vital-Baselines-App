@@ -280,6 +280,34 @@ export const SECTIONS: SectionDef[] = [
     ],
   },
   {
+    id: 'wearable',
+    title: 'Wearable & sleep',
+    icon: 'watch-variant',
+    tint: 'indigo',
+    subtitle: 'Typed in from your ring, watch or band app',
+    summary: [
+      { label: 'Sleep score', icon: 'sleep', key: 'w_sleep_score' },
+      { label: 'Readiness', icon: 'battery-charging-medium', key: 'w_readiness' },
+      { label: 'Total sleep', icon: 'clock-outline', key: 'w_total_sleep' },
+      { label: 'Overnight HRV', icon: 'pulse', key: 'w_hrv' },
+    ],
+    fields: [
+      n('w_sleep_score', 'Sleep score', 'core', { digits: 0 }),
+      n('w_readiness', 'Readiness score', 'core', { digits: 0 }),
+      n('w_total_sleep', 'Total sleep', 'core', { unit: 'h' }),
+      n('w_deep', 'Deep sleep', 'expanded', { unit: 'h' }),
+      n('w_rem', 'REM sleep', 'expanded', { unit: 'h' }),
+      n('w_light', 'Light sleep', 'expanded', { unit: 'h' }),
+      n('w_awake', 'Awake time', 'expanded', { unit: 'min', digits: 0 }),
+      n('w_hr', 'Lowest / avg overnight HR', 'core', { unit: 'bpm', digits: 0 }),
+      n('w_hrv', 'Overnight HRV', 'core', { unit: 'ms', digits: 0 }),
+      n('w_spo2', 'SpO₂ average', 'expanded', { unit: '%' }),
+      n('w_resp', 'Respiratory rate', 'expanded', { unit: 'br/min' }),
+      t('w_temp', 'Temperature deviation', 'expanded', { signed: true, placeholder: '+0.2' }),
+      t('w_device', 'Device', 'expanded', { placeholder: 'Ring, watch or band' }),
+    ],
+  },
+  {
     id: 'training',
     title: 'Training',
     icon: 'dumbbell',
@@ -314,7 +342,7 @@ export function fieldByKey(key: string): FieldDef | undefined {
 }
 
 export const CADENCE_SECTIONS: Record<'daily' | 'periodic' | 'exams', SectionDef['id'][]> = {
-  daily: ['vitals', 'hydration', 'energy', 'eyes', 'training'],
+  daily: ['wearable', 'hydration', 'energy', 'eyes', 'vitals', 'training'],
   periodic: ['body', 'apnea'],
   exams: ['vision'],
 };

@@ -11,6 +11,7 @@ import { Sheet } from '@/components/sheet';
 import { Palette } from '@/constants/theme';
 import { averageOver, useLogStore } from '@/features/log/store/log-store';
 import type { Draft, LogEntry } from '@/features/log/types/log';
+import { useSelection } from '@/features/selection/store/selection-store';
 import { fmtDate, fmtDuration, fmtTime } from '@/lib/dates';
 import { parseNumber, trimNumber } from '@/lib/units';
 
@@ -29,6 +30,34 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
   const avg30 = averageOver(entries, 30, (e) => e.sleepHours);
   const fastStart = draft.lastMealAt ?? lastMealAt;
   const fasting = fastStart ? fmtDuration(measured.getTime() - new Date(fastStart).getTime()) : 'No meal yet';
+  const sel = useSelection();
+  const cells = [
+    { key: 'session:measured', node: <Cell label="Measurement" value={fmtDate(measured)} sub={fmtTime(measured)} /> },
+    { key: 'session:wake', node: <Cell label="Wake-up" value={draft.wakeAt ? fmtTime(draft.wakeAt) : '—'} /> },
+    {
+      key: 'session:sleep',
+      node: (
+        <Cell
+          label="Last night's sleep"
+          value={draft.sleepHours !== undefined ? `${trimNumber(draft.sleepHours, 1)} h` : '—'}
+          sub={`7d ${avg7 !== undefined ? trimNumber(avg7, 1) : '—'} · 30d ${avg30 !== undefined ? trimNumber(avg30, 1) : '—'}`}
+        />
+      ),
+    },
+    {
+      key: 'session:fasting',
+      node: (
+        <View className="flex-1 gap-1">
+          <View className="flex-row items-center gap-1">
+            <Icon name="timer-outline" size={12} color={Palette.mint} />
+            <Text className="text-xs text-mint">Fasting</Text>
+          </View>
+          <Text className="text-base font-semibold text-mint">{fasting}</Text>
+          <Text className="text-xs text-mint">since last meal</Text>
+        </View>
+      ),
+    },
+  ].filter((c) => sel.isOn(c.key));
 
   return (
     <Card compact className="px-3">
@@ -39,28 +68,12 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
           <Icon name="pencil-outline" size={14} color={Palette.muted} />
         </View>
         <View className="flex-row items-stretch gap-2">
-          <Cell label="Measurement" value={fmtDate(measured)} sub={fmtTime(measured)} />
-          <Divider />
-          <Cell label="Wake-up" value={draft.wakeAt ? fmtTime(draft.wakeAt) : '—'} />
-          <Divider />
-          <Cell
-            label="Last night's sleep"
-            value={draft.sleepHours !== undefined ? `${trimNumber(draft.sleepHours, 1)} h` : '—'}
-            sub={`7d ${avg7 !== undefined ? trimNumber(avg7, 1) : '—'} · 30d ${avg30 !== undefined ? trimNumber(avg30, 1) : '—'}`}
-          />
-          <Divider />
-          <View className="flex-1 gap-1">
-            <View className="flex-row items-center gap-1">
-              <Icon name="timer-outline" size={12} color={Palette.mint} />
-              <Text className="text-xs text-mint">Fasting</Text>
+          {cells.map((c, i) => (
+            <View key={c.key} className="flex-1 flex-row items-stretch gap-2">
+              {i > 0 ? <Divider /> : null}
+              {c.node}
             </View>
-            <Text className="text-base font-semibold text-mint">
-              {fasting}
-            </Text>
-            <Text className="text-xs text-mint">
-              since last meal
-            </Text>
-          </View>
+          ))}
         </View>
       </Pressable>
       <SessionSheet open={open} onClose={() => setOpen(false)} draft={draft} profileID={profileID} measured={measured} fastStart={fastStart} />

@@ -2,11 +2,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Meal, MicroDef, Nutrients, NutritionState, Targets } from '@/features/nutrition/types/nutrition';
+import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
 export const MICROS: MicroDef[] = [
-  { key: 'vitamin_d', label: 'Vitamin D', unit: 'µg' },
+  { key: 'vitamin_d', label: 'Vitamin D', unit: 'µg', hint: '1 µg = 40 IU' },
   { key: 'calcium', label: 'Calcium', unit: 'mg' },
   { key: 'iron', label: 'Iron', unit: 'mg' },
   { key: 'potassium', label: 'Potassium', unit: 'mg' },
@@ -15,7 +16,7 @@ export const MICROS: MicroDef[] = [
   { key: 'zinc', label: 'Zinc', unit: 'mg' },
   { key: 'b12', label: 'Vitamin B12', unit: 'µg' },
   { key: 'vitamin_c', label: 'Vitamin C', unit: 'mg' },
-  { key: 'omega3', label: 'Omega-3', unit: 'g' },
+  { key: 'omega3', label: 'Omega-3 (EPA + DHA)', unit: 'g', hint: '1 g = 1,000 mg' },
   { key: 'sat_fat', label: 'Saturated fat', unit: 'g' },
   { key: 'mono_fat', label: 'Monounsaturated fat', unit: 'g' },
   { key: 'poly_fat', label: 'Polyunsaturated fat', unit: 'g' },
@@ -90,6 +91,14 @@ export const useNutritionStore = create<NutritionState>()(
       },
       deleteSaved: (id) => set({ saved: get().saved.filter((s) => s.id !== id) }),
       setTargets: (profileID, targets) => set({ targets: { ...get().targets, [profileID]: targets } }),
+      customMicros: [],
+      addCustomMicro: (profileID, label, unit) => {
+        const key = `cmic_${uid('n')}`;
+        set({ customMicros: [...get().customMicros, { key, label, unit, profileID }] });
+        useSelectionStore.getState().enable(profileID, [`micro:${key}`]);
+        return key;
+      },
+      removeCustomMicro: (key) => set({ customMicros: get().customMicros.filter((m) => m.key !== key) }),
     }),
     { name: 'vl-nutrition', storage: createJSONStorage(() => sqliteStorage) },
   ),
@@ -118,3 +127,4 @@ export function latestMealAt(meals: Meal[], profileID: string, before = Date.now
   }
   return best;
 }
+

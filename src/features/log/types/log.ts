@@ -29,7 +29,7 @@ export interface FieldDef {
 export type NodeCadence = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Bi-Annual' | 'Annually' | 'As-Needed';
 export type CustomType = 'number' | 'text' | 'rating' | 'toggle';
 
-export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'eyes' | 'vision' | 'training';
+export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'eyes' | 'vision' | 'training' | 'wearable';
 
 export type Cadence = 'daily' | 'periodic' | 'exams';
 export type MeasureCadence = 'monthly' | 'biannual';
@@ -111,7 +111,7 @@ export interface LogState {
   copyPrevious: (profileID: string, keys: string[]) => void;
   saveDraft: (profileID: string, lastMealFallback?: string) => LogEntry | null;
   deleteEntry: (id: string) => void;
-  addCustomField: (profileID: string, input: CustomFieldInput) => void;
+  addCustomField: (profileID: string, input: CustomFieldInput) => string;
   removeCustomField: (id: string) => void;
   addCustomTag: (tag: string) => void;
   markCelebrated: (profileID: string) => void;

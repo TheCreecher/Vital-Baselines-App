@@ -17,10 +17,15 @@ import type { Sex, Units } from '@/features/profile/types/profile';
 import { Disclaimer } from '@/features/settings/components/settings-screen';
 import { DEFAULT_PURPOSES, displayName, PURPOSES, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import type { Purpose } from '@/features/settings/types/settings-state';
+import { useLogStore } from '@/features/log/store/log-store';
+import type { SectionID } from '@/features/log/types/log';
+import { MetricPicker } from '@/features/selection/components/metric-picker';
+import { useSelectionStore } from '@/features/selection/store/selection-store';
+import { defaultKeys, SECTION_PURPOSE, sectionKeys } from '@/features/selection/utils/pick-catalog';
 import { cn } from '@/lib/cn';
 import { fadeIn } from '@/lib/motion';
 
-type Step = 'purpose' | 'profile';
+type Step = 'purpose' | 'profile' | 'metrics';
 
 /**
  * First launch: step 1 picks what to track, step 2 creates the profile. Nothing is saved until
@@ -30,23 +35,27 @@ export function SetupScreen() {
   const onboarded = useSettingsStore((s) => s.onboarded);
   const hasProfile = useProfileStore((s) => s.profiles.length > 0);
   const setupOpen = useUIStore((s) => s.setupOpen);
-  const visible = !onboarded || !hasProfile || setupOpen;
+  const metricsPending = useSettingsStore((s) => s.metricsPending);
+  const visible = !onboarded || !hasProfile || setupOpen || metricsPending;
   const close = useUIStore((s) => s.closeSetup);
   const { theme } = useUniwind();
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={hasProfile ? close : undefined} statusBarTranslucent>
-      {visible ? <SetupBody key={theme} needsProfile={!hasProfile} onDone={close} /> : null}
+      {visible ? <SetupBody key={theme} needsProfile={!hasProfile} startOnMetrics={hasProfile && metricsPending} onDone={close} /> : null}
     </Modal>
   );
 }
 
-function SetupBody({ needsProfile, onDone }: { needsProfile: boolean; onDone: () => void }) {
+function SetupBody({ needsProfile, startOnMetrics, onDone }: { needsProfile: boolean; startOnMetrics: boolean; onDone: () => void }) {
   const { theme: resolved } = useUniwind();
   applyPalette(resolved === 'light' ? 'light' : 'dark');
   const current = useSettingsStore((s) => s.purposes);
   const finish = useSettingsStore((s) => s.finishOnboarding);
   const addProfile = useProfileStore((s) => s.addProfile);
-  const [step, setStep] = useState<Step>('purpose');
+  const setMetricsPending = useSettingsStore((s) => s.setMetricsPending);
+  const setPurposes = useSettingsStore((s) => s.setPurposes);
+  const activeID = useProfileStore((s) => s.activeProfileID);
+  const [step, setStep] = useState<Step>(startOnMetrics ? 'metrics' : 'purpose');
   const [picked, setPicked] = useState<Purpose[]>(needsProfile ? [] : current);
 
   const toPurposeDone = (list: Purpose[]) => {
@@ -61,12 +70,29 @@ function SetupBody({ needsProfile, onDone }: { needsProfile: boolean; onDone: ()
   };
 
   const saveProfile = (name: string, sex: Sex, units: Units) => {
-    addProfile(name, sex, units);
+    const id = addProfile(name, sex, units);
+    useSelectionStore.getState().setKeys(id, defaultKeys(picked));
+    setMetricsPending(true);
     finish(picked);
+    setStep('metrics');
+  };
+
+  const finishMetrics = () => {
+    const keys = useSelectionStore.getState().byProfile[activeID] ?? [];
+    const { customFields } = useLogStore.getState();
+    const needed = new Set(useSettingsStore.getState().purposes);
+    for (const id of Object.keys(SECTION_PURPOSE) as SectionID[]) {
+      if (sectionKeys(id, activeID, customFields).some((k) => keys.includes(k))) needed.add(SECTION_PURPOSE[id][0]);
+    }
+    if (keys.some((k) => k === 'lab:quick' || k.startsWith('panel:'))) needed.add('labs');
+    if (keys.some((k) => k.startsWith('session:') || k.startsWith('macro:') || k.startsWith('micro:'))) needed.add('health');
+    setPurposes(Array.from(needed));
+    setMetricsPending(false);
     Presets.System.notificationSuccess();
     onDone();
   };
 
+  if (step === 'metrics') return <MetricsStep profileID={activeID} onDone={finishMetrics} />;
   return step === 'purpose' ? (
     <PurposeStep picked={picked} setPicked={setPicked} stepped={needsProfile} onSkip={() => toPurposeDone(DEFAULT_PURPOSES)} onNext={() => toPurposeDone(picked)} />
   ) : (
@@ -93,7 +119,7 @@ function PurposeStep({ picked, setPicked, stepped, onSkip, onNext }: PurposeStep
           <AppLogo className="size-12 rounded-2xl" />
           <View className="flex-1 gap-0.5">
             <Text className="text-lg font-bold text-foreground">{displayName(appName)}</Text>
-            {stepped ? <Text className="text-xs font-semibold uppercase tracking-wider text-accent">Step 1 of 2</Text> : null}
+            {stepped ? <Text className="text-xs font-semibold uppercase tracking-wider text-accent">Step 1 of 3</Text> : null}
           </View>
         </View>
         <View className="gap-2">
@@ -165,7 +191,7 @@ function ProfileStep({ onBack, onSave }: { onBack: () => void; onSave: (name: st
           <Pressable accessibilityRole="button" accessibilityLabel="Back to purposes" onPress={onBack} className="size-11 items-center justify-center rounded-full border border-border bg-surface">
             <Icon name="chevron-left" size={24} color={Palette.text} />
           </Pressable>
-          <Text className="flex-1 text-xs font-semibold uppercase tracking-wider text-accent">Step 2 of 2</Text>
+          <Text className="flex-1 text-xs font-semibold uppercase tracking-wider text-accent">Step 2 of 3</Text>
         </View>
         <View className="gap-2">
           <Text className="text-3xl font-bold text-foreground">Create Your Profile</Text>
@@ -211,6 +237,29 @@ function ProfileStep({ onBack, onSave }: { onBack: () => void; onSave: (name: st
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => onSave(DEFAULT_PROFILE_NAME, sex, units)} className="items-center rounded-full py-3">
           <Text className="text-base font-medium text-muted">Skip · use “{DEFAULT_PROFILE_NAME}”</Text>
+        </Pressable>
+      </View>
+    </Animated.View>
+  );
+}
+
+function MetricsStep({ profileID, onDone }: { profileID: string; onDone: () => void }) {
+  const count = useSelectionStore((s) => s.byProfile[profileID]?.length ?? 0);
+  return (
+    <Animated.View entering={fadeIn} className="flex-1 bg-background">
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" className="flex-1" contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6">
+        <Text className="text-xs font-semibold uppercase tracking-wider text-accent">Step 3 of 3</Text>
+        <View className="gap-2">
+          <Text className="text-3xl font-bold text-foreground">Choose What You Log</Text>
+          <Text className="text-base text-muted">
+            Open a category to pick exactly what shows up in Log, Nutrition, Trends, Labs and your visit report. A starting set is already ticked from your purposes. Change it any time in Settings; nothing you log is ever deleted by unticking.
+          </Text>
+        </View>
+        <MetricPicker profileID={profileID} />
+      </KeyboardAwareScrollView>
+      <View className="gap-2 border-t border-border px-5 pt-3 pb-safe-offset-4">
+        <Pressable accessibilityRole="button" onPress={onDone} className="items-center rounded-full bg-accent py-4">
+          <Text className="text-base font-semibold text-on-accent">Finish setup · {count} selected</Text>
         </Pressable>
       </View>
     </Animated.View>

@@ -14,6 +14,8 @@ import { Uniwind, useUniwind } from 'uniwind';
 import AppTabs from '@/components/app-tabs';
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
 import { applyPalette, type Scheme } from '@/constants/theme';
+import { MetricPickerSheet } from '@/features/selection/components/metric-picker-sheet';
+import { LaunchNotice } from '@/features/settings/components/launch-notice';
 import { LockGate } from '@/features/settings/components/lock-gate';
 import { SettingsScreen } from '@/features/settings/components/settings-screen';
 import { SetupScreen } from '@/features/settings/components/setup-screen';
@@ -96,6 +98,8 @@ function ThemedApp() {
         <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
         <SettingsScreen />
         <SetupScreen />
+        <MetricPickerSheet />
+        <LaunchNotice />
         <LockGate />
       </ThemeSwitchHost>
     </ThemeProvider>

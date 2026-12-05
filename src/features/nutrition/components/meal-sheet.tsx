@@ -7,8 +7,10 @@ import { FieldInput } from '@/components/field-input';
 import { MintButton } from '@/components/mint-button';
 import { PillToggle } from '@/components/pill-toggle';
 import { Sheet } from '@/components/sheet';
-import { MICROS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
-import type { Meal, MealSlot, Nutrients } from '@/features/nutrition/types/nutrition';
+import { useMicros } from '@/features/nutrition/hooks/use-micros';
+import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
+import { useSelection } from '@/features/selection/store/selection-store';
+import type { Meal, MealSlot, MicroDef, Nutrients } from '@/features/nutrition/types/nutrition';
 import { confirmDelete } from '@/lib/confirm';
 import { parseNumber, trimNumber } from '@/lib/units';
 
@@ -32,10 +34,10 @@ const MACROS: { key: 'calories' | 'protein' | 'carbs' | 'fiberSoluble' | 'fiberI
   { key: 'fiberInsoluble', label: 'Insoluble fiber', unit: 'g' },
 ];
 
-function initial(source?: Partial<Nutrients> & { name?: string }): Record<string, string> {
+function initial(list: MicroDef[], source?: Partial<Nutrients> & { name?: string }): Record<string, string> {
   const out: Record<string, string> = { name: source?.name ?? '' };
   for (const m of MACROS) out[m.key] = source?.[m.key] !== undefined ? trimNumber(source[m.key] as number, 1) : '';
-  for (const m of MICROS) out[`micro_${m.key}`] = source?.micros?.[m.key] !== undefined ? trimNumber(source.micros[m.key], 2) : '';
+  for (const m of list) out[`micro_${m.key}`] = source?.micros?.[m.key] !== undefined ? trimNumber(source.micros[m.key], 2) : '';
   return out;
 }
 
@@ -49,7 +51,9 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
   const updateMeal = useNutritionStore((s) => s.updateMeal);
   const deleteMeal = useNutritionStore((s) => s.deleteMeal);
   const saveMealAsSaved = useNutritionStore((s) => s.saveMealAsSaved);
-  const [form, setForm] = useState<Record<string, string>>(() => initial(meal ?? template));
+  const sel = useSelection();
+  const list = useMicros().filter((m) => sel.isOn(`micro:${m.key}`) || meal?.micros?.[m.key] !== undefined);
+  const [form, setForm] = useState<Record<string, string>>(() => initial(list, meal ?? template));
   const [slot, setSlot] = useState(meal?.slotID ?? slotID ?? slots[0]?.id ?? '');
   const [at, setAt] = useState(() => (meal ? new Date(meal.eatenAt) : new Date()));
   const [tier, setTier] = useState<'core' | 'expanded'>('core');
@@ -57,9 +61,10 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
   const set = (k: string) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const build = (): Omit<Meal, 'id'> => {
-    const micros: Record<string, number> = {};
-    for (const m of MICROS) {
+    const micros: Record<string, number> = { ...(meal?.micros ?? template?.micros ?? {}) };
+    for (const m of list) {
       const v = parseNumber(form[`micro_${m.key}`]);
+      if (v === undefined) delete micros[m.key];
       if (v !== undefined) micros[m.key] = v;
     }
     const num = (k: string) => parseNumber(form[k]) ?? 0;
@@ -137,7 +142,8 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
       </View>
       {tier === 'expanded' ? (
         <View className="flex-row flex-wrap gap-y-3">
-          {MICROS.map((m) => (
+          {list.length === 0 ? <Text className="text-xs text-muted">No micronutrients selected. Pick some in Settings › Choose tracked metrics.</Text> : null}
+          {list.map((m) => (
             <View key={m.key} className="w-1/2 pr-2">
               <FieldInput label={m.label} value={form[`micro_${m.key}`]} onChangeText={set(`micro_${m.key}`)} unit={m.unit} numeric placeholder="—" />
             </View>

@@ -151,6 +151,7 @@ export function buildReportHTML(input: ReportInput): string {
         numbersFor(entries, 'pap_usage').length ? `${trimNumber(avg(numbersFor(entries, 'pap_usage')) ?? 0, 1)} h` : '—',
       )}</div>`,
     );
+    parts.push(fieldTable('Wearable & sleep', fieldRows(sectionFields(['wearable']), entries, input)));
     parts.push(fieldTable('Sleep apnea / PAP telemetry', fieldRows(sectionFields(['apnea']), entries, input)));
   }
 
@@ -259,6 +260,7 @@ export function buildCSV(input: ReportInput): string {
     energy: on.body,
     hydration: on.fasting,
     apnea: on.sleep,
+    wearable: on.sleep,
     vision: on.vision,
     eyes: on.vision,
   };

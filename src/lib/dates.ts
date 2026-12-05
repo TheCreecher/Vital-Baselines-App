@@ -68,3 +68,10 @@ export function addDays(d: Date | string, n: number): Date {
 export function daysBetween(a: Date | string, b: Date | string): number {
   return Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / DAY);
 }
+
+/** Parses an ISO string; a bare YYYY-MM-DD is read as local midnight, not UTC. */
+export function localTime(d: string): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  return new Date(d).getTime();
+}
