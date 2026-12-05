@@ -22,6 +22,7 @@ export function ResultSheet({ panelID, onClose }: { panelID: PanelID | null; onC
   const overrides = useLabsStore((s) => s.ranges[profile.id]);
   const addResult = useLabsStore((s) => s.addResult);
   const [date, setDate] = useState(new Date());
+  const [fasting, setFasting] = useState('');
   const [text, setText] = useState<Record<string, string>>({});
   const id = panelID ?? 'cmp';
   const markers = markersFor(id, custom, profile.id);
@@ -29,6 +30,7 @@ export function ResultSheet({ panelID, onClose }: { panelID: PanelID | null; onC
   const close = () => {
     setText({});
     setDate(new Date());
+    setFasting('');
     onClose();
   };
   const save = () => {
@@ -37,7 +39,8 @@ export function ResultSheet({ panelID, onClose }: { panelID: PanelID | null; onC
       const n = parseNumber(text[mk.key] ?? '');
       if (n !== undefined) values[mk.key] = markerSpec(mk, units).fromDisplay(n);
     }
-    addResult({ profileID: profile.id, panelID: id, date: date.toISOString(), values });
+    const fh = Number.parseFloat(fasting);
+    addResult({ profileID: profile.id, panelID: id, date: date.toISOString(), values, ...(Number.isFinite(fh) ? { fastingHours: fh } : {}) });
     Presets.System.notificationSuccess();
     close();
   };
@@ -45,6 +48,7 @@ export function ResultSheet({ panelID, onClose }: { panelID: PanelID | null; onC
     <Sheet open={panelID !== null} onClose={close} title={`New ${panelByID(id).short} results`} subtitle="Leave a field blank if it wasn't tested." footer={<MintButton label="Save results" icon="check" onPress={save} disabled={!filled} />}>
       <View className="gap-3">
         <DateField label="Test date" value={date} onChange={setDate} maximumDate={new Date()} />
+        <FieldInput label="Fasting hours at draw" value={fasting} onChangeText={setFasting} numeric unit="h" placeholder="12" />
         {markers.length === 0 ? <Text className="text-xs text-muted">Add a biomarker to this panel first.</Text> : null}
         {markers.map((mk) => {
           const spec = markerSpec(mk, units);

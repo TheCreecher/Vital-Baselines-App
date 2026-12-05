@@ -9,18 +9,18 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#E6ECFF',
-    background: '#020D21',
-    backgroundElement: '#0B1934',
-    backgroundSelected: '#0F224C',
-    textSecondary: '#8A9CC8',
+    text: '#1F1117',
+    background: '#FFF9FA',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#FFF0F3',
+    textSecondary: '#6B4C57',
   },
   dark: {
-    text: '#E6ECFF',
-    background: '#020D21',
-    backgroundElement: '#0B1934',
-    backgroundSelected: '#0F224C',
-    textSecondary: '#8A9CC8',
+    text: '#F1F5F9',
+    background: '#080D1A',
+    backgroundElement: '#111A2E',
+    backgroundSelected: '#17223B',
+    textSecondary: '#94A3B8',
   },
 } as const;
 
@@ -64,31 +64,67 @@ export const Spacing = {
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
 
-/** Native/Skia palette — mirrors the tokens in src/global.css (dark "Night Shift" look). */
-export const Palette = {
-  ink: '#020D21',
-  panel: '#0B1934',
-  inset: '#0F224C',
-  border: '#1C2B52',
-  grid: '#16264A',
-  text: '#E6ECFF',
-  muted: '#8A9CC8',
-  dim: '#5B6C98',
-  indigo: '#4A5BDD',
-  violet: '#7B6CFF',
-  mint: '#55D2BA',
-  sky: '#4C8DF6',
-  amber: '#F0D17E',
-  rose: '#F0577A',
-  white: '#FFFFFF',
-  lavender: '#8EA2FF',
+export type Scheme = 'light' | 'dark';
+
+/** Native/Skia palettes — mirror the tokens in src/global.css. */
+export const Palettes = {
+  dark: {
+    ink: '#080D1A',
+    panel: '#111A2E',
+    inset: '#17223B',
+    border: '#263659',
+    grid: '#1B2742',
+    text: '#F1F5F9',
+    muted: '#94A3B8',
+    dim: '#64748B',
+    indigo: '#818CF8',
+    violet: '#A855F7',
+    mint: '#34D399',
+    sky: '#22D3EE',
+    amber: '#FBBF24',
+    rose: '#FB7185',
+    white: '#FFFFFF',
+    lavender: '#22D3EE',
+    onAccent: '#04131A',
+  },
+  light: {
+    ink: '#FFF9FA',
+    panel: '#FFFFFF',
+    inset: '#FFF0F3',
+    border: '#F4DCE2',
+    grid: '#F8E6EB',
+    text: '#1F1117',
+    muted: '#6B4C57',
+    dim: '#8E6E79',
+    indigo: '#E11D48',
+    violet: '#DB2777',
+    mint: '#047857',
+    sky: '#BE123C',
+    amber: '#B45309',
+    rose: '#B91C1C',
+    white: '#FFFFFF',
+    lavender: '#BE123C',
+    onAccent: '#FFFFFF',
+  },
 } as const;
+
+type PaletteShape = { -readonly [K in keyof (typeof Palettes)['dark']]: string };
+
+/**
+ * The live palette for native props and Skia. The root layout swaps its values when the
+ * theme changes and remounts the tree, so reads at render time always see the current theme.
+ */
+export const Palette: PaletteShape = { ...Palettes.dark };
+
+export function applyPalette(scheme: Scheme) {
+  Object.assign(Palette, Palettes[scheme]);
+}
 
 /** Light print palette for the PDF report (paper, not screen). */
 export const PrintPalette = {
   text: '#1c1d33',
-  heading: '#2b2d6e',
-  accent: '#4b4fd6',
+  heading: '#0E3A4A',
+  accent: '#0891B2',
   rule: '#e3e4fb',
   head: '#f1f1fd',
   headText: '#3b3d7a',

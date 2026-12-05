@@ -15,7 +15,7 @@ export function PanelRow({ view, trends, onPress }: { view: PanelView; trends: b
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${view.panel.title} details`} onPress={onPress} className="flex-row items-center gap-2 py-2.5">
       <View className="flex-1 gap-0.5">
-        <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
+        <Text className="text-sm font-semibold text-foreground">
           {view.panel.short}
         </Text>
         <Text className="text-xs text-lavender">{view.latest ? fmtDate(view.latest.date) : 'No results yet · tap to add'}</Text>
@@ -23,11 +23,11 @@ export function PanelRow({ view, trends, onPress }: { view: PanelView; trends: b
       {k && k.value !== undefined ? (
         <>
           <View className="w-16 gap-0.5 border-l border-border pl-2">
-            <Text className="text-xs text-muted" numberOfLines={1}>
+            <Text className="text-xs text-muted">
               {k.marker.short ?? k.marker.label}
             </Text>
             <Text className="text-lg font-bold text-foreground">{fmtValue(k.value, k.spec)}</Text>
-            <Text className="text-xs text-muted" numberOfLines={1}>
+            <Text className="text-xs text-muted">
               {k.spec.label}
             </Text>
           </View>
@@ -37,7 +37,7 @@ export function PanelRow({ view, trends, onPress }: { view: PanelView; trends: b
             <View className="w-24 gap-1">
               <Text className="text-center text-xs text-lavender">{rangeText(k)}</Text>
               <RangeBar value={k.value} range={k.range} status={k.status} />
-              <Text className={cn('text-center text-xs', k.status === 'Normal' ? 'text-mint' : 'text-rose')}>{k.status}</Text>
+              <Text className={cn('text-center text-xs', k.status === 'Within Range' ? 'text-mint' : 'text-rose')}>{k.status}</Text>
             </View>
           )}
           <View className="w-16 items-center gap-1 border-l border-border">

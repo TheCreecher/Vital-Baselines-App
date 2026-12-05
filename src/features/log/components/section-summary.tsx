@@ -47,7 +47,7 @@ function summaryCell(key: string, values: Record<string, FieldValue>, units: Uni
   }
   if (key === 'fluids_total') {
     const parts = ['fluid_water', 'fluid_zero', 'fluid_coffee'].map((k) => num(values[k]) ?? 0);
-    const total = parts.reduce((a, b) => a + b, 0);
+    const total = num(values.fluid_total) ?? parts.reduce((a, b) => a + b, 0);
     const spec = unitSpec('fluid', undefined, units);
     return { value: total > 0 ? formatNumber(spec.toDisplay(total), spec.digits) : '—', unit: total > 0 ? spec.label : undefined };
   }

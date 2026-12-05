@@ -16,6 +16,8 @@ export const useLabsStore = create<LabsState>()(
       conditions: [],
       topics: [],
       checkedTopics: {},
+      prepNotes: {},
+      setPrepNotes: (profileID, text) => set({ prepNotes: { ...get().prepNotes, [profileID]: text } }),
       addResult: (r) => set({ results: [...get().results, { ...r, id: uid('lr') }] }),
       deleteResult: (id) => set({ results: get().results.filter((r) => r.id !== id) }),
       setRange: (profileID, key, range) => {
@@ -66,10 +68,10 @@ export function panelResults(results: LabResult[], profileID: string, panelID: P
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export type RangeStatus = 'Low' | 'Normal' | 'High';
+export type RangeStatus = 'Below Range' | 'Within Range' | 'Above Range';
 
 export function statusOf(value: number, range: Range): RangeStatus {
-  if (range.low !== undefined && value < range.low) return 'Low';
-  if (range.high !== undefined && value > range.high) return 'High';
-  return 'Normal';
+  if (range.low !== undefined && value < range.low) return 'Below Range';
+  if (range.high !== undefined && value > range.high) return 'Above Range';
+  return 'Within Range';
 }

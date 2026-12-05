@@ -17,7 +17,7 @@ type MintButtonProps = {
 
 /** Large rounded action button. mint = primary, ghost = bordered navy, indigo = filled accent. */
 export function MintButton({ label, sublabel, icon, onPress, variant = 'mint', disabled, className }: MintButtonProps) {
-  const fg = variant === 'mint' ? Palette.ink : Palette.text;
+  const fg = variant === 'mint' ? Palette.onAccent : Palette.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,14 +27,14 @@ export function MintButton({ label, sublabel, icon, onPress, variant = 'mint', d
       className={cn(
         'flex-row items-center justify-center gap-3 rounded-full px-4',
         sublabel ? 'py-3' : 'py-3.5',
-        variant === 'mint' ? 'bg-mint' : variant === 'indigo' ? 'bg-indigo' : 'bg-inset border border-border',
+        variant === 'mint' ? 'bg-accent' : variant === 'indigo' ? 'bg-indigo' : 'bg-inset border border-border',
         disabled ? 'opacity-50' : null,
         className,
       )}>
       {icon ? <Icon name={icon} size={22} color={fg} /> : null}
       <View className="gap-0.5">
-        <Text className={cn('text-base font-semibold', variant === 'mint' ? 'text-ink' : 'text-foreground')}>{label}</Text>
-        {sublabel ? <Text className={cn('text-xs', variant === 'mint' ? 'text-ink' : 'text-muted')}>{sublabel}</Text> : null}
+        <Text className={cn('text-base font-semibold', variant === 'mint' ? 'text-on-accent' : 'text-foreground')}>{label}</Text>
+        {sublabel ? <Text className={cn('text-xs', variant === 'mint' ? 'text-on-accent' : 'text-muted')}>{sublabel}</Text> : null}
       </View>
     </Pressable>
   );

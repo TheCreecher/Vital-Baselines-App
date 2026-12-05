@@ -14,7 +14,7 @@ export function RangeBar({ value, range, status }: { value: number; range: Range
       <View className="h-1.5 rounded-full bg-inset" />
       <View className="absolute h-1.5 rounded-full bg-indigo/40" style={{ left: `${bandL * 100}%`, width: `${(bandR - bandL) * 100}%` }} />
       <View
-        className={cn('absolute size-3 rounded-full', status === 'Normal' ? 'bg-mint' : 'bg-rose')}
+        className={cn('absolute size-3 rounded-full', status === 'Within Range' ? 'bg-mint' : 'bg-rose')}
         style={{ left: `${pos * 100}%`, transform: [{ translateX: -6 }] }}
       />
     </View>

@@ -1,0 +1,211 @@
+import * as Clipboard from 'expo-clipboard';
+import * as Linking from 'expo-linking';
+import { useState } from 'react';
+import { Alert, Modal, Switch, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Presets } from 'react-native-pulsar';
+import { useUniwind } from 'uniwind';
+
+import { Card } from '@/components/card';
+import { FieldInput } from '@/components/field-input';
+import { Icon, type IconName } from '@/components/icon-badge';
+import { ListRow } from '@/components/list-row';
+import { Pressable } from '@/components/pressable';
+import { Section } from '@/components/section';
+import { Segmented } from '@/components/segmented';
+import { type ThemeChoice, useThemeSwitch } from '@/components/theme-switch-host';
+import { Palette } from '@/constants/theme';
+import { usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { DEFAULT_APP_NAME, displayName, PURPOSES, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
+import { diagnosticText } from '@/features/settings/utils/diagnostics';
+import { cn } from '@/lib/cn';
+import { toggleAppLock } from '@/lib/lock';
+
+type Category = 'Suggestion' | 'Update' | 'Bug fix';
+const CATEGORIES: Category[] = ['Suggestion', 'Update', 'Bug fix'];
+/** Left blank until the owner picks an inbox; the mail app then asks who to send to. */
+const FEEDBACK_TO = '';
+
+export function SettingsScreen() {
+  const open = useUIStore((s) => s.settingsOpen);
+  const close = useUIStore((s) => s.closeSettings);
+  return (
+    <Modal visible={open} animationType="slide" onRequestClose={close} statusBarTranslucent>
+      {open ? <SettingsBody onClose={close} /> : null}
+    </Modal>
+  );
+}
+
+function SettingsBody({ onClose }: { onClose: () => void }) {
+  useUniwind();
+  const s = useSettingsStore();
+  const lockEnabled = usePrefsStore((p) => p.lockEnabled);
+  const openSetup = useUIStore((u) => u.openSetup);
+  const switchTheme = useThemeSwitch();
+  const [name, setName] = useState(s.appName);
+  const [category, setCategory] = useState<Category>('Suggestion');
+  const [message, setMessage] = useState('');
+
+  const pickTheme = (t: ThemeChoice) => {
+    s.setTheme(t);
+    switchTheme(t);
+  };
+
+  const sendFeedback = async () => {
+    const subject = `${displayName(s.appName)} feedback: ${category}`;
+    const body = `${message.trim()}\n\n---\n${diagnosticText()}`;
+    const url = `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    try {
+      await Linking.openURL(url);
+      setMessage('');
+    } catch {
+      Alert.alert('No mail app found', 'Use Copy diagnostic info and paste it into a message instead.');
+    }
+  };
+
+  const copyDiagnostics = async () => {
+    await Clipboard.setStringAsync(diagnosticText());
+    Presets.System.notificationSuccess();
+    Alert.alert('Copied', 'App version, device, theme, modules and entry counts. No health values are included.');
+  };
+
+  return (
+    <View className="flex-1 bg-background">
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pt-safe-offset-2 pb-safe-offset-4 gap-6">
+        <View className="flex-row items-center gap-3">
+          <Pressable accessibilityRole="button" accessibilityLabel="Close settings" onPress={onClose} className="size-11 items-center justify-center rounded-full border border-border bg-surface">
+            <Icon name="close" size={20} color={Palette.text} />
+          </Pressable>
+          <Text className="flex-1 text-3xl font-bold text-foreground">Settings</Text>
+        </View>
+
+        <Section title="App name">
+          <Card className="gap-2">
+            <FieldInput
+              value={name}
+              onChangeText={(t) => {
+                setName(t);
+                s.setAppName(t);
+              }}
+              placeholder={DEFAULT_APP_NAME}
+            />
+            <Text className="text-xs text-muted">Shown at the top of every tab and on your reports. Leave it blank to use {DEFAULT_APP_NAME}.</Text>
+          </Card>
+        </Section>
+
+        <Section title="Appearance">
+          <Card className="gap-3">
+            <Segmented values={['light', 'dark', 'system'] as const} labels={['Light', 'Dark', 'System']} value={s.theme} onChange={pickTheme} />
+            <Text className="text-xs text-muted">System follows your phone's light or dark setting.</Text>
+          </Card>
+        </Section>
+
+        <Section title="What you track">
+          <Card list>
+            {PURPOSES.map((p) => {
+              const on = s.purposes.includes(p.id);
+              return (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => s.togglePurpose(p.id)}
+                  className="flex-row items-center gap-3 py-3.5">
+                  <Icon name={p.icon as IconName} size={22} color={on ? Palette.sky : Palette.dim} />
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-base text-foreground">{p.title}</Text>
+                    <Text className="text-xs text-muted">{p.body}</Text>
+                  </View>
+                  <View className={cn('size-6 items-center justify-center rounded-md border', on ? 'border-accent bg-accent' : 'border-border')}>
+                    {on ? <Icon name="check" size={16} color={Palette.onAccent} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+            <ToggleRow label="Show steps" body="Adds a steps field to Training." value={s.showSteps} onChange={s.setShowSteps} />
+          </Card>
+          <Text className="px-1 text-xs text-muted">Turning a module off only hides it. Everything you logged stays and comes back when you turn it on.</Text>
+        </Section>
+
+        <Section title="Privacy">
+          <Card list>
+            <ToggleRow label="App lock" body="Ask for your fingerprint, face or passcode when the app opens and before exports." value={lockEnabled} onChange={(v) => void toggleAppLock(v)} />
+            <ListRow
+              title="Run setup again"
+              onPress={() => {
+                onClose();
+                openSetup();
+              }}
+            />
+          </Card>
+        </Section>
+
+        <Section title="Feedback">
+          <Card className="gap-3">
+            <View className="flex-row flex-wrap gap-2">
+              {CATEGORIES.map((c) => (
+                <Pressable
+                  key={c}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: category === c }}
+                  onPress={() => setCategory(c)}
+                  className={cn('rounded-full px-4 py-2.5', category === c ? 'bg-segment' : 'bg-inset')}>
+                  <Text className={cn('text-sm font-medium', category === c ? 'text-segment-foreground' : 'text-muted')}>{c}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <FieldInput value={message} onChangeText={setMessage} multiline placeholder="What should change?" />
+            <Text className="text-xs text-muted">Opens your mail app. Only the app version, phone model, theme, modules and entry counts are attached, never your health data.</Text>
+            <Pressable
+              accessibilityRole="button"
+              isDisabled={!message.trim()}
+              onPress={() => void sendFeedback()}
+              className={cn('flex-row items-center justify-center gap-2 rounded-full bg-accent py-3.5', message.trim() ? null : 'opacity-50')}>
+              <Icon name="email-outline" size={18} color={Palette.onAccent} />
+              <Text className="text-base font-semibold text-on-accent">Send feedback</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => void copyDiagnostics()} className="flex-row items-center justify-center gap-2 rounded-full border border-border py-3.5">
+              <Icon name="content-copy" size={18} color={Palette.sky} />
+              <Text className="text-base font-medium text-accent">Copy diagnostic info</Text>
+            </Pressable>
+          </Card>
+        </Section>
+
+        <Disclaimer />
+      </KeyboardAwareScrollView>
+    </View>
+  );
+}
+
+function ToggleRow({ label, body, value, onChange }: { label: string; body: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View className="flex-row items-center gap-3 py-3.5">
+      <View className="flex-1 gap-0.5">
+        <Text className="text-base text-foreground">{label}</Text>
+        <Text className="text-xs text-muted">{body}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: Palette.sky, false: Palette.inset }}
+        thumbColor={Palette.white}
+        ios_backgroundColor={Palette.inset}
+      />
+    </View>
+  );
+}
+
+export function Disclaimer() {
+  return (
+    <View className="flex-row gap-3 rounded-2xl border border-amber bg-inset p-4">
+      <Icon name="shield-alert-outline" size={22} color={Palette.amber} />
+      <View className="flex-1 gap-1">
+        <Text className="text-sm font-semibold text-foreground">Not a medical device</Text>
+        <Text className="text-xs text-muted">
+          This app stores the numbers you type in and shows them back to you. It does not diagnose, treat or advise on any condition or medication. Ranges are reference labels you can edit. Talk to your clinician about what your results mean.
+        </Text>
+      </View>
+    </View>
+  );
+}

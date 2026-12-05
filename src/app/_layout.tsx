@@ -1,14 +1,22 @@
 import '@/global.css';
 
 import Constants from 'expo-constants';
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
+import { Uniwind, useUniwind } from 'uniwind';
 
 import AppTabs from '@/components/app-tabs';
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
+import { applyPalette, type Scheme } from '@/constants/theme';
+import { LockGate } from '@/features/settings/components/lock-gate';
+import { SettingsScreen } from '@/features/settings/components/settings-screen';
+import { SetupScreen } from '@/features/settings/components/setup-screen';
+import { useSettingsStore } from '@/features/settings/store/settings-store';
+import { migrateStorage } from '@/lib/db';
 import { seedIfNeeded } from '@/features/seed/seed';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
@@ -55,7 +63,9 @@ const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytic
 // the person looking at their own app. See src/lib/dev-menu.ts for why this is JS and
 // not an app.json plugin option.
 hideExpoDeveloperUi();
+migrateStorage();
 seedIfNeeded();
+Uniwind.setTheme(useSettingsStore.getState().theme);
 
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   Newly.init({
@@ -65,28 +75,33 @@ if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
   });
 }
 
-// Color scheme is driven by app.json `userInterfaceStyle` (automatic / light / dark) —
-// set by the design system at lock time. Uniwind follows the system color scheme by
-// default (adaptive themes), so the HeroUI/Uniwind design tokens switch light/dark on
-// their own; we only mirror it into React Navigation's theme here.
-//
-// KeyboardProvider (react-native-keyboard-controller) is mounted once at the root so any
-// screen can use KeyboardAwareScrollView / keyboard hooks for proper form handling — this
-// is the keyboard library the design system mandates over RN's KeyboardAvoidingView. It is
-// pre-baked into the scaffold (along with MMKV for persistence and Skia for charts) so the
-// native module set is fixed up front and screen work hot-reloads without a native rebuild.
+// The theme comes from Settings (Light / Dark / System). Native props (tab bar, icons, charts)
+// read the mutable Palette, so the tab tree remounts under the resolved scheme. Settings, setup
+// and the lock screen live outside that key so switching the theme never closes them.
+function ThemedApp() {
+  const { theme } = useUniwind();
+  const scheme: Scheme = theme === 'light' ? 'light' : 'dark';
+  applyPalette(scheme);
+  return (
+    <ThemeProvider value={scheme === 'light' ? DefaultTheme : DarkTheme}>
+      <ThemeSwitchHost>
+        <View key={scheme} style={{ flex: 1 }}>
+          <AppTabs />
+        </View>
+        <SettingsScreen />
+        <SetupScreen />
+        <LockGate />
+      </ThemeSwitchHost>
+    </ThemeProvider>
+  );
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <HeroUINativeProvider>
-          <ThemeProvider value={DarkTheme}>
-            {/* ThemeSwitchHost is always mounted (zero cost when unused) so any theme
-                toggle switches via useThemeSwitch() and the circular reveal plays. */}
-            <ThemeSwitchHost>
-              <AppTabs />
-            </ThemeSwitchHost>
-          </ThemeProvider>
+          <ThemedApp />
         </HeroUINativeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

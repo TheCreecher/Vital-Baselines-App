@@ -51,7 +51,7 @@ export function PapSummaryCard({ entries, now }: { entries: LogEntry[]; now: num
         <IconBadge icon="weather-night" tint="indigo" />
         <View className="flex-1 gap-0.5">
           <Text className="text-sm font-semibold text-foreground">Sleep apnea & PAP summary</Text>
-          <Text className="text-xs text-muted" numberOfLines={1}>
+          <Text className="text-xs text-muted">
             {s.source === 'report' ? `From your ${win}-day report · ${fmtDate(s.reportDate ?? now)}` : `${s.nights} nights logged in ${win} days`}
           </Text>
         </View>
@@ -72,10 +72,10 @@ export function PapSummaryCard({ entries, now }: { entries: LogEntry[]; now: num
           <View key={row[0].label} className="flex-row gap-2">
             {row.map((c) => (
               <View key={c.label} className="flex-1 gap-0.5 rounded-xl bg-inset px-2.5 py-1.5">
-                <Text className="text-xs text-muted" numberOfLines={1}>
+                <Text className="text-xs text-muted">
                   {c.label}
                 </Text>
-                <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
+                <Text className="text-sm font-semibold text-foreground">
                   {c.text ?? f(c.key, c.digits ?? 1)}
                   {c.unit ? <Text className="text-xs font-normal text-dim"> {c.unit}</Text> : null}
                 </Text>

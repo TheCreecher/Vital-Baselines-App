@@ -25,10 +25,10 @@ export function DeltaCard({ series, d, tint }: { series: Series; d: Deltas; tint
         <View className="flex-row items-center gap-2">
           <IconBadge icon={series.metric.icon} tint={tint} size="sm" />
           <View className="flex-1">
-            <Text className="text-xs text-lavender" numberOfLines={1}>
+            <Text className="text-xs text-lavender">
               {series.metric.label}
             </Text>
-            <Text className="text-xl font-bold text-foreground" numberOfLines={1}>
+            <Text className="text-xl font-bold text-foreground">
               {d.latest ? `${trimNumber(d.latest.v, series.digits)} ${series.unit}` : '—'}
             </Text>
           </View>
@@ -37,7 +37,7 @@ export function DeltaCard({ series, d, tint }: { series: Series; d: Deltas; tint
           <View className="flex-1 gap-0.5">
             <View className="flex-row items-center gap-0.5">
               {prev !== undefined && prev !== 0 ? <Icon name={down ? 'arrow-down' : 'arrow-up'} size={13} color={down ? Palette.mint : Palette.amber} /> : null}
-              <Text className={cn('text-sm font-semibold', down ? tone : prev !== undefined && prev > 0 ? 'text-amber' : 'text-foreground')} numberOfLines={1}>
+              <Text className={cn('text-sm font-semibold', down ? tone : prev !== undefined && prev > 0 ? 'text-amber' : 'text-foreground')}>
                 {signed(prev, series.digits, series.unit)}
               </Text>
             </View>
@@ -45,7 +45,7 @@ export function DeltaCard({ series, d, tint }: { series: Series; d: Deltas; tint
           </View>
           <View className="h-8 w-px bg-border" />
           <View className="flex-1 items-end gap-0.5">
-            <Text className={cn('text-sm font-semibold', (d.vsBaseline ?? 0) < 0 ? 'text-mint' : (d.vsBaseline ?? 0) > 0 ? 'text-amber' : 'text-foreground')} numberOfLines={1}>
+            <Text className={cn('text-sm font-semibold', (d.vsBaseline ?? 0) < 0 ? 'text-mint' : (d.vsBaseline ?? 0) > 0 ? 'text-amber' : 'text-foreground')}>
               {signed(d.vsBaseline, series.digits, series.unit)}
             </Text>
             <Text className="text-xs text-muted">vs. baseline</Text>

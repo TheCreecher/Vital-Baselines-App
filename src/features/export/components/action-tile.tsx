@@ -24,8 +24,8 @@ export function ActionTile({ icon, color, title, subtitle, busy, onPress, classN
         <View className="flex-row items-center gap-3">
           <Icon name={icon} size={26} color={color} />
           <View className="flex-1">
-            <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>{title}</Text>
-            <Text className="text-xs text-lavender" numberOfLines={1}>{subtitle}</Text>
+            <Text className="text-sm font-semibold text-foreground">{title}</Text>
+            <Text className="text-xs text-lavender">{subtitle}</Text>
           </View>
           {busy ? <ActivityIndicator color={Palette.mint} /> : <Chevron size={12} />}
         </View>

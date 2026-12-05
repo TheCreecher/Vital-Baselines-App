@@ -27,6 +27,7 @@ export interface LabResult {
   profileID: string;
   panelID: PanelID;
   date: string;
+  fastingHours?: number;
   values: Record<string, number>;
 }
 
@@ -78,6 +79,8 @@ export interface LabsState {
   conditions: Condition[];
   topics: Topic[];
   checkedTopics: Record<string, boolean>;
+  prepNotes: Record<string, string>;
+  setPrepNotes: (profileID: string, text: string) => void;
   addResult: (r: Omit<LabResult, 'id'>) => void;
   deleteResult: (id: string) => void;
   setRange: (profileID: string, key: string, range: Range) => void;

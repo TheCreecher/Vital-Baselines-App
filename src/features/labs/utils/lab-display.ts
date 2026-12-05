@@ -53,7 +53,7 @@ export interface MarkerReading {
 
 /** Whether a move is worth flagging: away from the middle of the range while near or past a bound. */
 function toneFor(value: number, prior: number | undefined, r: Range, status: RangeStatus): MarkerReading['tone'] {
-  if (prior === undefined) return status === 'Normal' ? 'mint' : 'rose';
+  if (prior === undefined) return status === 'Within Range' ? 'mint' : 'rose';
   if (r.low !== undefined && r.high !== undefined) {
     const mid = (r.low + r.high) / 2;
     const away = Math.abs(value - mid) > Math.abs(prior - mid);
@@ -75,7 +75,7 @@ export function readMarker(marker: MarkerDef, latest: LabResult | undefined, pri
   const status = statusOf(value, range);
   const pct = before !== undefined && before !== 0 ? ((value - before) / before) * 100 : undefined;
   let vsRange = 'Within range';
-  if (status === 'High' && range.high !== undefined) vsRange = `${fmtValue(value - range.high, spec)} above high`;
-  if (status === 'Low' && range.low !== undefined) vsRange = `${fmtValue(range.low - value, spec)} below low`;
+  if (status === 'Above Range' && range.high !== undefined) vsRange = `${fmtValue(value - range.high, spec)} above high`;
+  if (status === 'Below Range' && range.low !== undefined) vsRange = `${fmtValue(range.low - value, spec)} below low`;
   return { marker, spec, range, value, prior: before, status, pct, tone: toneFor(value, before, range, status), vsRange };
 }

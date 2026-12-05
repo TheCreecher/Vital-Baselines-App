@@ -24,7 +24,7 @@ export function OuraCard({ profileID }: { profileID: string }) {
           <Text className="text-sm font-semibold text-foreground">Wearable sync · Oura Ring</Text>
           <View className="flex-row items-center gap-1.5">
             <View className={cn('size-1.5 rounded-full', o.info && !o.info.sample ? 'bg-mint' : 'bg-amber')} />
-            <Text className="flex-1 text-xs text-muted" numberOfLines={1}>
+            <Text className="flex-1 text-xs text-muted">
               {status}
             </Text>
           </View>
@@ -113,7 +113,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
       <Text className="text-xs text-muted">{label}</Text>
       <Text className="text-base font-bold text-foreground">{value}</Text>
       {sub ? (
-        <Text className="text-xs text-dim" numberOfLines={1}>
+        <Text className="text-xs text-dim">
           {sub}
         </Text>
       ) : null}

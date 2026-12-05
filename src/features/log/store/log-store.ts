@@ -86,8 +86,8 @@ export const useLogStore = create<LogState>()(
         return entry;
       },
       deleteEntry: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
-      addCustomField: (profileID, label, group) =>
-        set({ customFields: [...get().customFields, { id: `custom_${uid('f')}`, profileID, label, group }] }),
+      addCustomField: (profileID, input) =>
+        set({ customFields: [...get().customFields, { ...input, id: `custom_${uid('f')}`, profileID }] }),
       removeCustomField: (id) => set({ customFields: get().customFields.filter((f) => f.id !== id) }),
       addCustomTag: (tag) => {
         if (get().customTags.includes(tag)) return;

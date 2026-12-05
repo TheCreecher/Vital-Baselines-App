@@ -9,6 +9,8 @@ import { Pressable } from '@/components/pressable';
 import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
+import { DoctorPrepCard } from '@/features/labs/components/doctor-prep-card';
+import { LabQuickStatus } from '@/features/labs/components/lab-quick-status';
 import { ConditionChip } from '@/features/labs/components/condition-chip';
 import { ConditionSheet } from '@/features/labs/components/condition-sheet';
 import { MedRow } from '@/features/labs/components/med-row';
@@ -24,7 +26,7 @@ function CardHeader({ icon, title, children }: { icon: IconName; title: string; 
   return (
     <View className="flex-row items-center gap-2.5">
       <IconBadge icon={icon} tint="violet" />
-      <Text className="flex-1 text-base font-semibold text-foreground" numberOfLines={1}>{title}</Text>
+      <Text className="flex-1 text-base font-semibold text-foreground">{title}</Text>
       {children}
     </View>
   );
@@ -52,8 +54,10 @@ export default function LabsScreen() {
       <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
         <TopBar />
         <Card compact>
-          <ScreenHeader icon="flask-outline" iconColor={Palette.lavender} title="Labs & Meds" subtitle="Track your results, medications, and more" art={require('../../assets/images/art/mascot-labs.png')} />
+          <ScreenHeader icon="flask-outline" iconColor={Palette.lavender} title="Medical" subtitle="Labs, medications, conditions and visit prep" art={require('../../assets/images/art/mascot-labs.png')} />
         </Card>
+
+        <LabQuickStatus onJump={setPanel} />
 
         <Card compact>
           <CardHeader icon="flask-outline" title="Lab panels">
@@ -121,29 +125,10 @@ export default function LabsScreen() {
           ) : null}
         </Card>
 
-        <Card compact>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open topics to discuss with your doctor" onPress={() => setTopicsOpen(true)}>
-            <CardHeader icon="message-text-outline" title="Topics to discuss with your doctor">
-              <Chevron size={14} />
-            </CardHeader>
-          </Pressable>
-          <View className="flex-row gap-2">
-            {s.topics.slice(0, 3).map((t) => (
-              <Pressable key={t.id} accessibilityRole="button" onPress={() => setTopicsOpen(true)} className="flex-1 gap-1.5 rounded-xl bg-inset p-2.5">
-                <Icon name={t.icon as IconName} size={18} color={Palette.lavender} />
-                <Text className="text-xs text-foreground" numberOfLines={3}>{t.text}</Text>
-              </Pressable>
-            ))}
-            {s.topics.length === 0 ? (
-              <Pressable accessibilityRole="button" onPress={() => setTopicsOpen(true)} className="flex-1 rounded-xl bg-inset p-3">
-                <Text className="text-xs text-lavender">Add questions for your next appointment</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </Card>
+        <DoctorPrepCard onOpenTopics={() => setTopicsOpen(true)} />
 
         <Text className="px-2 text-center text-xs text-muted">
-          Vital Ledger records and organizes your numbers. It does not diagnose or give medical advice. Reference ranges vary by lab; talk to your clinician about any result.
+          This app records and organizes your numbers. It does not diagnose or give medical advice. Reference ranges vary by lab; talk to your clinician about any result.
         </Text>
       </ScrollView>
 

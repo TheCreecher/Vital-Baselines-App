@@ -18,12 +18,12 @@ export function SectionToggleRow({ icon, color, title, subtitle, summary, value,
     <View className="flex-row items-center gap-3 py-2">
       <Icon name={icon} size={24} color={color} />
       <View className="flex-1">
-        <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>{title}</Text>
-        <Text className="text-xs text-lavender" numberOfLines={1}>{subtitle}</Text>
+        <Text className="text-sm font-semibold text-foreground">{title}</Text>
+        <Text className="text-xs text-lavender">{subtitle}</Text>
       </View>
       <View className="w-20">
-        <Text className="text-xs text-foreground" numberOfLines={1}>{summary[0]}</Text>
-        <Text className="text-xs text-lavender" numberOfLines={1}>{summary[1]}</Text>
+        <Text className="text-xs text-foreground">{summary[0]}</Text>
+        <Text className="text-xs text-lavender">{summary[1]}</Text>
       </View>
       <Switch
         accessibilityLabel={`Include ${title}`}

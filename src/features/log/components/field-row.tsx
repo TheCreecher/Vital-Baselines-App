@@ -28,7 +28,7 @@ export function FieldRow({ field, value, previous, units, onChange, label }: Fie
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center justify-between gap-2">
-        <Text className="flex-1 text-sm text-foreground" numberOfLines={2}>
+        <Text className="flex-1 text-sm text-foreground">
           {label ?? field.label}
         </Text>
         {prevText && previous ? (
@@ -37,20 +37,32 @@ export function FieldRow({ field, value, previous, units, onChange, label }: Fie
             accessibilityLabel={`Copy previous ${field.label}: ${prevText}`}
             onPress={() => onChange(prevRaw)}
             className="flex-row items-center gap-1 rounded-full bg-inset px-2 py-0.5">
-            <Text className="text-xs text-lavender" numberOfLines={1}>
+            <Text className="text-xs text-lavender">
               {prevText} · {fmtShort(previous.measuredAt)}
             </Text>
           </Pressable>
         ) : null}
       </View>
       <FieldControl field={field} value={value} onChange={onChange} toDisplay={spec.toDisplay} fromDisplay={spec.fromDisplay} digits={spec.digits} unit={spec.label} />
+      {outOfBounds(field, value) ? <Text className="text-xs text-amber">Outside the bounds you set ({boundsText(field)}). Double-check the number.</Text> : null}
     </View>
   );
+}
+
+function outOfBounds(field: FieldDef, value: FieldValue | undefined): boolean {
+  if (typeof value !== 'number' || field.type !== 'number') return false;
+  if (field.min !== undefined && value < field.min) return true;
+  return field.max !== undefined && value > field.max;
+}
+
+function boundsText(field: FieldDef): string {
+  return [field.min !== undefined ? `min ${field.min}` : null, field.max !== undefined ? `max ${field.max}` : null].filter(Boolean).join(', ');
 }
 
 function displayOf(v: FieldValue, field: FieldDef, toDisplay: (n: number) => number, digits: number): string {
   if (typeof v === 'string') return field.type === 'date' ? fmtDate(v) : v;
   if (field.type === 'rating') return `${v}/5`;
+  if (field.type === 'toggle') return v ? 'Yes' : 'No';
   return trimNumber(toDisplay(v), digits);
 }
 
@@ -66,6 +78,26 @@ type ControlProps = {
 
 function FieldControl({ field, value, onChange, toDisplay, fromDisplay, digits, unit }: ControlProps) {
   if (field.type === 'rating') return <RatingDots value={typeof value === 'number' ? value : undefined} onChange={onChange} label={field.label} />;
+  if (field.type === 'toggle') {
+    return (
+      <View className="flex-row gap-2">
+        {(['Yes', 'No'] as const).map((o) => {
+          const n = o === 'Yes' ? 1 : 0;
+          const on = value === n;
+          return (
+            <Pressable
+              key={o}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => onChange(on ? undefined : n)}
+              className={cn('flex-1 items-center rounded-full py-2.5', on ? 'bg-segment' : 'bg-inset')}>
+              <Text className={cn('text-sm font-medium', on ? 'text-segment-foreground' : 'text-muted')}>{o}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   if (field.type === 'select') {
     return (
       <View className="flex-row flex-wrap gap-2">
@@ -77,8 +109,8 @@ function FieldControl({ field, value, onChange, toDisplay, fromDisplay, digits, 
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               onPress={() => onChange(on ? undefined : o)}
-              className={cn('rounded-full px-3 py-1', on ? 'bg-indigo' : 'bg-inset')}>
-              <Text className={cn('text-xs', on ? 'text-white' : 'text-muted')}>{o}</Text>
+              className={cn('rounded-full px-3.5 py-2', on ? 'bg-segment' : 'bg-inset')}>
+              <Text className={cn('text-sm', on ? 'text-segment-foreground' : 'text-muted')}>{o}</Text>
             </Pressable>
           );
         })}
@@ -144,8 +176,8 @@ export function RatingDots({ value, onChange, label }: { value: number | undefin
             accessibilityLabel={`${label} ${n} of 5`}
             accessibilityState={{ selected: value === n }}
             onPress={() => onChange(value === n ? undefined : n)}
-            className={cn('flex-1 items-center rounded-full py-1.5', on ? 'bg-violet' : 'bg-inset')}>
-            <Text className={cn('text-xs font-medium', on ? 'text-white' : 'text-muted')}>{n}</Text>
+            className={cn('flex-1 items-center rounded-full py-2.5', on ? 'bg-violet' : 'bg-inset')}>
+            <Text className={cn('text-sm font-medium', on ? 'text-white' : 'text-muted')}>{n}</Text>
           </Pressable>
         );
       })}

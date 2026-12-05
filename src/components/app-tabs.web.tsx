@@ -24,10 +24,10 @@ export default function AppTabs() {
             <TabButton>Trends</TabButton>
           </TabTrigger>
           <TabTrigger name="labs" href="/labs" asChild>
-            <TabButton>Labs & Meds</TabButton>
+            <TabButton>Medical</TabButton>
           </TabTrigger>
           <TabTrigger name="export" href="/export" asChild>
-            <TabButton>Export</TabButton>
+            <TabButton>Reports</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>

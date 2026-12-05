@@ -54,10 +54,10 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
               <Icon name="timer-outline" size={12} color={Palette.mint} />
               <Text className="text-xs text-mint">Fasting</Text>
             </View>
-            <Text className="text-base font-semibold text-mint" numberOfLines={1} adjustsFontSizeToFit>
+            <Text className="text-base font-semibold text-mint">
               {fasting}
             </Text>
-            <Text className="text-xs text-mint" numberOfLines={1}>
+            <Text className="text-xs text-mint">
               since last meal
             </Text>
           </View>
@@ -71,14 +71,14 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
 function Cell({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <View className="flex-1 gap-1">
-      <Text className="text-xs text-muted" numberOfLines={1}>
+      <Text className="text-xs text-muted">
         {label}
       </Text>
-      <Text className="text-base font-semibold text-foreground" numberOfLines={1} adjustsFontSizeToFit>
+      <Text className="text-base font-semibold text-foreground">
         {value}
       </Text>
       {sub ? (
-        <Text className="text-xs text-muted" numberOfLines={1} adjustsFontSizeToFit>
+        <Text className="text-xs text-muted">
           {sub}
         </Text>
       ) : null}

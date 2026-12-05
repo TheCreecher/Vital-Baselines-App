@@ -8,6 +8,7 @@ export type RangePreset = '7' | '30' | 'all' | 'custom';
 
 export interface ReportInput {
   profile: Profile;
+  appName?: string;
   start: Date;
   end: Date;
   sections: Record<ReportSection, boolean>;

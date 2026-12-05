@@ -1,25 +1,57 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { SettingsState } from '@/features/settings/types/settings-state';
-import { zustandStorage } from '@/lib/storage';
+import type { Purpose, SettingsState, UIState } from '@/features/settings/types/settings-state';
+import { sqliteStorage } from '@/lib/db';
 
-/**
- * Example feature store — the pattern EVERY app store follows: one Zustand store per
- * domain under src/features/<feature>/store/<feature>-store.ts, its state type in the
- * feature's types/, persisted with MMKV via zustandStorage, actions next to the state
- * they mutate. Screens render from the store; controls mutate it; data survives a
- * reload. See rules/state-management.md.
- */
+export const DEFAULT_APP_NAME = 'Vital Baselines';
+export const DEFAULT_PURPOSES: Purpose[] = ['health', 'labs'];
+
+export const PURPOSES: { id: Purpose; title: string; body: string; icon: string }[] = [
+  { id: 'health', title: 'Health & metabolic tracking', body: 'Vitals, sleep, fasting, hydration, energy and nutrition.', icon: 'heart-pulse' },
+  { id: 'labs', title: 'Medical & lab logbook', body: 'Lab panels, vision Rx, diagnoses, medications and visit prep.', icon: 'flask-outline' },
+  { id: 'fitness', title: 'Fitness & body composition', body: 'Strength, conditioning, mobility and exertion sessions.', icon: 'dumbbell' },
+  { id: 'tailoring', title: 'Clothing & tailoring', body: 'Full-body tape measurements with left and right sides.', icon: 'tape-measure' },
+];
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
-    (set) => ({
-      density: 'cozy',
-      setDensity: (density) => set({ density }),
+    (set, get) => ({
+      appName: DEFAULT_APP_NAME,
+      theme: 'dark',
+      purposes: DEFAULT_PURPOSES,
+      onboarded: false,
+      showSteps: false,
+      setAppName: (appName) => set({ appName }),
+      setTheme: (theme) => set({ theme }),
+      togglePurpose: (p) => {
+        const has = get().purposes.includes(p);
+        const next = has ? get().purposes.filter((x) => x !== p) : [...get().purposes, p];
+        set({ purposes: next.length ? next : DEFAULT_PURPOSES });
+      },
+      setPurposes: (purposes) => set({ purposes: purposes.length ? purposes : DEFAULT_PURPOSES }),
+      finishOnboarding: (purposes) => set({ purposes: purposes.length ? purposes : DEFAULT_PURPOSES, onboarded: true }),
+      setShowSteps: (showSteps) => set({ showSteps }),
     }),
-    {
-      name: 'settings',
-      storage: createJSONStorage(() => zustandStorage),
-    },
+    { name: 'vl-settings', storage: createJSONStorage(() => sqliteStorage) },
   ),
 );
+
+export const useUIStore = create<UIState>()((set) => ({
+  settingsOpen: false,
+  setupOpen: false,
+  unlocked: false,
+  openSettings: () => set({ settingsOpen: true }),
+  closeSettings: () => set({ settingsOpen: false }),
+  openSetup: () => set({ setupOpen: true }),
+  closeSetup: () => set({ setupOpen: false }),
+  setUnlocked: (unlocked) => set({ unlocked }),
+}));
+
+export function useHasPurpose(p: Purpose): boolean {
+  return useSettingsStore((s) => s.purposes.includes(p));
+}
+
+export function displayName(name: string): string {
+  return name.trim() || DEFAULT_APP_NAME;
+}

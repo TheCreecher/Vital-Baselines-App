@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
-import { Icon } from '@/components/icon-badge';
+import { Icon, type IconName } from '@/components/icon-badge';
 import { PillToggle } from '@/components/pill-toggle';
 import { Pressable } from '@/components/pressable';
 import { TopBar } from '@/components/top-bar';
@@ -17,24 +17,79 @@ import { SectionDrawer } from '@/features/log/components/section-drawer';
 import { SessionContextCard } from '@/features/log/components/session-context-card';
 import { useLogScreen } from '@/features/log/hooks/use-log-screen';
 import { useLogStore } from '@/features/log/store/log-store';
-import type { Cadence } from '@/features/log/types/log';
+import type { Cadence, SectionID, Tier } from '@/features/log/types/log';
 import { measureDue } from '@/features/log/utils/cadence';
 import { CADENCE_SECTIONS, sectionByID } from '@/features/log/utils/catalog';
-import { OuraCard } from '@/features/wearables/components/oura-card';
+import { useSettingsStore } from '@/features/settings/store/settings-store';
+import type { Purpose } from '@/features/settings/types/settings-state';
+import { cn } from '@/lib/cn';
 import { fadeIn } from '@/lib/motion';
 
-const CADENCES = ['daily', 'periodic', 'exams'] as const;
+const SECTION_PURPOSE: Record<SectionID, Purpose[]> = {
+  vitals: ['health', 'fitness'],
+  hydration: ['health'],
+  energy: ['health'],
+  eyes: ['health'],
+  training: ['fitness'],
+  body: ['tailoring', 'fitness'],
+  apnea: ['health'],
+  vision: ['labs'],
+};
+
+interface QuickMode {
+  id: string;
+  label: string;
+  icon: string;
+  cadence: Cadence;
+  open: SectionID | null;
+  tier: Tier;
+  needs: Purpose[];
+}
+
+const MODES: QuickMode[] = [
+  { id: 'fast', label: 'Fast daily / shift log', icon: 'lightning-bolt', cadence: 'daily', open: 'vitals', tier: 'core', needs: ['health', 'fitness'] },
+  { id: 'body', label: 'Full body & tailor audit', icon: 'tape-measure', cadence: 'periodic', open: 'body', tier: 'expanded', needs: ['tailoring', 'fitness'] },
+  { id: 'pap', label: 'Sleep apnea & PAP check', icon: 'weather-night', cadence: 'periodic', open: 'apnea', tier: 'core', needs: ['health'] },
+  { id: 'labs', label: 'Lab panel entry', icon: 'flask-outline', cadence: 'exams', open: null, tier: 'core', needs: ['labs'] },
+];
 
 export default function LogScreen() {
   const { profile, entries, draft, now, lastMeal, hasData, save, celebrate, dismissCelebrate } = useLogScreen();
-  const [cadence, setCadence] = useState<Cadence>('daily');
+  const purposes = useSettingsStore((s) => s.purposes);
+  const allowed = (id: SectionID) => SECTION_PURPOSE[id].some((p) => purposes.includes(p));
+  const hasLabs = purposes.includes('labs');
+  const daily = CADENCE_SECTIONS.daily.filter(allowed);
+  const periodic = CADENCE_SECTIONS.periodic.filter(allowed);
+  const tabs = (
+    [
+      { id: 'daily', show: daily.length > 0 },
+      { id: 'periodic', show: periodic.length > 0 },
+      { id: 'exams', show: hasLabs },
+    ] as const
+  ).filter((t) => t.show);
+  const [picked, setCadence] = useState<Cadence>(tabs[0]?.id ?? 'daily');
+  const cadence: Cadence = tabs.some((t) => t.id === picked) ? picked : (tabs[0]?.id ?? 'daily');
+  const [mode, setMode] = useState<{ id: string; open: SectionID | null; tier: Tier; n: number } | null>(null);
+  const modes = MODES.filter((m) => m.needs.some((p) => purposes.includes(p)));
   const measureCadence = useLogStore((s) => s.measureCadence[profile.id] ?? 'monthly');
   const due = measureDue(entries, measureCadence, now);
   const periodicLabel = due.state === 'overdue' || due.state === 'never' ? 'Periodic •' : 'Periodic';
   const drawer = (id: (typeof CADENCE_SECTIONS)[Cadence][number]) => {
     const section = sectionByID(id);
     if (!section) return null;
-    return <SectionDrawer key={`${profile.id}-${id}`} section={section} draft={draft} entries={entries} profileID={profile.id} units={profile.units} />;
+    const focused = mode?.open === id;
+    return (
+      <SectionDrawer
+        key={`${profile.id}-${id}-${focused ? mode?.n : 0}`}
+        section={section}
+        draft={draft}
+        entries={entries}
+        profileID={profile.id}
+        units={profile.units}
+        defaultOpen={focused}
+        defaultTier={focused ? mode?.tier : 'core'}
+      />
+    );
   };
   return (
     <ScrollView
@@ -42,20 +97,53 @@ export default function LogScreen() {
       contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5"
       keyboardShouldPersistTaps="handled">
       <TopBar />
-      <PillToggle values={CADENCES} labels={['Daily', periodicLabel, 'Exams & Labs']} value={cadence} onChange={setCadence} size="md" fill />
+      <View className="gap-2">
+        <Text className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">Quick log</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {modes.map((m) => {
+            const on = mode?.id === m.id;
+            return (
+              <Pressable
+                key={m.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  setCadence(m.cadence);
+                  setMode({ id: m.id, open: m.open, tier: m.tier, n: (mode?.n ?? 0) + 1 });
+                }}
+                className={cn('flex-row items-center gap-2 rounded-xl border px-3 py-3', on ? 'border-accent bg-inset' : 'border-border bg-field')}>
+                <Icon name={m.icon as IconName} size={18} color={on ? Palette.sky : Palette.violet} />
+                <Text className="text-sm font-medium text-foreground">{m.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      {tabs.length > 1 ? (
+        <PillToggle
+          values={tabs.map((t) => t.id)}
+          labels={tabs.map((t) => (t.id === 'daily' ? 'Daily' : t.id === 'periodic' ? periodicLabel : 'Exams & Labs'))}
+          value={cadence}
+          onChange={(v) => {
+            setCadence(v);
+            setMode(null);
+          }}
+          size="md"
+          fill
+        />
+      ) : null}
       {cadence === 'daily' ? (
         <>
-          <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} />
-          <OuraCard profileID={profile.id} />
-          {CADENCE_SECTIONS.daily.map(drawer)}
+          {purposes.includes('health') ? <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} /> : null}
+          {daily.map(drawer)}
         </>
       ) : null}
       {cadence === 'periodic' ? (
         <>
-          <MeasureCadenceCard entries={entries} profileID={profile.id} now={now} />
-          {drawer('body')}
-          <PapSummaryCard entries={entries} now={now} />
-          {drawer('apnea')}
+          {allowed('body') ? <MeasureCadenceCard entries={entries} profileID={profile.id} now={now} /> : null}
+          {allowed('body') ? drawer('body') : null}
+          {allowed('apnea') ? <PapSummaryCard entries={entries} now={now} /> : null}
+          {allowed('apnea') ? drawer('apnea') : null}
         </>
       ) : null}
       {cadence === 'exams' ? (

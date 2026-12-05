@@ -46,7 +46,7 @@ export default function TrendsScreen() {
           <View className="flex-row items-center gap-2">
             <IconBadge icon={a.metric.icon} tint="violet" size="sm" />
             <Pressable accessibilityRole="button" onPress={() => setPicker(true)} className="flex-1 flex-row items-center gap-1">
-              <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
+              <Text className="text-sm font-semibold text-foreground">
                 {a.metric.label}
                 {b ? ` vs ${b.metric.label}` : ''}
               </Text>
@@ -99,7 +99,7 @@ export default function TrendsScreen() {
             <View key={m.id} className="flex-row items-center gap-2 border-t border-border py-2">
               <View className={cn('h-2 w-2 rounded-full', m.tone === 'violet' ? 'bg-violet' : 'bg-mint')} />
               <Text className="w-24 text-xs text-muted">{fmtDate(m.t)}</Text>
-              <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
+              <Text className="flex-1 text-sm text-foreground">
                 {m.label}
               </Text>
               <Text className="text-sm text-lavender">{m.detail}</Text>
@@ -121,7 +121,7 @@ export default function TrendsScreen() {
               <Icon name={m.kind === 'lab' ? 'flask-outline' : 'glasses'} size={14} color={m.kind === 'lab' ? Palette.rose : Palette.amber} />
               <Text className="w-24 text-xs text-muted">{fmtDate(m.t)}</Text>
               <Text className="text-sm text-foreground">{m.label}</Text>
-              <Text className="flex-1 text-right text-xs text-lavender" numberOfLines={1}>
+              <Text className="flex-1 text-right text-xs text-lavender">
                 {m.detail}
               </Text>
             </View>

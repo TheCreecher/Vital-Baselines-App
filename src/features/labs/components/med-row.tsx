@@ -20,18 +20,18 @@ export function MedRow({ med, onPress }: { med: Med; onPress: () => void }) {
     <Pressable accessibilityRole="button" accessibilityLabel={`${med.name}, ${med.dose}`} onPress={onPress} className="flex-row items-center gap-2.5 py-2">
       <Icon name={icon.name} size={20} color={icon.color} />
       <View className="flex-1">
-        <Text className={active ? 'text-sm font-semibold text-foreground' : 'text-sm font-semibold text-muted line-through'} numberOfLines={1}>
+        <Text className={active ? 'text-sm font-semibold text-foreground' : 'text-sm font-semibold text-muted line-through'}>
           {med.name}
         </Text>
-        <Text className="text-xs text-lavender" numberOfLines={1}>
+        <Text className="text-xs text-lavender">
           {active ? med.purpose : 'Stopped'}
         </Text>
       </View>
       <View className="w-20">
-        <Text className="text-sm text-foreground" numberOfLines={1}>{med.dose}</Text>
-        <Text className="text-xs text-lavender" numberOfLines={1}>{med.frequency}</Text>
+        <Text className="text-sm text-foreground">{med.dose}</Text>
+        <Text className="text-xs text-lavender">{med.frequency}</Text>
       </View>
-      <Text className="w-24 text-right text-xs text-lavender" numberOfLines={2}>{med.timing}</Text>
+      <Text className="w-24 text-right text-xs text-lavender">{med.timing}</Text>
       <Chevron size={12} />
     </Pressable>
   );

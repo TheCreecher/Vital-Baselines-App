@@ -35,11 +35,11 @@ export function MacroRing({ value, target, unit, color, icon, size }: MacroRingP
         <Path path={path} style="stroke" strokeWidth={stroke} strokeCap="round" color={color} start={0} end={end} />
       </Canvas>
       <Icon name={icon} size={14} color={color} />
-      <Text className="text-base font-semibold text-foreground" numberOfLines={1}>
+      <Text className="text-base font-semibold text-foreground">
         {Math.round(value).toLocaleString()}
         {unit ? <Text className="text-xs text-muted"> {unit}</Text> : null}
       </Text>
-      <Text className="text-xs text-muted" numberOfLines={1}>
+      <Text className="text-xs text-muted">
         of {Math.round(target).toLocaleString()}
         {unit ? ` ${unit}` : ' cal'}
       </Text>

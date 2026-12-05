@@ -4,7 +4,7 @@ import { Palette } from '@/constants/theme';
 
 export default function AppTabs() {
   return (
-    <NativeTabs backgroundColor={Palette.ink} tintColor={Palette.mint} iconColor={Palette.muted}>
+    <NativeTabs backgroundColor={Palette.ink} tintColor={Palette.sky} iconColor={Palette.muted}>
       <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Log</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="list.clipboard.fill" md="assignment" />
@@ -18,11 +18,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="chart.bar.xaxis" md="bar_chart" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="labs" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Labs & Meds</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Medical</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="flask.fill" md="science" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="export" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>Export</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Reports</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="square.and.arrow.up" md="ios_share" />
       </NativeTabs.Trigger>
     </NativeTabs>

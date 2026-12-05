@@ -120,7 +120,7 @@ export function buildReportHTML(input: ReportInput): string {
   const u = profile.units;
   const parts: string[] = [];
   parts.push(
-    `<h1>Vital Ledger · Health report</h1><p class="muted">${esc(profile.name)} · ${fmtDate(input.start)} – ${fmtDate(input.end)} · ${entries.length} log entries, ${meals.length} meals · Generated ${fmtDate(new Date())} ${fmtTime(new Date())}</p>`,
+    `<h1>${esc(input.appName ?? 'Vital Baselines')} · Health report</h1><p class="muted">Personal records only. Not a diagnosis or medical advice.</p><p class="muted">${esc(profile.name)} · ${fmtDate(input.start)} – ${fmtDate(input.end)} · ${entries.length} log entries, ${meals.length} meals · Generated ${fmtDate(new Date())} ${fmtTime(new Date())}</p>`,
   );
 
   if (sections.body) {
@@ -251,10 +251,21 @@ export function buildCSV(input: ReportInput): string {
   const { entries, meals } = sliceInput(input);
   const u = input.profile.units;
   const rows: (string | number)[][] = [['timestamp', 'category', 'metric', 'value', 'unit']];
-  const fields = SECTIONS.flatMap((s) => s.fields.map((f) => ({ f, section: s.title })));
+  const on = input.sections;
+  const CSV_SECTION: Record<SectionID, boolean> = {
+    vitals: on.body,
+    body: on.body,
+    training: on.body,
+    energy: on.body,
+    hydration: on.fasting,
+    apnea: on.sleep,
+    vision: on.vision,
+    eyes: on.vision,
+  };
+  const fields = SECTIONS.filter((s) => CSV_SECTION[s.id]).flatMap((s) => s.fields.map((f) => ({ f, section: s.title })));
   for (const e of entries) {
-    if (e.sleepHours !== undefined) rows.push([e.measuredAt, 'Sleep', 'Sleep hours', e.sleepHours, 'h']);
-    if (e.fastingHours !== undefined) rows.push([e.measuredAt, 'Fasting', 'Fasting window', e.fastingHours, 'h']);
+    if (on.sleep && e.sleepHours !== undefined) rows.push([e.measuredAt, 'Sleep', 'Sleep hours', e.sleepHours, 'h']);
+    if (on.fasting && e.fastingHours !== undefined) rows.push([e.measuredAt, 'Fasting', 'Fasting window', e.fastingHours, 'h']);
     for (const { f, section } of fields) {
       const v = e.values[f.key];
       if (v === undefined) continue;
@@ -265,9 +276,9 @@ export function buildCSV(input: ReportInput): string {
       const spec = unitSpec(f.unitKind, f.unit, u, f.digits ?? 1);
       rows.push([e.measuredAt, section, f.label, trimNumber(spec.toDisplay(v), spec.digits), spec.label]);
     }
-    for (const t of e.tags) rows.push([e.measuredAt, 'Symptoms', 'Tag', t, '']);
+    for (const t of on.body ? e.tags : []) rows.push([e.measuredAt, 'Symptoms', 'Tag', t, '']);
   }
-  for (const m of meals) {
+  for (const m of on.fasting ? meals : []) {
     const base = [m.eatenAt, 'Nutrition'];
     rows.push([...base, `${m.name} · calories`, m.calories, 'cal']);
     rows.push([...base, `${m.name} · protein`, m.protein, 'g']);
@@ -283,7 +294,7 @@ export function buildCSV(input: ReportInput): string {
     input.start,
     input.end,
   );
-  for (const r of labs) {
+  for (const r of on.labs ? labs : []) {
     for (const mk of markersFor(r.panelID, input.labs.customMarkers, input.profile.id)) {
       const v = r.values[mk.key];
       if (v === undefined) continue;

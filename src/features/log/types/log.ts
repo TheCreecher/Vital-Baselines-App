@@ -1,6 +1,6 @@
 import type { UnitKind } from '@/features/profile/types/profile';
 
-export type FieldType = 'number' | 'text' | 'rating' | 'select' | 'date';
+export type FieldType = 'number' | 'text' | 'rating' | 'select' | 'date' | 'toggle';
 export type Tier = 'core' | 'expanded';
 
 export interface FieldDef {
@@ -19,7 +19,15 @@ export interface FieldDef {
   placeholder?: string;
   /** Text fields that accept signed decimals (Rx values). */
   signed?: boolean;
+  /** Hidden unless the matching setting is on. */
+  optIn?: 'steps';
+  min?: number;
+  max?: number;
+  cadence?: NodeCadence;
 }
+
+export type NodeCadence = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Bi-Annual' | 'Annually' | 'As-Needed';
+export type CustomType = 'number' | 'text' | 'rating' | 'toggle';
 
 export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'eyes' | 'vision' | 'training';
 
@@ -77,7 +85,17 @@ export interface CustomField {
   profileID: string;
   label: string;
   group: string;
+  /** Missing on fields made before custom metrics covered every section: those are body measurements. */
+  section?: SectionID;
+  type?: CustomType;
+  unit?: string;
+  cadence?: NodeCadence;
+  tier?: Tier;
+  min?: number;
+  max?: number;
 }
+
+export type CustomFieldInput = Omit<CustomField, 'id' | 'profileID'>;
 
 export interface LogState {
   entries: LogEntry[];
@@ -93,7 +111,7 @@ export interface LogState {
   copyPrevious: (profileID: string, keys: string[]) => void;
   saveDraft: (profileID: string, lastMealFallback?: string) => LogEntry | null;
   deleteEntry: (id: string) => void;
-  addCustomField: (profileID: string, label: string, group: string) => void;
+  addCustomField: (profileID: string, input: CustomFieldInput) => void;
   removeCustomField: (id: string) => void;
   addCustomTag: (tag: string) => void;
   markCelebrated: (profileID: string) => void;

@@ -23,7 +23,7 @@ export function MeasureCadenceCard({ entries, profileID, now }: { entries: LogEn
         <IconBadge icon="calendar-check" tint="mint" />
         <View className="flex-1 gap-0.5">
           <Text className="text-sm font-semibold text-foreground">Measurement cadence</Text>
-          <Text className="text-xs text-muted" numberOfLines={1}>
+          <Text className="text-xs text-muted">
             {due.last ? `Last full set ${fmtDate(due.last)} · next ${fmtDate(due.next ?? now)}` : 'No full-body set logged yet'}
           </Text>
         </View>

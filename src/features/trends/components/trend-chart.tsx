@@ -25,7 +25,7 @@ const PAD = { l: 34, r: 34, t: 30, b: 22 };
 const MARKER_ICON: Record<ChartMarker['kind'], IconName> = { medication: 'pill', supplement: 'pill', treatment: 'medical-bag', condition: 'clipboard-pulse-outline', exam: 'glasses', lab: 'flask-outline' };
 const TONE_BORDER: Record<ChartMarker['tone'], string> = { violet: 'border-violet', mint: 'border-mint', rose: 'border-rose', amber: 'border-amber' };
 const TONE_TEXT: Record<ChartMarker['tone'], string> = { violet: 'text-violet', mint: 'text-mint', rose: 'text-rose', amber: 'text-amber' };
-const MARKER_COLOR: Record<ChartMarker['tone'], string> = { violet: Palette.violet, mint: Palette.mint, rose: Palette.rose, amber: Palette.amber };
+const markerColor = (tone: ChartMarker['tone']): string => ({ violet: Palette.violet, mint: Palette.mint, rose: Palette.rose, amber: Palette.amber })[tone];
 
 function smoothPath(pts: { x: number; y: number }[]) {
   const p = Skia.Path.Make();
@@ -84,7 +84,7 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
               <Line key={`g${tk}`} p1={vec(PAD.l, ya(tk))} p2={vec(width - PAD.r, ya(tk))} color={Palette.grid} strokeWidth={1} />
             ))}
             {visibleMarkers.map((m) => (
-              <Line key={m.id} p1={vec(x(m.t), PAD.t - 4)} p2={vec(x(m.t), PAD.t + plotH)} color={MARKER_COLOR[m.tone]} strokeWidth={1.2}>
+              <Line key={m.id} p1={vec(x(m.t), PAD.t - 4)} p2={vec(x(m.t), PAD.t + plotH)} color={markerColor(m.tone)} strokeWidth={1.2}>
                 <DashPathEffect intervals={[4, 4]} />
               </Line>
             ))}
@@ -115,8 +115,8 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
               key={`p${m.id}`}
               className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : cn('border bg-ink', TONE_BORDER[m.tone]))}
               style={{ top: 0, left: Math.min(width - 96, Math.max(0, x(m.t) - 44)) }}>
-              <Icon name={MARKER_ICON[m.kind]} size={11} color={m.tone === 'violet' ? Palette.white : MARKER_COLOR[m.tone]} />
-              <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : TONE_TEXT[m.tone])} numberOfLines={1}>
+              <Icon name={MARKER_ICON[m.kind]} size={11} color={m.tone === 'violet' ? Palette.white : markerColor(m.tone)} />
+              <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : TONE_TEXT[m.tone])}>
                 {extra > 0 ? `${m.label} +${extra}` : m.label}
               </Text>
             </View>

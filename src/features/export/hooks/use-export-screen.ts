@@ -18,10 +18,12 @@ import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { usePrefsStore } from '@/features/prefs/store/prefs-store';
 import { useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
-import { readAllStores, writeAllStores } from '@/lib/db';
+import { countRecords, readAllStores, writeAllStores, writeSafetyBackup } from '@/lib/db';
+import { displayName, useSettingsStore } from '@/features/settings/store/settings-store';
 import { addDays, daysBetween, endOfDay, fmtHoursMinutes, startOfDay } from '@/lib/dates';
 import { trimNumber, unitSpec } from '@/lib/units';
 
+const fileStem = () => displayName(useSettingsStore.getState().appName).replace(/[^A-Za-z0-9]+/g, '-');
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 async function unlock(reason: string): Promise<boolean> {
@@ -92,7 +94,8 @@ export function useExportScreen() {
     setEndDate(d);
   };
 
-  const input: ReportInput = { profile, start: startDate, end: endOfDay(endDate), sections, entries, meals, labs };
+  const appName = useSettingsStore((s) => s.appName);
+  const input: ReportInput = { profile, appName: displayName(appName), start: startDate, end: endOfDay(endDate), sections, entries, meals, labs };
   const slice = sliceInput(input);
   const days = Math.max(0, daysBetween(startDate, endDate) + 1);
 
@@ -123,7 +126,7 @@ export function useExportScreen() {
 
   const makePDF = async (): Promise<File | null> => {
     const { uri } = await Print.printToFileAsync({ html: buildReportHTML(input) });
-    const dest = new File(Paths.cache, `Vital-Ledger-${profile.name}-${stamp()}.pdf`);
+    const dest = new File(Paths.cache, `${fileStem()}-${profile.name}-${stamp()}.pdf`);
     if (dest.exists) dest.delete();
     new File(uri).move(dest);
     setLastPDF(dest);
@@ -162,8 +165,8 @@ export function useExportScreen() {
   const exportJSON = () =>
     run('json', async () => {
       if (!(await unlock('Unlock to back up your data'))) return;
-      const payload = { app: 'vital-ledger', version: 1, exportedAt: new Date().toISOString(), stores: readAllStores() };
-      const f = writeTemp(`Vital-Ledger-backup-${stamp()}.json`, JSON.stringify(payload, null, 2));
+      const payload = { app: 'vital-baselines', version: 2, exportedAt: new Date().toISOString(), stores: readAllStores() };
+      const f = writeTemp(`${fileStem()}-backup-${stamp()}.json`, JSON.stringify(payload, null, 2));
       Presets.System.notificationSuccess();
       await share(f, 'application/json', 'public.json');
     });
@@ -171,7 +174,7 @@ export function useExportScreen() {
   const exportCSV = () =>
     run('csv', async () => {
       if (!(await unlock('Unlock to export your data'))) return;
-      const f = writeTemp(`Vital-Ledger-${profile.name}-${stamp()}.csv`, buildCSV(input));
+      const f = writeTemp(`${fileStem()}-${profile.name}-${stamp()}.csv`, buildCSV(input));
       Presets.System.notificationSuccess();
       await share(f, 'text/csv', 'public.comma-separated-values-text');
     });
@@ -186,20 +189,24 @@ export function useExportScreen() {
       try {
         parsed = JSON.parse(text);
       } catch {
-        Alert.alert('Not a backup file', 'That file is not a Vital Ledger JSON backup.');
+        Alert.alert('Not a backup file', 'That file is not a Vital Baselines JSON backup.');
         return;
       }
       const stores = (parsed as { app?: string; stores?: Record<string, unknown> })?.stores;
-      if ((parsed as { app?: string })?.app !== 'vital-ledger' || !stores) {
-        Alert.alert('Not a backup file', 'That file is not a Vital Ledger JSON backup.');
+      if (!['vital-ledger', 'vital-baselines'].includes((parsed as { app?: string })?.app ?? '') || !stores) {
+        Alert.alert('Not a backup file', 'That file is not a Vital Baselines JSON backup.');
         return;
       }
       const when = (parsed as { exportedAt?: string }).exportedAt;
+      const counts = countRecords(stores)
+        .map((c) => `${c.label}: ${c.count}`)
+        .join('\n');
       confirmDelete({
         title: 'Replace everything with this backup?',
-        message: `All profiles, logs, meals, labs and settings on this phone will be replaced with the backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}. This can't be undone.`,
+        message: `All profiles, logs, meals, labs and settings on this phone will be replaced with the backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}. A safety copy of your current data is saved first.\n\nBackup contains:\n${counts}`,
         confirmLabel: 'Restore',
         onConfirm: () => {
+          writeSafetyBackup('Before restore');
           writeAllStores(stores);
           void Promise.all([
             useProfileStore.persist.rehydrate(),
@@ -208,6 +215,7 @@ export function useExportScreen() {
             useLabsStore.persist.rehydrate(),
             usePrefsStore.persist.rehydrate(),
             useWearablesStore.persist.rehydrate(),
+            useSettingsStore.persist.rehydrate(),
           ]).then(() => {
             Presets.System.notificationSuccess();
             Alert.alert('Backup restored', 'Your data has been restored from the backup.');

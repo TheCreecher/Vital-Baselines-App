@@ -23,7 +23,7 @@ export function RxSummaryCard({ entries, now }: { entries: LogEntry[]; now: numb
         <IconBadge icon="glasses" tint="violet" />
         <View className="flex-1 gap-0.5">
           <Text className="text-sm font-semibold text-foreground">Current prescription</Text>
-          <Text className="text-xs text-muted" numberOfLines={1}>
+          <Text className="text-xs text-muted">
             {exam ? `Exam ${fmtDate(examDateOf(exam))}${typeof exam.values.exam_kind === 'string' ? ` · ${exam.values.exam_kind}` : ''}` : 'No prescription logged yet'}
           </Text>
         </View>
@@ -58,7 +58,7 @@ function RxTable({ entry, prefix, title, contacts }: { entry: LogEntry; prefix: 
           {cols.map((c) => {
             const v = entry.values[`${prefix}_${eye}_${c}`];
             return (
-              <Text key={c} className="flex-1 text-center text-sm text-foreground" numberOfLines={1}>
+              <Text key={c} className="flex-1 text-center text-sm text-foreground">
                 {v === undefined ? '—' : String(v)}
               </Text>
             );

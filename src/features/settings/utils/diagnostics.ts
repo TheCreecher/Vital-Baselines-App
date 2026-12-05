@@ -1,0 +1,28 @@
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import { Platform } from 'react-native';
+
+import { useLabsStore } from '@/features/labs/store/labs-store';
+import { useLogStore } from '@/features/log/store/log-store';
+import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
+import { usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { displayName, PURPOSES, useSettingsStore } from '@/features/settings/store/settings-store';
+import { SCHEMA_VERSION } from '@/lib/db';
+
+/** App and device facts plus entry COUNTS only. Never a health value, a name or a date of a reading. */
+export function diagnosticText(): string {
+  const s = useSettingsStore.getState();
+  const labs = useLabsStore.getState();
+  const purposes = PURPOSES.filter((p) => s.purposes.includes(p.id)).map((p) => p.title);
+  const lines = [
+    `App: ${displayName(s.appName)} ${Constants.expoConfig?.version ?? '1.0.0'}`,
+    `Data schema: v${SCHEMA_VERSION}`,
+    `OS: ${Platform.OS} ${Platform.Version}`,
+    `Device: ${Device.manufacturer ?? ''} ${Device.modelName ?? 'unknown'}`.trim(),
+    `Theme: ${s.theme}`,
+    `Modules: ${purposes.join(', ')}${s.showSteps ? ', steps on' : ''}`,
+    `App lock: ${usePrefsStore.getState().lockEnabled ? 'on' : 'off'}`,
+    `Entries: ${useLogStore.getState().entries.length} logs, ${useNutritionStore.getState().meals.length} meals, ${labs.results.length} lab results, ${labs.meds.length} meds`,
+  ];
+  return lines.join('\n');
+}

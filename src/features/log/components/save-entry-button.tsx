@@ -36,11 +36,11 @@ export function SaveEntryButton({ onSave, disabled }: { onSave: () => boolean; d
         Presets.System.notificationSuccess();
         setSaved(true);
       }}
-      className="overflow-hidden rounded-full bg-mint">
+      className="overflow-hidden rounded-full bg-accent">
       <Animated.View className="absolute bottom-0 left-0 top-0 bg-white/30" style={sweep} />
       <View className="flex-row items-center justify-center gap-2 py-3">
-        <Icon name={saved ? 'check-circle' : 'content-save'} size={20} color={Palette.ink} />
-        <Text className="text-base font-semibold text-ink">{saved ? 'Entry saved' : 'Save entry'}</Text>
+        <Icon name={saved ? 'check-circle' : 'content-save'} size={20} color={Palette.onAccent} />
+        <Text className="text-base font-semibold text-on-accent">{saved ? 'Entry saved' : 'Save entry'}</Text>
       </View>
     </Pressable>
   );

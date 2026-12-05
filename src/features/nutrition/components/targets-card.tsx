@@ -57,7 +57,7 @@ export function TargetsCard({ total, net, fiber, targets, onEdit }: TargetsCardP
         {bars.map((b) => (
           <View key={b.label} className="w-1/3 gap-1 pr-3">
             <Text className="text-xs text-muted">{b.label}</Text>
-            <Text className="text-xs text-foreground" numberOfLines={1}>
+            <Text className="text-xs text-foreground">
               <Text style={{ color: b.color }}>{Math.round(b.value).toLocaleString()}</Text> / {Math.round(b.target).toLocaleString()} {b.unit}
             </Text>
             <ProgressBar value={b.target ? b.value / b.target : 0} tone={b.tone} />
@@ -65,10 +65,10 @@ export function TargetsCard({ total, net, fiber, targets, onEdit }: TargetsCardP
         ))}
         <View className="w-1/3 gap-1 pr-3">
           <Text className="text-xs text-muted">Soluble · Insoluble</Text>
-          <Text className="text-xs text-foreground" numberOfLines={1}>
+          <Text className="text-xs text-foreground">
             {Math.round(total.fiberSoluble)} g · {Math.round(total.fiberInsoluble)} g
           </Text>
-          <Text className="text-xs text-dim" numberOfLines={1}>
+          <Text className="text-xs text-dim">
             Carbs {Math.round(total.carbs)} g total
           </Text>
         </View>

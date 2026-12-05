@@ -44,11 +44,11 @@ export function SavedMealsCard({ saved, onUse, onDelete }: SavedMealsCardProps) 
                 </View>
               )}
               <View className="flex-1">
-                <Text className="text-xs font-medium text-foreground" numberOfLines={2}>
+                <Text className="text-xs font-medium text-foreground">
                   {s.name}
                 </Text>
                 <Text className="text-xs text-lavender">{Math.round(s.calories)} cal</Text>
-                <Text className="text-xs text-muted" numberOfLines={1}>
+                <Text className="text-xs text-muted">
                   {Math.round(s.protein)}P {Math.round(s.carbs)}C {Math.round(s.fat)}F
                 </Text>
               </View>

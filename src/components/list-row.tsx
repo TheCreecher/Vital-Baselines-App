@@ -35,11 +35,11 @@ export function ListRow({ title, subtitle, left, right, onPress }: ListRowProps)
     <View className="flex-row items-center gap-3 py-3" style={{ minHeight: 44 }}>
       {left}
       <View className="flex-1 gap-0.5">
-        <Text className="text-base text-foreground" numberOfLines={1}>
+        <Text className="text-base text-foreground">
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-sm text-muted" numberOfLines={1}>
+          <Text className="text-sm text-muted">
             {subtitle}
           </Text>
         ) : null}

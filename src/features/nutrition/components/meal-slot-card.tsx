@@ -38,7 +38,7 @@ export function MealSlotCard({ view, index, onRepeat, onMenu, onOpenMeal, onAdd 
           <Text className={cn('text-base font-bold', index % 2 === 0 ? 'text-ink' : 'text-white')}>{slot.order}</Text>
         </View>
         <View className="flex-1">
-          <Text className="text-base text-foreground" numberOfLines={1}>
+          <Text className="text-base text-foreground">
             {slot.name} <Text className="text-lavender">{slot.label}</Text>
           </Text>
           <Text className="text-xs text-muted">{meals[0] ? fmtTime(meals[0].eatenAt) : fmtMinutes(slot.defaultMinutes)}</Text>
@@ -64,7 +64,7 @@ export function MealSlotCard({ view, index, onRepeat, onMenu, onOpenMeal, onAdd 
               </View>
             )}
             <View className="flex-1 gap-0.5">
-              <Text className="text-sm text-foreground" numberOfLines={1}>
+              <Text className="text-sm text-foreground">
                 {m.name}
               </Text>
               <Text className="text-xs text-foreground">

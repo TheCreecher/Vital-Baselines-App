@@ -9,6 +9,7 @@ import { PillToggle } from '@/components/pill-toggle';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
 import { ActionTile } from '@/features/export/components/action-tile';
+import { VisitPresetsCard } from '@/features/export/components/visit-presets-card';
 import { SectionToggleRow } from '@/features/export/components/section-toggle-row';
 import { useExportScreen } from '@/features/export/hooks/use-export-screen';
 import type { RangePreset } from '@/features/export/types/export';
@@ -22,8 +23,8 @@ export default function ExportScreen() {
       <View className="flex-row items-start">
         <View className="flex-1 gap-2">
           <TopBar showUnits={false} />
-          <Text className="text-2xl font-bold text-foreground">Export your health data</Text>
-          <Text className="text-sm text-lavender">Create a detailed report or back up your data. Your health, your control.</Text>
+          <Text className="text-2xl font-bold text-foreground">Reports & data packets</Text>
+          <Text className="text-sm text-lavender">Build a pre-visit report, export your data, or back it all up.</Text>
         </View>
         <Image source={require('../../assets/images/art/mascot-export.png')} className="h-32 w-28" contentFit="contain" accessibilityIgnoresInvertColors />
       </View>
@@ -33,7 +34,7 @@ export default function ExportScreen() {
           <IconBadge icon="calendar-range" tint="indigo" />
           <View className="flex-1">
             <Text className="text-base font-semibold text-foreground">Date range</Text>
-            <Text className="text-xs text-lavender" numberOfLines={1}>Choose the period for your export</Text>
+            <Text className="text-xs text-lavender">Choose the period for your export</Text>
           </View>
         </View>
         <PillToggle values={[...PRESETS, 'custom'] as const} labels={['7 days', '30 days', 'All time', 'Custom']} value={s.preset} onChange={s.setPreset} fill />
@@ -44,12 +45,14 @@ export default function ExportScreen() {
         <Text className="text-xs text-lavender">{s.days === 1 ? '1 day of data will be included' : `${s.days} days of data will be included`}</Text>
       </Card>
 
+      <VisitPresetsCard />
+
       <Card compact>
         <View className="flex-row items-center gap-2.5">
           <IconBadge icon="format-list-bulleted" tint="indigo" />
           <View className="flex-1">
             <Text className="text-base font-semibold text-foreground">Report sections</Text>
-            <Text className="text-xs text-lavender">Select what to include in your PDF report</Text>
+            <Text className="text-xs text-lavender">Select what to include in your PDF and CSV</Text>
           </View>
         </View>
         <View>

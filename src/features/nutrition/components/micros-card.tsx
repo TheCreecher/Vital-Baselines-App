@@ -42,10 +42,10 @@ export function MicrosCard({ total, targets }: { total: Nutrients; targets: Targ
           const over = LIMITS.has(m.key) && t > 0 && v > t;
           return (
             <View key={m.key} className="w-1/4 gap-1 pr-2">
-              <Text className="text-xs text-muted" numberOfLines={1}>
+              <Text className="text-xs text-muted">
                 {m.label}
               </Text>
-              <Text className="text-xs text-foreground" numberOfLines={1} adjustsFontSizeToFit>
+              <Text className="text-xs text-foreground">
                 <Text style={{ color: over ? Palette.rose : Palette.text }}>{trimNumber(v, v < 10 ? 1 : 0)}</Text>
                 <Text className="text-muted"> / {trimNumber(t, 1)} {m.unit}</Text>
               </Text>

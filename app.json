@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Vital Ledger",
+    "name": "Vital Baselines",
     "slug": "expo-base",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "expobase",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "ios": {},
     "android": {
       "package": "app.newly.preview",

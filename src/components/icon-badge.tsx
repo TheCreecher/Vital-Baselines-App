@@ -18,22 +18,23 @@ const BG: Record<Tint, string> = {
   inset: 'bg-inset',
 };
 
-const FG: Record<Tint, string> = {
-  violet: Palette.white,
-  indigo: Palette.white,
-  mint: Palette.ink,
-  sky: Palette.white,
-  amber: Palette.ink,
-  rose: Palette.white,
-  inset: Palette.lavender,
-};
+const fg = (tint: Tint): string =>
+  ({
+    violet: Palette.white,
+    indigo: Palette.white,
+    mint: Palette.ink,
+    sky: Palette.onAccent,
+    amber: Palette.ink,
+    rose: Palette.white,
+    inset: Palette.lavender,
+  })[tint];
 
 /** The round tinted icon that leads every section header. */
 export function IconBadge({ icon, tint = 'violet', size = 'md' }: { icon: IconName; tint?: Tint; size?: 'sm' | 'md' }) {
   const box = size === 'sm' ? 'size-8' : 'size-10';
   return (
     <View className={cn(box, 'rounded-full items-center justify-center', BG[tint])}>
-      <MaterialCommunityIcons name={icon} size={size === 'sm' ? 16 : 20} color={FG[tint]} />
+      <MaterialCommunityIcons name={icon} size={size === 'sm' ? 16 : 20} color={fg(tint)} />
     </View>
   );
 }

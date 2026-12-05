@@ -63,7 +63,7 @@ export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
                 <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${mk.label} range`} onPress={() => setEditing(editing === mk.key ? null : mk.key)} className="flex-1">
                   <Text className="text-xs text-lavender">Range {fmtRange(r.range, r.spec)} · Edit</Text>
                 </Pressable>
-                {r.status ? <Text className={cn('text-xs font-semibold', r.status === 'Normal' ? 'text-mint' : 'text-rose')}>{r.status}</Text> : null}
+                {r.status ? <Text className={cn('text-xs font-semibold', r.status === 'Within Range' ? 'text-mint' : 'text-rose')}>{r.status}</Text> : null}
                 {r.value !== undefined ? <DeltaPill pct={r.pct} tone={r.tone} /> : null}
               </View>
               {r.prior !== undefined && r.value !== undefined ? (

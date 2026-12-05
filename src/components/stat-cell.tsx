@@ -23,16 +23,16 @@ export function StatCell({ label, icon, iconColor, value, unit, sub, subTone = '
     <View className="gap-1">
       <View className="flex-row items-center gap-1">
         {icon ? <Icon name={icon} size={12} color={iconColor} /> : null}
-        <Text className="text-xs text-muted" numberOfLines={1}>
+        <Text className="text-xs text-muted">
           {label}
         </Text>
       </View>
-      <Text numberOfLines={1} adjustsFontSizeToFit className={cn('text-xl font-semibold', valueTone === 'mint' ? 'text-mint' : 'text-foreground')}>
+      <Text className={cn('text-xl font-semibold', valueTone === 'mint' ? 'text-mint' : 'text-foreground')}>
         {value}
         {unit ? <Text className="text-sm font-medium"> {unit}</Text> : null}
       </Text>
       {sub ? (
-        <Text numberOfLines={1} className={cn('text-xs', subTone === 'mint' ? 'text-mint' : 'text-muted')}>
+        <Text className={cn('text-xs', subTone === 'mint' ? 'text-mint' : 'text-muted')}>
           {sub}
         </Text>
       ) : null}
