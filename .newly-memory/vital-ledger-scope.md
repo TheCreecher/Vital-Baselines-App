@@ -13,7 +13,8 @@ Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Se
 **Why:** He asked explicitly for no accounts or cloud, and for liability guardrails: no diagnosis, medication advice, OAuth, OCR or clinical rules. Data is manual entry only, and range tags read Below/Within/Above Range.
 **How to apply:**
 - Never add a backend, sign-in or an import integration unless he asks. The Oura card was removed from Log under the manual-entry rule, and its stored data is kept.
-- The first-launch purpose setup filters which modules show.
+- First launch is two steps: purposes (with "Skip · Health & Labs default"), then "Create Your Profile" (name, Male/Female/Custom, units). Nothing is auto-created.
+- Zero fake data: a fresh install has no rows and no personal name. "Default Profile" is used only when the name is skipped. Sample data loads only from Settings → Sample data (`seed-` ids), and removing it goes through confirmDelete.
 - Reports has visit presets.
 - Deferred: the "+ Add Node" builder and chart annotations.
 - The feedback mailto recipient is blank until he gives an address.
