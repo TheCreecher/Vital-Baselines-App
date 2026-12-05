@@ -13,7 +13,7 @@ export function JournalTextRow({ value, onChange }: Props) {
     <View className="flex-row items-center gap-3 py-2 pl-9">
       <View className="flex-1">
         <Text className="text-sm text-foreground">Include journal text</Text>
-        <Text className="text-xs text-lavender">Off: the report lists only how many written entries you made.</Text>
+        <Text className="text-xs text-lavender">{value ? 'Your written entries are printed in full in the report.' : 'The report lists only how many written entries you made.'}</Text>
       </View>
       <Switch
         accessibilityLabel="Include journal text"

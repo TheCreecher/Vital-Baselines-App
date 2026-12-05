@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-05T21:44:53.242Z
+  modified: 2026-12-05T22:54:07.606Z
 ---
 
 Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Log, Nutrition, Trends, Medical and Reports. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
@@ -20,7 +20,14 @@ Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Se
 - Reports has "Transfer Between Devices" (a dated JSON snapshot plus the "How to Transfer to Another Device" 3-step card). Backups include 'vl-selection'. Restore refuses a backup whose schemaVersion is newer than the app's, and shows the schema and record counts before restoring.
 - A launch disclaimer modal ("Before you start" / "I Understand") is in place.
 - Built Dec 2026: "+ Add Node" on Log (Start Blank or Load Preset → family → cadence → Select All/Core Only/Custom; cadence saved in log store `nodeCadence`, shown as "Logged weekly" on the section); Trends "Chart notes" (store 'vl-annotations', in backups, drawn as amber chart markers); optional Step 2 body basics (height, weight, age, activity) saved to nutrition targets.metabolic; Reports tile "Restore from JSON Backup". On Android, setup draws in the main window (not a Modal) so the keyboard can't cover it.
-- Not built: chart notes in the PDF report.
+- Built Dec 5 2026 (Phases 0–2 of the mental-health plan):
+  - Chart notes print in the PDF as a Date/Note table and in the CSV, filtered to the date range. The Reports row only shows when the profile has a note.
+  - The report-settings merge now goes key by key. Default presets are tracked in `seededPresetIDs`, so a deleted default stays deleted.
+  - New optional purpose 'mental', "Mental health & behavioral", off by default and never in the defaults.
+  - New Log section `mind` (Daily): mh_mood, mh_anxiety, mh_irritability, mh_focus, mh_motivation (core 1–5 ratings); mh_sleep_quality, mh_urges, mh_social (expanded); mh_episode (toggle); mh_notes (text). It is gated by the purpose even when a selection exists.
+  - New quick button "Mood & behavior check-in" and an Add Node preset.
+  - New "Psychiatry / Therapy" preset and a "Mental health & behavior" report section. "Include journal text" is off by default; while off, written text is reduced to a count.
+- Not built yet: Phase 3 (journal store vl-mind with Morning/Midday/Evening/Night/Shift-Trigger/Anytime slots, and condition tags) and Phase 4 (custom tags, mental-health med flags, therapy entries). The `mind:journal` and `mind:tags` picks are placeholders. Add no sample data for the mind module.
 - The feedback mailto recipient is blank until he gives an address.
 
 Log is organized by tracking cadence: Daily, Periodic and Exams & Labs. Every view keeps its Core/Expanded toggles. On Android, Settings is drawn in the main window, not in a Modal, so a theme switch also updates the status bar.
