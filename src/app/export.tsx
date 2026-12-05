@@ -76,8 +76,10 @@ export default function ExportScreen() {
         <ActionTile icon="backup-restore" color={Palette.lavender} title="Restore" subtitle="From a backup file" busy={s.busy === 'restore'} onPress={s.restore} />
       </View>
       <View className="flex-row gap-2">
-        <ActionTile icon="cellphone-arrow-down" color={Palette.sky} title="Transfer Between Devices" subtitle="Send a JSON snapshot" busy={s.busy === 'transfer'} onPress={s.transfer} />
         <ActionTile icon="file-table-outline" color={Palette.mint} title="Export CSV" subtitle="Data for your own analysis" busy={s.busy === 'csv'} onPress={s.exportCSV} />
+      </View>
+      <View className="flex-row gap-2">
+        <ActionTile icon="cellphone-arrow-down" color={Palette.sky} title="Transfer Between Devices" subtitle="Send a JSON snapshot to your new phone" busy={s.busy === 'transfer'} onPress={s.transfer} />
       </View>
       <TransferGuideCard />
 

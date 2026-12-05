@@ -1,31 +1,48 @@
-import { useState } from 'react';
-import { Keyboard, Modal, ScrollView, Text, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { Presets } from 'react-native-pulsar';
-import Animated from 'react-native-reanimated';
-import { useUniwind } from 'uniwind';
+import { useState } from "react";
+import { Keyboard, Modal, ScrollView, Text, View } from "react-native";
+import {
+  KeyboardAwareScrollView,
+  KeyboardStickyView,
+} from "react-native-keyboard-controller";
+import { Presets } from "react-native-pulsar";
+import Animated from "react-native-reanimated";
+import { useUniwind } from "uniwind";
 
-import { AppLogo } from '@/components/app-logo';
-import { Card } from '@/components/card';
-import { FieldInput } from '@/components/field-input';
-import { Icon, type IconName } from '@/components/icon-badge';
-import { Pressable } from '@/components/pressable';
-import { Segmented } from '@/components/segmented';
-import { applyPalette, Palette } from '@/constants/theme';
-import { DEFAULT_PROFILE_NAME, DEFAULT_UNITS, useProfileStore } from '@/features/profile/store/profile-store';
-import type { Sex, Units } from '@/features/profile/types/profile';
-import { Disclaimer } from '@/features/settings/components/settings-screen';
-import { DEFAULT_PURPOSES, displayName, PURPOSES, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
-import type { Purpose } from '@/features/settings/types/settings-state';
-import { useLogStore } from '@/features/log/store/log-store';
-import type { SectionID } from '@/features/log/types/log';
-import { MetricPicker } from '@/features/selection/components/metric-picker';
-import { useSelectionStore } from '@/features/selection/store/selection-store';
-import { defaultKeys, SECTION_PURPOSE, sectionKeys } from '@/features/selection/utils/pick-catalog';
-import { cn } from '@/lib/cn';
-import { fadeIn } from '@/lib/motion';
+import { AppLogo } from "@/components/app-logo";
+import { Card } from "@/components/card";
+import { FieldInput } from "@/components/field-input";
+import { Icon, type IconName } from "@/components/icon-badge";
+import { Pressable } from "@/components/pressable";
+import { Segmented } from "@/components/segmented";
+import { applyPalette, Palette } from "@/constants/theme";
+import {
+  DEFAULT_PROFILE_NAME,
+  DEFAULT_UNITS,
+  useProfileStore,
+} from "@/features/profile/store/profile-store";
+import type { Sex, Units } from "@/features/profile/types/profile";
+import { Disclaimer } from "@/features/settings/components/settings-screen";
+import {
+  DEFAULT_PURPOSES,
+  displayName,
+  PURPOSES,
+  useSettingsStore,
+  useUIStore,
+} from "@/features/settings/store/settings-store";
+import type { Purpose } from "@/features/settings/types/settings-state";
+import { useLogStore } from "@/features/log/store/log-store";
+import type { SectionID } from "@/features/log/types/log";
+import { MetricPicker } from "@/features/selection/components/metric-picker";
+import { useSelectionStore } from "@/features/selection/store/selection-store";
+import {
+  defaultKeys,
+  SECTION_PURPOSE,
+  sectionKeys,
+} from "@/features/selection/utils/pick-catalog";
+import { cn } from "@/lib/cn";
+import { fadeIn } from "@/lib/motion";
 
-type Step = 'purpose' | 'profile' | 'metrics';
+type Step = "purpose" | "profile" | "metrics";
 
 /**
  * First launch: step 1 picks what to track, step 2 creates the profile. Nothing is saved until
@@ -40,28 +57,50 @@ export function SetupScreen() {
   const close = useUIStore((s) => s.closeSetup);
   const { theme } = useUniwind();
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={hasProfile ? close : undefined} statusBarTranslucent>
-      {visible ? <SetupBody key={theme} needsProfile={!hasProfile} startOnMetrics={hasProfile && metricsPending} onDone={close} /> : null}
+    <Modal
+      visible={visible}
+      animationType="fade"
+      onRequestClose={hasProfile ? close : undefined}
+      statusBarTranslucent
+    >
+      {visible ? (
+        <SetupBody
+          key={theme}
+          needsProfile={!hasProfile}
+          startOnMetrics={hasProfile && metricsPending}
+          onDone={close}
+        />
+      ) : null}
     </Modal>
   );
 }
 
-function SetupBody({ needsProfile, startOnMetrics, onDone }: { needsProfile: boolean; startOnMetrics: boolean; onDone: () => void }) {
+function SetupBody({
+  needsProfile,
+  startOnMetrics,
+  onDone,
+}: {
+  needsProfile: boolean;
+  startOnMetrics: boolean;
+  onDone: () => void;
+}) {
   const { theme: resolved } = useUniwind();
-  applyPalette(resolved === 'light' ? 'light' : 'dark');
+  applyPalette(resolved === "light" ? "light" : "dark");
   const current = useSettingsStore((s) => s.purposes);
   const finish = useSettingsStore((s) => s.finishOnboarding);
   const addProfile = useProfileStore((s) => s.addProfile);
   const setMetricsPending = useSettingsStore((s) => s.setMetricsPending);
   const setPurposes = useSettingsStore((s) => s.setPurposes);
   const activeID = useProfileStore((s) => s.activeProfileID);
-  const [step, setStep] = useState<Step>(startOnMetrics ? 'metrics' : 'purpose');
+  const [step, setStep] = useState<Step>(
+    startOnMetrics ? "metrics" : "purpose",
+  );
   const [picked, setPicked] = useState<Purpose[]>(needsProfile ? [] : current);
 
   const toPurposeDone = (list: Purpose[]) => {
     setPicked(list);
     if (needsProfile) {
-      setStep('profile');
+      setStep("profile");
       return;
     }
     Presets.System.notificationSuccess();
@@ -74,7 +113,7 @@ function SetupBody({ needsProfile, startOnMetrics, onDone }: { needsProfile: boo
     useSelectionStore.getState().setKeys(id, defaultKeys(picked));
     setMetricsPending(true);
     finish(picked);
-    setStep('metrics');
+    setStep("metrics");
   };
 
   const finishMetrics = () => {
@@ -82,21 +121,38 @@ function SetupBody({ needsProfile, startOnMetrics, onDone }: { needsProfile: boo
     const { customFields } = useLogStore.getState();
     const needed = new Set(useSettingsStore.getState().purposes);
     for (const id of Object.keys(SECTION_PURPOSE) as SectionID[]) {
-      if (sectionKeys(id, activeID, customFields).some((k) => keys.includes(k))) needed.add(SECTION_PURPOSE[id][0]);
+      if (sectionKeys(id, activeID, customFields).some((k) => keys.includes(k)))
+        needed.add(SECTION_PURPOSE[id][0]);
     }
-    if (keys.some((k) => k === 'lab:quick' || k.startsWith('panel:'))) needed.add('labs');
-    if (keys.some((k) => k.startsWith('session:') || k.startsWith('macro:') || k.startsWith('micro:'))) needed.add('health');
+    if (keys.some((k) => k === "lab:quick" || k.startsWith("panel:")))
+      needed.add("labs");
+    if (
+      keys.some(
+        (k) =>
+          k.startsWith("session:") ||
+          k.startsWith("macro:") ||
+          k.startsWith("micro:"),
+      )
+    )
+      needed.add("health");
     setPurposes(Array.from(needed));
     setMetricsPending(false);
     Presets.System.notificationSuccess();
     onDone();
   };
 
-  if (step === 'metrics') return <MetricsStep profileID={activeID} onDone={finishMetrics} />;
-  return step === 'purpose' ? (
-    <PurposeStep picked={picked} setPicked={setPicked} stepped={needsProfile} onSkip={() => toPurposeDone(DEFAULT_PURPOSES)} onNext={() => toPurposeDone(picked)} />
+  if (step === "metrics")
+    return <MetricsStep profileID={activeID} onDone={finishMetrics} />;
+  return step === "purpose" ? (
+    <PurposeStep
+      picked={picked}
+      setPicked={setPicked}
+      stepped={needsProfile}
+      onSkip={() => toPurposeDone(DEFAULT_PURPOSES)}
+      onNext={() => toPurposeDone(picked)}
+    />
   ) : (
-    <ProfileStep onBack={() => setStep('purpose')} onSave={saveProfile} />
+    <ProfileStep onBack={() => setStep("purpose")} onSave={saveProfile} />
   );
 }
 
@@ -108,23 +164,46 @@ interface PurposeStepProps {
   onNext: () => void;
 }
 
-function PurposeStep({ picked, setPicked, stepped, onSkip, onNext }: PurposeStepProps) {
+function PurposeStep({
+  picked,
+  setPicked,
+  stepped,
+  onSkip,
+  onNext,
+}: PurposeStepProps) {
   const appName = useSettingsStore((s) => s.appName);
-  const toggle = (p: Purpose) => setPicked(picked.includes(p) ? picked.filter((x) => x !== p) : [...picked, p]);
-  const nextLabel = stepped ? 'Continue' : 'Save';
+  const toggle = (p: Purpose) =>
+    setPicked(
+      picked.includes(p) ? picked.filter((x) => x !== p) : [...picked, p],
+    );
+  const nextLabel = stepped ? "Continue" : "Save";
   return (
     <Animated.View entering={fadeIn} className="flex-1 bg-background">
-      <ScrollView className="flex-1" contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
+      >
         <View className="flex-row items-center gap-3">
           <AppLogo className="size-12 rounded-2xl" />
           <View className="flex-1 gap-0.5">
-            <Text className="text-lg font-bold text-foreground">{displayName(appName)}</Text>
-            {stepped ? <Text className="text-xs font-semibold uppercase tracking-wider text-accent">Step 1 of 3</Text> : null}
+            <Text className="text-lg font-bold text-foreground">
+              {displayName(appName)}
+            </Text>
+            {stepped ? (
+              <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
+                Step 1 of 3
+              </Text>
+            ) : null}
           </View>
         </View>
         <View className="gap-2">
-          <Text className="text-3xl font-bold text-foreground">What are you tracking?</Text>
-          <Text className="text-base text-muted">Pick one or more. Only those modules show up, and you can change this any time in Settings without losing data.</Text>
+          <Text className="text-3xl font-bold text-foreground">
+            What are you tracking?
+          </Text>
+          <Text className="text-base text-muted">
+            Pick one or more. Only those modules show up, and you can change
+            this any time in Settings without losing data.
+          </Text>
         </View>
         <View className="gap-3">
           {PURPOSES.map((p) => {
@@ -135,15 +214,38 @@ function PurposeStep({ picked, setPicked, stepped, onSkip, onNext }: PurposeStep
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
                 onPress={() => toggle(p.id)}
-                className={cn('flex-row items-center gap-4 rounded-xl border p-4', on ? 'border-accent bg-inset' : 'border-border bg-field')}>
-                <View className={cn('size-12 items-center justify-center rounded-2xl', on ? 'bg-accent' : 'bg-inset')}>
-                  <Icon name={p.icon as IconName} size={24} color={on ? Palette.onAccent : Palette.muted} />
+                className={cn(
+                  "flex-row items-center gap-4 rounded-xl border p-4",
+                  on ? "border-accent bg-inset" : "border-border bg-field",
+                )}
+              >
+                <View
+                  className={cn(
+                    "size-12 items-center justify-center rounded-2xl",
+                    on ? "bg-accent" : "bg-inset",
+                  )}
+                >
+                  <Icon
+                    name={p.icon as IconName}
+                    size={24}
+                    color={on ? Palette.onAccent : Palette.muted}
+                  />
                 </View>
                 <View className="flex-1 gap-0.5">
-                  <Text className="text-base font-semibold text-foreground">{p.title}</Text>
+                  <Text className="text-base font-semibold text-foreground">
+                    {p.title}
+                  </Text>
                   <Text className="text-sm text-muted">{p.body}</Text>
                 </View>
-                <Icon name={on ? 'checkbox-marked-circle' : 'checkbox-blank-circle-outline'} size={24} color={on ? Palette.sky : Palette.dim} />
+                <Icon
+                  name={
+                    on
+                      ? "checkbox-marked-circle"
+                      : "checkbox-blank-circle-outline"
+                  }
+                  size={24}
+                  color={on ? Palette.sky : Palette.dim}
+                />
               </Pressable>
             );
           })}
@@ -155,12 +257,24 @@ function PurposeStep({ picked, setPicked, stepped, onSkip, onNext }: PurposeStep
           accessibilityRole="button"
           isDisabled={picked.length === 0}
           onPress={onNext}
-          className={cn('items-center rounded-full bg-accent py-4', picked.length ? null : 'opacity-50')}>
-          <Text className="text-base font-semibold text-on-accent">{picked.length ? nextLabel : 'Pick at least one'}</Text>
+          className={cn(
+            "items-center rounded-full bg-accent py-4",
+            picked.length ? null : "opacity-50",
+          )}
+        >
+          <Text className="text-base font-semibold text-on-accent">
+            {picked.length ? nextLabel : "Pick at least one"}
+          </Text>
         </Pressable>
         {stepped ? (
-          <Pressable accessibilityRole="button" onPress={onSkip} className="items-center rounded-full py-3">
-            <Text className="text-base font-medium text-muted">Skip · Health & Labs default</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onSkip}
+            className="items-center rounded-full py-3"
+          >
+            <Text className="text-base font-medium text-muted">
+              Skip · Health & Labs default
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -168,16 +282,24 @@ function PurposeStep({ picked, setPicked, stepped, onSkip, onNext }: PurposeStep
   );
 }
 
-const SEX_VALUES = ['male', 'female', 'custom'] as const;
+const SEX_VALUES = ["male", "female", "custom"] as const;
 
-function ProfileStep({ onBack, onSave }: { onBack: () => void; onSave: (name: string, sex: Sex, units: Units) => void }) {
-  const [name, setName] = useState('');
-  const [sex, setSex] = useState<Sex>('custom');
+function ProfileStep({
+  onBack,
+  onSave,
+}: {
+  onBack: () => void;
+  onSave: (name: string, sex: Sex, units: Units) => void;
+}) {
+  const [name, setName] = useState("");
+  const [sex, setSex] = useState<Sex>("custom");
   const [units, setUnits] = useState<Units>(DEFAULT_UNITS);
-  const set = <K extends keyof Units>(k: K) => (v: Units[K]) => {
-    Keyboard.dismiss();
-    setUnits({ ...units, [k]: v });
-  };
+  const set =
+    <K extends keyof Units>(k: K) =>
+    (v: Units[K]) => {
+      Keyboard.dismiss();
+      setUnits({ ...units, [k]: v });
+    };
   const pickSex = (v: Sex) => {
     Keyboard.dismiss();
     setSex(v);
@@ -186,40 +308,93 @@ function ProfileStep({ onBack, onSave }: { onBack: () => void; onSave: (name: st
 
   return (
     <Animated.View entering={fadeIn} className="flex-1 bg-background">
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" className="flex-1" contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6">
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        className="flex-1"
+        contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
+      >
         <View className="flex-row items-center gap-3">
-          <Pressable accessibilityRole="button" accessibilityLabel="Back to purposes" onPress={onBack} className="size-11 items-center justify-center rounded-full border border-border bg-surface">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back to purposes"
+            onPress={onBack}
+            className="size-11 items-center justify-center rounded-full border border-border bg-surface"
+          >
             <Icon name="chevron-left" size={24} color={Palette.text} />
           </Pressable>
-          <Text className="flex-1 text-xs font-semibold uppercase tracking-wider text-accent">Step 2 of 3</Text>
+          <Text className="flex-1 text-xs font-semibold uppercase tracking-wider text-accent">
+            Step 2 of 3
+          </Text>
         </View>
         <View className="gap-2">
-          <Text className="text-3xl font-bold text-foreground">Create Your Profile</Text>
-          <Text className="text-base text-muted">Your log, labs and units are kept per profile. You can add more profiles or change units later.</Text>
+          <Text className="text-3xl font-bold text-foreground">
+            Create Your Profile
+          </Text>
+          <Text className="text-base text-muted">
+            Your log, labs and units are kept per profile. You can add more
+            profiles or change units later.
+          </Text>
         </View>
 
         <Card className="gap-4">
-          <FieldInput label="Profile name" value={name} onChangeText={setName} placeholder="Your name or a nickname" />
+          <FieldInput
+            label="Profile name"
+            value={name}
+            onChangeText={setName}
+            placeholder="Your name or a nickname"
+          />
           <View className="gap-2">
             <Text className="text-xs text-muted">Profile type</Text>
-            <Segmented values={SEX_VALUES} labels={['Male', 'Female', 'Custom']} value={sex} onChange={pickSex} />
-            <Text className="text-xs text-muted">Only used to pick which body measurements and reference labels to show.</Text>
+            <Segmented
+              values={SEX_VALUES}
+              labels={["Male", "Female", "Custom"]}
+              value={sex}
+              onChange={pickSex}
+            />
+            <Text className="text-xs text-muted">
+              Only used to pick which body measurements and reference labels to
+              show.
+            </Text>
           </View>
         </Card>
 
         <Card className="gap-4">
-          <Text className="text-base font-semibold text-foreground">Preferred units</Text>
+          <Text className="text-base font-semibold text-foreground">
+            Preferred units
+          </Text>
           <UnitRow label="Length">
-            <Segmented values={['in', 'cm'] as const} labels={['in', 'cm']} value={units.length} onChange={set('length')} />
+            <Segmented
+              values={["in", "cm"] as const}
+              labels={["in", "cm"]}
+              value={units.length}
+              onChange={set("length")}
+            />
           </UnitRow>
           <UnitRow label="Weight">
-            <Segmented values={['lb', 'kg'] as const} labels={['lbs', 'kg']} value={units.weight} onChange={set('weight')} />
+            <Segmented
+              values={["lb", "kg"] as const}
+              labels={["lbs", "kg"]}
+              value={units.weight}
+              onChange={set("weight")}
+            />
           </UnitRow>
           <UnitRow label="Fluids">
-            <Segmented values={['oz', 'ml', 'l'] as const} labels={['oz', 'mL', 'L']} value={units.fluid} onChange={set('fluid')} />
+            <Segmented
+              values={["oz", "ml", "l"] as const}
+              labels={["oz", "mL", "L"]}
+              value={units.fluid}
+              onChange={set("fluid")}
+            />
           </UnitRow>
           <UnitRow label="Glucose">
-            <Segmented values={['mgdl', 'mmol'] as const} labels={['mg/dL', 'mmol/L']} value={units.glucose} onChange={set('glucose')} />
+            <Segmented
+              values={["mgdl", "mmol"] as const}
+              labels={["mg/dL", "mmol/L"]}
+              value={units.glucose}
+              onChange={set("glucose")}
+            />
           </UnitRow>
           <View className="flex-row items-center justify-between gap-3">
             <Text className="text-sm text-foreground">Blood pressure</Text>
@@ -227,46 +402,93 @@ function ProfileStep({ onBack, onSave }: { onBack: () => void; onSave: (name: st
           </View>
         </Card>
       </KeyboardAwareScrollView>
-      <View className="gap-2 border-t border-border px-5 pt-3 pb-safe-offset-4">
-        <Pressable
-          accessibilityRole="button"
-          isDisabled={!trimmed}
-          onPress={() => onSave(trimmed, sex, units)}
-          className={cn('items-center rounded-full bg-accent py-4', trimmed ? null : 'opacity-50')}>
-          <Text className="text-base font-semibold text-on-accent">{trimmed ? 'Save profile' : 'Enter a profile name'}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => onSave(DEFAULT_PROFILE_NAME, sex, units)} className="items-center rounded-full py-3">
-          <Text className="text-base font-medium text-muted">Skip · use “{DEFAULT_PROFILE_NAME}”</Text>
-        </Pressable>
-      </View>
+      <KeyboardStickyView>
+        <View className="gap-2 border-t border-border bg-background px-5 pt-3 pb-safe-offset-4">
+          <Pressable
+            accessibilityRole="button"
+            isDisabled={!trimmed}
+            onPress={() => onSave(trimmed, sex, units)}
+            className={cn(
+              "items-center rounded-full bg-accent py-4",
+              trimmed ? null : "opacity-50",
+            )}
+          >
+            <Text className="text-base font-semibold text-on-accent">
+              {trimmed ? "Save profile" : "Enter a profile name"}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onSave(DEFAULT_PROFILE_NAME, sex, units)}
+            className="items-center rounded-full py-3"
+          >
+            <Text className="text-base font-medium text-muted">
+              Skip · use “{DEFAULT_PROFILE_NAME}”
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardStickyView>
     </Animated.View>
   );
 }
 
-function MetricsStep({ profileID, onDone }: { profileID: string; onDone: () => void }) {
+function MetricsStep({
+  profileID,
+  onDone,
+}: {
+  profileID: string;
+  onDone: () => void;
+}) {
   const count = useSelectionStore((s) => s.byProfile[profileID]?.length ?? 0);
   return (
     <Animated.View entering={fadeIn} className="flex-1 bg-background">
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" className="flex-1" contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6">
-        <Text className="text-xs font-semibold uppercase tracking-wider text-accent">Step 3 of 3</Text>
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        className="flex-1"
+        contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
+      >
+        <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
+          Step 3 of 3
+        </Text>
         <View className="gap-2">
-          <Text className="text-3xl font-bold text-foreground">Choose What You Log</Text>
+          <Text className="text-3xl font-bold text-foreground">
+            Choose What You Log
+          </Text>
           <Text className="text-base text-muted">
-            Open a category to pick exactly what shows up in Log, Nutrition, Trends, Labs and your visit report. A starting set is already ticked from your purposes. Change it any time in Settings; nothing you log is ever deleted by unticking.
+            Open a category to pick exactly what shows up in Log, Nutrition,
+            Trends, Labs and your visit report. A starting set is already ticked
+            from your purposes. Change it any time in Settings; nothing you log
+            is ever deleted by unticking.
           </Text>
         </View>
         <MetricPicker profileID={profileID} />
       </KeyboardAwareScrollView>
-      <View className="gap-2 border-t border-border px-5 pt-3 pb-safe-offset-4">
-        <Pressable accessibilityRole="button" onPress={onDone} className="items-center rounded-full bg-accent py-4">
-          <Text className="text-base font-semibold text-on-accent">Finish setup · {count} selected</Text>
-        </Pressable>
-      </View>
+      <KeyboardStickyView>
+        <View className="gap-2 border-t border-border bg-background px-5 pt-3 pb-safe-offset-4">
+          <Pressable
+            accessibilityRole="button"
+            onPress={onDone}
+            className="items-center rounded-full bg-accent py-4"
+          >
+            <Text className="text-base font-semibold text-on-accent">
+              Finish setup · {count} selected
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardStickyView>
     </Animated.View>
   );
 }
 
-function UnitRow({ label, children }: { label: string; children: React.ReactNode }) {
+function UnitRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <View className="gap-2">
       <Text className="text-sm text-foreground">{label}</Text>

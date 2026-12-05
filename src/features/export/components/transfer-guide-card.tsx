@@ -6,7 +6,7 @@ import { IconBadge } from '@/components/icon-badge';
 const STEPS: { title: string; body: string }[] = [
   {
     title: 'On the old device',
-    body: 'Tap Export JSON or Transfer Between Devices. Share or save the file somewhere the new device can open it: AirDrop, Nearby Share, email to yourself, or a USB cable. Open it on the new device and check it before you wipe the old one.',
+    body: 'Tap Export JSON or Transfer Between Devices. Share or save the file somewhere the new device can open it: AirDrop (iPhone), Quick Share (Android), email to yourself, a cloud drive you choose, or a USB cable. Open it on the new device and check it before you wipe the old one.',
   },
   {
     title: 'On the new device',
