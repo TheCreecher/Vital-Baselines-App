@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-05T22:54:07.606Z
+  modified: 2026-12-05T23:16:31.604Z
 ---
 
 Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Log, Nutrition, Trends, Medical and Reports. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
@@ -27,7 +27,17 @@ Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Se
   - New Log section `mind` (Daily): mh_mood, mh_anxiety, mh_irritability, mh_focus, mh_motivation (core 1–5 ratings); mh_sleep_quality, mh_urges, mh_social (expanded); mh_episode (toggle); mh_notes (text). It is gated by the purpose even when a selection exists.
   - New quick button "Mood & behavior check-in" and an Add Node preset.
   - New "Psychiatry / Therapy" preset and a "Mental health & behavior" report section. "Include journal text" is off by default; while off, written text is reduced to a count.
-- Not built yet: Phase 3 (journal store vl-mind with Morning/Midday/Evening/Night/Shift-Trigger/Anytime slots, and condition tags) and Phase 4 (custom tags, mental-health med flags, therapy entries). The `mind:journal` and `mind:tags` picks are placeholders. Add no sample data for the mind module.
+- Built Dec 5 2026 (Phases 3–5):
+  - Store 'vl-mind' (in backups, with restore counts) holds journal entries (slots Morning/Midday/Evening/Night/Shift-Trigger/Anytime, context tags), custom condition tags and per-profile active tags.
+  - The Journal card is on Log › Daily. The Condition tags card is on Medical between Conditions and Doctor prep.
+  - Both show when the mental purpose is on and either their pick (`mind:journal` / `mind:tags`) or any mind metric is selected, because older selections predate those picks.
+  - Meds gained kind 'therapy', category 'mental', prescriber and adherence. Medical has an All / Mental health filter.
+  - The Psychiatry / Therapy report section prints:
+    - Ratings with custom mind metrics, and episodes as "Yes on N of M logged days".
+    - Self-chosen tags, and journal slot and tag tallies.
+    - The mental meds and therapy table, and Before the Visit.
+    - Journal text and the matching CSV rows only when "Include journal text" is on.
+  - Add no sample data for the mind module.
 - The feedback mailto recipient is blank until he gives an address.
 
 Log is organized by tracking cadence: Daily, Periodic and Exams & Labs. Every view keeps its Core/Expanded toggles. On Android, Settings is drawn in the main window, not in a Modal, so a theme switch also updates the status bar.

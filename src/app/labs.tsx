@@ -16,6 +16,7 @@ import { LabQuickStatus } from '@/features/labs/components/lab-quick-status';
 import { ConditionChip } from '@/features/labs/components/condition-chip';
 import { ConditionSheet } from '@/features/labs/components/condition-sheet';
 import { ConditionTagsCard } from '@/features/mind/components/condition-tags-card';
+import { useSectionVisible } from '@/features/selection/hooks/use-section-visible';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { MedRow } from '@/features/labs/components/med-row';
 import { MedSheet } from '@/features/labs/components/med-sheet';
@@ -53,7 +54,9 @@ export default function LabsScreen() {
   const [cond, setCond] = useState<Condition | 'new' | null>(null);
   const [topicsOpen, setTopicsOpen] = useState(false);
   const sel = useSelection();
-  const showTags = s.mentalOn && (!sel.active || sel.isOn('mind:tags'));
+  const mindVisible = useSectionVisible('mind');
+  // Selections saved before the Condition tags pick existed don't list it, so a tracked mind metric shows it too.
+  const showTags = s.mentalOn && (sel.isOn('mind:tags') || mindVisible);
 
   return (
     <>

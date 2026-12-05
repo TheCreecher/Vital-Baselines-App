@@ -20,7 +20,7 @@ type SheetProps = {
 export function Sheet({ open, onClose, title, subtitle, children, footer }: SheetProps) {
   const [footerHeight, setFooterHeight] = useState(0);
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
         <RNPressable accessibilityLabel="Close" className="absolute inset-0 bg-ink/70" onPress={onClose} />
         <View className="max-h-[88%] rounded-t-3xl border border-border bg-overlay">

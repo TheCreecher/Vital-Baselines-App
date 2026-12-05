@@ -146,6 +146,8 @@ function yesDays(entries: LogEntry[], key: string): { yes: number; logged: numbe
   return { yes: [...byDay.values()].filter(Boolean).length, logged: byDay.size };
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function tally(items: string[]): [string, number][] {
   const m = new Map<string, number>();
   for (const i of items) m.set(i, (m.get(i) ?? 0) + 1);
@@ -194,7 +196,7 @@ function mentalSection(input: ReportInput, entries: LogEntry[]): string {
     const slots = tally(journal.map((j) => j.slot));
     const jtags = tally(journal.flatMap((j) => j.tags));
     out.push(
-      `<h3>Journal summary</h3><p>${journal.length} ${journal.length === 1 ? 'entry' : 'entries'} on ${new Set(journal.map((j) => j.date)).size} days.</p><table><thead><tr><th>Time of day</th><th>Entries</th></tr></thead><tbody>${slots.map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table>${
+      `<h3>Journal summary</h3><p>${journal.length} ${journal.length === 1 ? 'entry' : 'entries'} on ${plural(new Set(journal.map((j) => j.date)).size, 'day')}.</p><table><thead><tr><th>Time of day</th><th>Entries</th></tr></thead><tbody>${slots.map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table>${
         jtags.length ? `<table><thead><tr><th>Tag</th><th>Entries</th></tr></thead><tbody>${jtags.map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table>` : ''
       }`,
     );
@@ -207,7 +209,7 @@ function mentalSection(input: ReportInput, entries: LogEntry[]): string {
       `<h3>Mental health medications &amp; therapy</h3><table><thead><tr><th>Name</th><th>Type</th><th>Dose / session</th><th>Frequency</th><th>Prescriber / therapist</th><th>Started</th><th>Status</th>${notes ? '<th>Adherence notes</th>' : ''}</tr></thead><tbody>${meds
         .map(
           (m) =>
-            `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.kind)}</td><td>${esc(m.dose)}</td><td>${esc(m.frequency)}</td><td>${esc(m.prescriber ?? '')}</td><td>${fmtDate(m.startDate)}</td><td>${isActiveMed(m) ? 'Active' : `Stopped ${m.stopDate ? fmtDate(m.stopDate) : ''}`}</td>${notes ? `<td>${esc(m.adherence ?? '')}</td>` : ''}</tr>`,
+            `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.kind.charAt(0).toUpperCase() + m.kind.slice(1))}</td><td>${esc(m.dose)}</td><td>${esc(m.frequency)}</td><td>${esc(m.prescriber ?? '')}</td><td>${fmtDate(m.startDate)}</td><td>${isActiveMed(m) ? 'Active' : `Stopped ${m.stopDate ? fmtDate(m.stopDate) : ''}`}</td>${notes ? `<td>${esc(m.adherence ?? '')}</td>` : ''}</tr>`,
         )
         .join('')}</tbody></table>`,
     );
@@ -454,7 +456,7 @@ export function buildCSV(input: ReportInput): string {
         const v = e.values[c.id];
         if (v === undefined) continue;
         if (typeof v === 'string' && !input.includeJournalText) continue;
-        rows.push([e.measuredAt, 'Mood & behavior', c.label, v, c.unit ?? '']);
+        rows.push([e.measuredAt, 'Mental health & behavior', c.label, v, c.unit ?? '']);
       }
     }
     for (const t of (input.mind?.tags ?? []).filter((x) => x.profileID === pid)) rows.push(['', 'Condition tag (self-chosen)', 'Tag', t.label, '']);

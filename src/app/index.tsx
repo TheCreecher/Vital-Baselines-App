@@ -22,6 +22,7 @@ import { useLogStore } from '@/features/log/store/log-store';
 import type { Cadence, SectionID, Tier } from '@/features/log/types/log';
 import { measureDue } from '@/features/log/utils/cadence';
 import { CADENCE_SECTIONS, sectionByID } from '@/features/log/utils/catalog';
+import { useSectionVisible } from '@/features/selection/hooks/use-section-visible';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { SECTION_PURPOSE, sectionKeys } from '@/features/selection/utils/pick-catalog';
 import { JournalCard } from '@/features/mind/components/journal-card';
@@ -56,6 +57,7 @@ export default function LogScreen() {
   const { profile, entries, draft, now, lastMeal, hasData, save, celebrate, dismissCelebrate } = useLogScreen();
   const purposes = useSettingsStore((s) => s.purposes);
   const sel = useSelection();
+  const mindVisible = useSectionVisible('mind');
   const customFields = useLogStore((s) => s.customFields);
   const openPicker = useUIStore((s) => s.openMetricPicker);
   const allowed = (id: SectionID) => {
@@ -67,7 +69,8 @@ export default function LogScreen() {
   const hasLabs = sel.active ? allowed('vision') || labKeys : purposes.includes('labs');
   const showSession = sel.active ? sel.keys.some((k) => k.startsWith('session:')) : purposes.includes('health');
   const daily = CADENCE_SECTIONS.daily.filter(allowed);
-  const showJournal = purposes.includes('mental') && (!sel.active || sel.isOn('mind:journal'));
+  // Selections saved before the Journal pick existed don't list it, so a tracked mind metric shows it too.
+  const showJournal = purposes.includes('mental') && (sel.isOn('mind:journal') || mindVisible);
   const periodic = CADENCE_SECTIONS.periodic.filter(allowed);
   const tabs = (
     [
