@@ -45,7 +45,7 @@ export default function LogScreen() {
       ) : null}
       <View className="flex-row items-center gap-1.5 px-1">
         <Icon name="information-outline" size={13} color={Palette.dim} />
-        <Text className="flex-1 text-xs text-dim">Not a diagnostic tool. Track your data, not your diagnosis.</Text>
+        <Text className="flex-1 text-xs text-muted">Not a diagnostic tool. Track your data, not your diagnosis.</Text>
       </View>
       <SaveEntryButton onSave={save} disabled={!hasData} />
     </ScrollView>

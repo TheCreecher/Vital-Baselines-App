@@ -91,7 +91,7 @@ export default function ExportScreen() {
         </View>
       </Card>
       <Text className="px-2 text-xs text-lavender">Adds an extra layer of privacy to your exports. Everything stays on this phone until you share it.</Text>
-      <Text className="px-2 text-xs text-dim">Reports are a personal record, not a diagnosis or medical advice.</Text>
+      <Text className="px-2 text-xs text-muted">Reports are a personal record, not a diagnosis or medical advice.</Text>
     </ScrollView>
   );
 }

@@ -142,7 +142,7 @@ export default function LabsScreen() {
           </View>
         </Card>
 
-        <Text className="px-2 text-center text-xs text-dim">
+        <Text className="px-2 text-center text-xs text-muted">
           Vital Ledger records and organizes your numbers. It does not diagnose or give medical advice. Reference ranges vary by lab; talk to your clinician about any result.
         </Text>
       </ScrollView>

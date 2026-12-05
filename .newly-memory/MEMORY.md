@@ -1,0 +1,1 @@
+- [Vital Ledger scope](vital-ledger-scope.md): offline-only health ledger, no login, dark, design/*.jpg is the reference
