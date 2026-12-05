@@ -11,6 +11,7 @@ import { Palette } from '@/constants/theme';
 import { ActionTile } from '@/features/export/components/action-tile';
 import { TransferGuideCard } from '@/features/export/components/transfer-guide-card';
 import { VisitPresetsCard } from '@/features/export/components/visit-presets-card';
+import { JournalTextRow } from '@/features/export/components/journal-text-row';
 import { SectionToggleRow } from '@/features/export/components/section-toggle-row';
 import { useExportScreen } from '@/features/export/hooks/use-export-screen';
 import type { RangePreset } from '@/features/export/types/export';
@@ -62,7 +63,10 @@ export default function ExportScreen() {
           {s.available.fasting ? <SectionToggleRow icon="silverware-fork-knife" color={Palette.mint} title="Fasting & macros" subtitle="Fasting windows, nutrition, calories" summary={s.summaries.fasting} value={s.sections.fasting} onToggle={() => s.toggleSection('fasting')} /> : null}
           <SectionToggleRow icon="pill" color={Palette.violet} title="Meds & supplements" subtitle="Current medications and supplements" summary={s.summaries.meds} value={s.sections.meds} onToggle={() => s.toggleSection('meds')} />
           {s.available.vision ? <SectionToggleRow icon="eye-outline" color={Palette.violet} title="Vision & eye health" subtitle="Vision, eye pressure, screen time" summary={s.summaries.vision} value={s.sections.vision} onToggle={() => s.toggleSection('vision')} /> : null}
+          {s.available.mental ? <SectionToggleRow icon="head-heart-outline" color={Palette.violet} title="Mental health & behavior" subtitle="Your own 1–5 ratings, episodes and visit prep" summary={s.summaries.mental} value={s.sections.mental} onToggle={() => s.toggleSection('mental')} /> : null}
+          {s.available.mental && s.sections.mental ? <JournalTextRow value={s.includeJournalText} onChange={s.setIncludeJournalText} /> : null}
           {s.available.labs ? <SectionToggleRow icon="flask-outline" color={Palette.lavender} title="Labs & health markers" subtitle="Latest lab results and trends" summary={s.summaries.labs} value={s.sections.labs} onToggle={() => s.toggleSection('labs')} /> : null}
+          {s.available.notes ? <SectionToggleRow icon="note-text-outline" color={Palette.sky} title="Chart notes" subtitle="Notes you pinned to dates on Trends" summary={s.summaries.notes} value={s.sections.notes} onToggle={() => s.toggleSection('notes')} /> : null}
         </View>
       </Card>
 

@@ -16,6 +16,7 @@ export const SECTION_PURPOSE: Record<SectionID, Purpose[]> = {
   body: ['tailoring', 'fitness'],
   apnea: ['health'],
   vision: ['labs'],
+  mind: ['mental'],
 };
 
 export const SESSION_ITEMS: PickItem[] = [
@@ -31,6 +32,12 @@ export const MACRO_ITEMS: PickItem[] = [
   { key: 'macro:netCarbs', label: 'Net carbs' },
   { key: 'macro:fat', label: 'Fat' },
   { key: 'macro:fiber', label: 'Fiber' },
+];
+
+/** Journal and condition tags ride in the mind family; their screens come with the journal. */
+export const MIND_EXTRA_ITEMS: PickItem[] = [
+  { key: 'mind:journal', label: 'Journal' },
+  { key: 'mind:tags', label: 'Condition tags' },
 ];
 
 const CORE_MICROS = ['sodium', 'potassium', 'magnesium', 'calcium', 'iron', 'zinc', 'vitamin_d', 'b12', 'omega3', 'sat_fat', 'added_sugar'];
@@ -50,6 +57,7 @@ const SECTION_ROWS: { group: PickGroup; id: SectionID; title: string }[] = [
   { group: 'Daily', id: 'wearable', title: 'Wearable & sleep' },
   { group: 'Daily', id: 'hydration', title: 'Hydration & electrolytes' },
   { group: 'Daily', id: 'energy', title: 'Energy, readiness & symptoms' },
+  { group: 'Daily', id: 'mind', title: 'Mental health & behavior' },
   { group: 'Daily', id: 'eyes', title: 'Vision fluctuations' },
   { group: 'Daily', id: 'vitals', title: 'Core vitals & health metrics' },
   { group: 'Daily', id: 'training', title: 'Training, conditioning & exertion' },
@@ -68,7 +76,7 @@ export function buildCategories(profileID: string, customFields: CustomField[], 
       title: row.title,
       section: row.id,
       add: 'field' as const,
-      items: [...(def?.fields ?? []).map((f) => ({ key: f.key, label: f.label })), ...custom],
+      items: [...(def?.fields ?? []).map((f) => ({ key: f.key, label: f.label })), ...custom, ...(row.id === 'mind' ? MIND_EXTRA_ITEMS : [])],
     };
   });
   const markers = customMarkers.filter((m) => m.profileID === profileID).length;
@@ -129,7 +137,7 @@ export function legacyKeys(profileID: string, purposes: Purpose[], customFields:
 export function coreKeysFor(cat: PickCategory): string[] {
   if (cat.section) {
     const core = new Set((sectionByID(cat.section)?.fields ?? []).filter((f) => f.tier === 'core').map((f) => f.key));
-    return cat.items.filter((i) => core.has(i.key) || i.key.startsWith('custom_')).map((i) => i.key);
+    return cat.items.filter((i) => core.has(i.key) || i.key.startsWith('custom_') || i.key.startsWith('mind:')).map((i) => i.key);
   }
   if (cat.id === 'micros') return CORE_MICROS.map((k) => `micro:${k}`).filter((k) => cat.items.some((i) => i.key === k));
   if (cat.id === 'labs') return ['lab:quick', ...PANELS.filter((p) => p.tier === 'core').map((p) => `panel:${p.id}`)];

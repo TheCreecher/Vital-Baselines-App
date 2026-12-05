@@ -38,6 +38,7 @@ const DEFAULT_CADENCE: Record<SectionDef['id'], NodeCadence> = {
   vitals: 'Daily',
   hydration: 'Daily',
   energy: 'Daily',
+  mind: 'Daily',
   eyes: 'Daily',
   training: 'Daily',
   wearable: 'Daily',

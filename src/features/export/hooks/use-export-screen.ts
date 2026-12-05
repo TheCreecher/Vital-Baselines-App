@@ -8,7 +8,7 @@ import { Alert } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import type { RangePreset, ReportInput } from '@/features/export/types/export';
-import { avg, buildCSV, buildReportHTML, numbersFor, sliceInput } from '@/features/export/utils/report';
+import { avg, buildCSV, buildReportHTML, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
 import { isActiveMed } from '@/features/labs/hooks/use-labs-screen';
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
 import { PANELS } from '@/features/labs/utils/lab-catalog';
@@ -100,7 +100,23 @@ export function useExportScreen() {
   };
 
   const appName = useSettingsStore((s) => s.appName);
-  const input: ReportInput = { profile, appName: displayName(appName), start: startDate, end: endOfDay(endDate), sections, entries, meals, labs };
+  const notes = useAnnotationsStore((s) => s.notes);
+  const includeJournalText = usePrefsStore((s) => s.includeJournalText);
+  const setIncludeJournalText = usePrefsStore((s) => s.setIncludeJournalText);
+  const input: ReportInput = {
+    profile,
+    appName: displayName(appName),
+    start: startDate,
+    end: endOfDay(endDate),
+    sections,
+    entries,
+    meals,
+    labs,
+    notes,
+    mind: { journal: [], tags: [] },
+    prep: { checkedTopics: labs.checkedTopics, prepNotes: labs.prepNotes },
+    includeJournalText,
+  };
   const slice = sliceInput(input);
   const days = Math.max(0, daysBetween(startDate, endDate) + 1);
 
@@ -118,6 +134,10 @@ export function useExportScreen() {
     return n + markersFor(p.id, labs.customMarkers, profile.id).filter((mk) => latest.values[mk.key] !== undefined).length;
   }, 0);
 
+  const noteCount = notesInRange(input).length;
+  const mood = avg(numbersFor(slice.entries, 'mh_mood'));
+  const mindDays = slice.entries.filter((e) => Object.keys(e.values).some((k) => k.startsWith('mh_'))).length;
+
   const summaries = {
     body: [weights.length ? `${trimNumber(w.toDisplay(weights[weights.length - 1]), 1)} ${w.label}` : '—', bf.length ? `${trimNumber(bf[bf.length - 1], 1)}% BF` : 'no BF'],
     sleep: [sleep !== undefined ? `${trimNumber(sleep, 1)} h` : '—', ahi !== undefined ? `AHI ${trimNumber(ahi, 1)}` : 'no AHI'],
@@ -125,6 +145,8 @@ export function useExportScreen() {
     meds: [`${activeMeds} active`, 'tracked'],
     vision: ['Screen time', screen !== undefined ? `~${trimNumber(screen, 0)} h/day` : '—'],
     labs: [`${markerCount} markers`, 'tracked'],
+    notes: [noteCount === 1 ? '1 note' : `${noteCount} notes`, 'in range'],
+    mental: [mood !== undefined ? `Mood ${trimNumber(mood, 1)}` : '—', `${mindDays} ${mindDays === 1 ? 'day' : 'days'} rated`],
   };
 
   const anySection = Object.values(sections).some(Boolean);
@@ -292,5 +314,7 @@ export function useExportScreen() {
     restore,
     lockEnabled,
     toggleLock,
+    includeJournalText,
+    setIncludeJournalText,
   };
 }

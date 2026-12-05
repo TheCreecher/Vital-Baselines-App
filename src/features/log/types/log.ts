@@ -29,7 +29,7 @@ export interface FieldDef {
 export type NodeCadence = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Bi-Annual' | 'Annually' | 'As-Needed';
 export type CustomType = 'number' | 'text' | 'rating' | 'toggle';
 
-export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'eyes' | 'vision' | 'training' | 'wearable';
+export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'eyes' | 'vision' | 'training' | 'wearable' | 'mind';
 
 export type Cadence = 'daily' | 'periodic' | 'exams';
 export type MeasureCadence = 'monthly' | 'biannual';

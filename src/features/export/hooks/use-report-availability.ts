@@ -3,14 +3,18 @@ import type { SectionID } from '@/features/log/types/log';
 import type { ReportSection } from '@/features/prefs/store/prefs-store';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { useSelection } from '@/features/selection/store/selection-store';
+import { useSectionVisible } from '@/features/selection/hooks/use-section-visible';
+import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { sectionKeys } from '@/features/selection/utils/pick-catalog';
 
-/** Which report sections the profile's tracked metrics can fill. Meds are always available. */
+/** Which report sections the profile's tracked metrics can fill. Meds are always available; chart notes need a saved note; mental needs its purpose on. */
 export function useReportAvailability(): Record<ReportSection, boolean> {
   const profile = useActiveProfile();
   const customFields = useLogStore((s) => s.customFields);
   const sel = useSelection();
-  if (!sel.active) return { body: true, sleep: true, fasting: true, meds: true, vision: true, labs: true };
+  const notes = useAnnotationsStore((s) => s.notes.some((n) => n.profileID === profile.id));
+  const mental = useSectionVisible('mind');
+  if (!sel.active) return { body: true, sleep: true, fasting: true, meds: true, vision: true, labs: true, notes, mental };
   const any = (ids: SectionID[]) => ids.some((id) => sectionKeys(id, profile.id, customFields).some((k) => sel.isOn(k)));
   const keys = sel.keys;
   return {
@@ -20,5 +24,7 @@ export function useReportAvailability(): Record<ReportSection, boolean> {
     meds: true,
     vision: any(['vision', 'eyes']),
     labs: keys.some((k) => k === 'lab:quick' || k.startsWith('panel:')),
+    notes,
+    mental,
   };
 }

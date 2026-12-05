@@ -8,7 +8,7 @@ import type { FieldDef, LogEntry, SectionID } from '@/features/log/types/log';
 import { SECTIONS } from '@/features/log/utils/catalog';
 import { netCarbs, sumNutrients } from '@/features/nutrition/store/nutrition-store';
 import type { Meal } from '@/features/nutrition/types/nutrition';
-import { dayKey, fmtDate, fmtHoursMinutes, fmtTime } from '@/lib/dates';
+import { dayKey, fmtDate, fmtHoursMinutes, fmtTime, localTime } from '@/lib/dates';
 import { trimNumber, unitSpec } from '@/lib/units';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -38,6 +38,16 @@ export function sliceInput(input: ReportInput) {
   ).sort((x, y) => x.eatenAt.localeCompare(y.eatenAt));
   return { entries, meals };
 }
+
+/** Chart notes for the profile whose calendar day falls in the range. Dates are local YYYY-MM-DD, compared as strings. */
+export function notesInRange(input: ReportInput) {
+  const a = dayKey(input.start);
+  const b = dayKey(input.end);
+  return (input.notes ?? []).filter((n) => n.profileID === input.profile.id && n.date >= a && n.date <= b).sort((x, y) => x.date.localeCompare(y.date));
+}
+
+/** Free-text mind fields only print when the journal-text switch is on. */
+const PRIVATE_TEXT = new Set(['mh_notes']);
 
 export const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : undefined);
 
@@ -141,6 +151,44 @@ export function buildReportHTML(input: ReportInput): string {
     parts.push(fieldTable('Training', fieldRows(sectionFields(['training']), entries, input)));
   }
 
+  if (sections.mental) {
+    const mindFields = sectionFields(['mind']);
+    const rated = mindFields.filter((f) => f.type === 'rating');
+    const mean = (key: string) => avg(numbersFor(entries, key));
+    const show = (v: number | undefined) => (v !== undefined ? trimNumber(v, 1) : '—');
+    const episodes = numbersFor(entries, 'mh_episode').filter((v) => v === 1).length;
+    const logged = entries.filter((e) => mindFields.some((f) => e.values[f.key] !== undefined)).length;
+    parts.push('<h2>Mental health &amp; behavior</h2>');
+    parts.push('<p class="muted">Self-rated, 1 low to 5 high. Personal ratings, not a clinical scale.</p>');
+    parts.push(`<div class="kpis">${kpi('Avg mood', show(mean('mh_mood')))}${kpi('Avg anxiety', show(mean('mh_anxiety')))}${kpi('Avg focus', show(mean('mh_focus')))}${kpi('Panic or episode days', logged ? String(episodes) : '—')}</div>`);
+    parts.push(fieldTable('Ratings (1–5)', fieldRows(rated, entries, input)));
+    const tags = (input.mind?.tags ?? []).filter((t) => t.profileID === profile.id);
+    if (tags.length) parts.push(`<h3>Condition tags</h3><p>${tags.map((t) => esc(t.label)).join(' · ')}</p>`);
+    const journal = inWindow((input.mind?.journal ?? []).filter((j) => j.profileID === profile.id), (j) => j.date, input.start, input.end);
+    const noted = entries.filter((e) => typeof e.values.mh_notes === 'string' && String(e.values.mh_notes).trim() !== '');
+    if (input.includeJournalText) {
+      const lines = [
+        ...noted.map((e) => ({ at: e.measuredAt, slot: 'Log note', text: String(e.values.mh_notes) })),
+        ...journal.map((j) => ({ at: j.date, slot: j.slot, text: j.text })),
+      ].sort((x, y) => x.at.localeCompare(y.at));
+      parts.push(
+        lines.length
+          ? `<h3>Journal &amp; notes</h3><table><thead><tr><th>Date</th><th>Slot</th><th>Entry</th></tr></thead><tbody>${lines.map((l) => `<tr><td>${fmtDate(l.at)}</td><td>${esc(l.slot)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>`
+          : '<h3>Journal &amp; notes</h3><p class="muted">No written entries in this period.</p>',
+      );
+    }
+    if (!input.includeJournalText && noted.length + journal.length > 0)
+      parts.push(`<p class="muted">${noted.length + journal.length} written entries in this period, kept private (journal text is off).</p>`);
+    const topics = input.labs.topics.filter((t) => t.profileID === profile.id);
+    const prepNote = input.prep?.prepNotes[profile.id]?.trim() ?? '';
+    if (topics.length || prepNote) {
+      parts.push('<h3>Before the visit</h3>');
+      if (topics.length)
+        parts.push(`<table><thead><tr><th>Topic</th><th>Status</th></tr></thead><tbody>${topics.map((t) => `<tr><td>${esc(t.text)}</td><td>${input.prep?.checkedTopics[t.id] ? 'Raised' : 'To raise'}</td></tr>`).join('')}</tbody></table>`);
+      if (prepNote) parts.push(`<p>${esc(prepNote)}</p>`);
+    }
+  }
+
   if (sections.sleep) {
     const sleep = entries.map((e) => e.sleepHours).filter((v): v is number => typeof v === 'number');
     const ahi = avg(numbersFor(entries, 'ahi'));
@@ -236,6 +284,16 @@ export function buildReportHTML(input: ReportInput): string {
     if (topics.length) parts.push(`<h3>Topics to discuss with my doctor</h3><ul>${topics.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>`);
   }
 
+  if (sections.notes) {
+    const notes = notesInRange(input);
+    parts.push('<h2>Chart notes</h2>');
+    parts.push(
+      notes.length
+        ? `<table><thead><tr><th>Date</th><th>Note</th></tr></thead><tbody>${notes.map((n) => `<tr><td>${fmtDate(localTime(n.date))}</td><td>${esc(n.label)}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No chart notes in this period.</p>',
+    );
+  }
+
   parts.push(
     '<div class="disclaimer"><b>Not a diagnosis.</b> This report is a personal log the user recorded themselves. It is not medical advice and is not reviewed by a clinician. Reference ranges vary by lab.</div>',
   );
@@ -263,6 +321,7 @@ export function buildCSV(input: ReportInput): string {
     wearable: on.sleep,
     vision: on.vision,
     eyes: on.vision,
+    mind: on.mental,
   };
   const fields = SECTIONS.filter((s) => CSV_SECTION[s.id]).flatMap((s) => s.fields.map((f) => ({ f, section: s.title })));
   for (const e of entries) {
@@ -271,6 +330,7 @@ export function buildCSV(input: ReportInput): string {
     for (const { f, section } of fields) {
       const v = e.values[f.key];
       if (v === undefined) continue;
+      if (PRIVATE_TEXT.has(f.key) && !input.includeJournalText) continue;
       if (typeof v === 'string') {
         rows.push([e.measuredAt, section, f.label, v, '']);
         continue;
@@ -304,5 +364,6 @@ export function buildCSV(input: ReportInput): string {
       rows.push([r.date, `Labs · ${r.panelID.toUpperCase()}`, mk.label, fmtValue(v, read.spec), read.spec.label]);
     }
   }
+  for (const n of on.notes ? notesInRange(input) : []) rows.push([n.date, 'Chart note', 'Note', n.label, '']);
   return rows.map((r) => r.map(csvCell).join(',')).join('\n');
 }

@@ -5,6 +5,7 @@ type Opt = Partial<FieldDef>;
 const n = (key: string, label: string, tier: Tier, o: Opt = {}): FieldDef => ({ key, label, type: 'number', tier, ...o });
 const t = (key: string, label: string, tier: Tier, o: Opt = {}): FieldDef => ({ key, label, type: 'text', tier, ...o });
 const r = (key: string, label: string, tier: Tier, o: Opt = {}): FieldDef => ({ key, label, type: 'rating', tier, ...o });
+const yn = (key: string, label: string, tier: Tier, o: Opt = {}): FieldDef => ({ key, label, type: 'toggle', tier, ...o });
 const len = (key: string, label: string, tier: Tier, group: string): FieldDef => n(key, label, tier, { unitKind: 'length', group });
 const pair = (key: string, label: string, tier: Tier, group: string): FieldDef[] => [
   { key: `${key}_l`, label: `${label} · L`, type: 'number', tier, unitKind: 'length', group, pair: key, side: 'L' },
@@ -136,6 +137,31 @@ export const SECTIONS: SectionDef[] = [
       r('stress', 'Stress', 'core'),
       r('gi', 'GI / digestion comfort', 'expanded'),
       t('symptom_notes', 'Symptom notes', 'expanded', { placeholder: 'Anything worth remembering' }),
+    ],
+  },
+  {
+    id: 'mind',
+    title: 'Mental health & behavior',
+    icon: 'head-heart-outline',
+    tint: 'violet',
+    subtitle: '1 low · 5 high · your own ratings',
+    summary: [
+      { label: 'Mood', icon: 'emoticon-outline', key: 'mh_mood' },
+      { label: 'Anxiety', icon: 'waves', key: 'mh_anxiety' },
+      { label: 'Focus', icon: 'target', key: 'mh_focus' },
+      { label: 'Motivation', icon: 'rocket-launch-outline', key: 'mh_motivation' },
+    ],
+    fields: [
+      r('mh_mood', 'Mood', 'core'),
+      r('mh_anxiety', 'Anxiety', 'core'),
+      r('mh_irritability', 'Irritability', 'core'),
+      r('mh_focus', 'Focus', 'core'),
+      r('mh_motivation', 'Motivation', 'core'),
+      r('mh_sleep_quality', 'Sleep quality', 'expanded'),
+      r('mh_urges', 'Urges or cravings', 'expanded'),
+      r('mh_social', 'Social energy', 'expanded'),
+      yn('mh_episode', 'Panic or episode', 'expanded'),
+      t('mh_notes', 'Mood & behavior notes', 'expanded', { placeholder: 'Triggers, what helped, how the day went' }),
     ],
   },
   {
@@ -342,7 +368,7 @@ export function fieldByKey(key: string): FieldDef | undefined {
 }
 
 export const CADENCE_SECTIONS: Record<'daily' | 'periodic' | 'exams', SectionDef['id'][]> = {
-  daily: ['wearable', 'hydration', 'energy', 'eyes', 'vitals', 'training'],
+  daily: ['wearable', 'hydration', 'energy', 'mind', 'eyes', 'vitals', 'training'],
   periodic: ['body', 'apnea'],
   exams: ['vision'],
 };

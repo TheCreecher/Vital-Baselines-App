@@ -1,6 +1,6 @@
 import type { ThemeChoice } from '@/components/theme-switch-host';
 
-export type Purpose = 'health' | 'labs' | 'fitness' | 'tailoring';
+export type Purpose = 'health' | 'labs' | 'fitness' | 'tailoring' | 'mental';
 
 export interface SettingsState {
   appName: string;

@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { sqliteStorage } from '@/lib/db';
 
-export type ReportSection = 'body' | 'sleep' | 'fasting' | 'meds' | 'vision' | 'labs';
+export type ReportSection = 'body' | 'sleep' | 'fasting' | 'meds' | 'vision' | 'labs' | 'notes' | 'mental';
 
 export interface VisitPreset {
   id: string;
@@ -16,6 +16,11 @@ interface PrefsState {
   sections: Record<ReportSection, boolean>;
   presets: VisitPreset[];
   activePresetID: string | null;
+  /** Default presets already added once; a deleted default stays deleted. */
+  seededPresetIDs: string[];
+  /** Mental health section: print journal entry text, not just counts. Off by default. */
+  includeJournalText: boolean;
+  setIncludeJournalText: (on: boolean) => void;
   setLock: (on: boolean) => void;
   toggleSection: (s: ReportSection) => void;
   applyPreset: (id: string) => void;
@@ -33,13 +38,28 @@ const S = (on: ReportSection[]): Record<ReportSection, boolean> => ({
   meds: on.includes('meds'),
   vision: on.includes('vision'),
   labs: on.includes('labs'),
+  notes: on.includes('notes'),
+  mental: on.includes('mental'),
 });
+
+const ALL_ON = S(['body', 'sleep', 'fasting', 'meds', 'vision', 'labs', 'notes', 'mental']);
+/** Presets that existed before seededPresetIDs was tracked. */
+const LEGACY_SEEDED = ['primary', 'sleep', 'vision', 'labs'];
+
+const fill = (saved: Partial<Record<ReportSection, boolean>> | undefined, base: Record<ReportSection, boolean>): Record<ReportSection, boolean> => {
+  const out = { ...base };
+  for (const k of Object.keys(base) as ReportSection[]) {
+    if (typeof saved?.[k] === 'boolean') out[k] = saved[k] as boolean;
+  }
+  return out;
+};
 
 export const DEFAULT_PRESETS: VisitPreset[] = [
   { id: 'primary', name: 'Primary Care', sections: S(['body', 'sleep', 'fasting', 'meds', 'labs']) },
   { id: 'sleep', name: 'Sleep / PAP', sections: S(['sleep', 'body', 'meds']) },
   { id: 'vision', name: 'Vision', sections: S(['vision', 'meds']) },
   { id: 'labs', name: 'Labs', sections: S(['labs', 'fasting', 'meds']) },
+  { id: 'psych', name: 'Psychiatry / Therapy', sections: S(['mental', 'sleep', 'meds', 'notes']) },
 ];
 
 const newID = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -48,9 +68,12 @@ export const usePrefsStore = create<PrefsState>()(
   persist(
     (set, get) => ({
       lockEnabled: false,
-      sections: { body: true, sleep: true, fasting: true, meds: true, vision: true, labs: true },
+      sections: ALL_ON,
       presets: DEFAULT_PRESETS,
       activePresetID: null,
+      seededPresetIDs: DEFAULT_PRESETS.map((p) => p.id),
+      includeJournalText: false,
+      setIncludeJournalText: (on) => set({ includeJournalText: on }),
       setLock: (on) => set({ lockEnabled: on }),
       toggleSection: (s) => set({ sections: { ...get().sections, [s]: !get().sections[s] } }),
       applyPreset: (id) => {
@@ -77,7 +100,22 @@ export const usePrefsStore = create<PrefsState>()(
       storage: createJSONStorage(() => sqliteStorage),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PrefsState>;
-        return { ...current, ...p, presets: p.presets ?? DEFAULT_PRESETS, activePresetID: p.activePresetID ?? null };
+        if (!p.presets) return { ...current, ...p, sections: fill(p.sections, ALL_ON), presets: DEFAULT_PRESETS, seededPresetIDs: DEFAULT_PRESETS.map((d) => d.id), activePresetID: p.activePresetID ?? null };
+        const seeded = p.seededPresetIDs ?? LEGACY_SEEDED;
+        const kept = p.presets.map((x) => {
+          const def = DEFAULT_PRESETS.find((d) => d.id === x.id);
+          return { ...x, sections: fill(x.sections, def?.sections ?? S([])) };
+        });
+        const added = DEFAULT_PRESETS.filter((d) => !seeded.includes(d.id) && !kept.some((x) => x.id === d.id));
+        return {
+          ...current,
+          ...p,
+          sections: fill(p.sections, ALL_ON),
+          presets: [...kept, ...added],
+          seededPresetIDs: Array.from(new Set([...seeded, ...DEFAULT_PRESETS.map((d) => d.id)])),
+          includeJournalText: p.includeJournalText ?? false,
+          activePresetID: p.activePresetID ?? null,
+        };
       },
     },
   ),

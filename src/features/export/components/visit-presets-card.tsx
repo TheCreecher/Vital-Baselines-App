@@ -32,7 +32,7 @@ export function VisitPresetsCard() {
   const sections = usePrefsStore((s) => s.sections);
   const { applyPreset, createPreset, savePreset, renamePreset, duplicatePreset, deletePreset } = usePrefsStore.getState();
   const available = useReportAvailability();
-  const fits = (p: (typeof presets)[number]) => (Object.keys(p.sections) as ReportSection[]).some((k) => k !== 'meds' && p.sections[k] && available[k]);
+  const fits = (p: (typeof presets)[number]) => (p.id === 'psych' ? available.mental : (Object.keys(p.sections) as ReportSection[]).some((k) => k !== 'meds' && p.sections[k] && available[k]));
   const shown = presets.filter((p) => p.id === activeID || fits(p));
   const active = presets.find((p) => p.id === activeID);
   const [editing, setEditing] = useState<'new' | 'rename' | null>(null);

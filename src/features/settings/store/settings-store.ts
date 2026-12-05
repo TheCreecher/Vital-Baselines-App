@@ -12,6 +12,7 @@ export const PURPOSES: { id: Purpose; title: string; body: string; icon: string 
   { id: 'labs', title: 'Medical & lab logbook', body: 'Lab panels, vision Rx, diagnoses, medications and visit prep.', icon: 'flask-outline' },
   { id: 'fitness', title: 'Fitness & body composition', body: 'Strength, conditioning, mobility and exertion sessions.', icon: 'dumbbell' },
   { id: 'tailoring', title: 'Clothing & tailoring', body: 'Full-body tape measurements with left and right sides.', icon: 'tape-measure' },
+  { id: 'mental', title: 'Mental health & behavioral', body: 'Mood, anxiety, focus and behavior ratings you score yourself. Optional.', icon: 'head-heart-outline' },
 ];
 
 export const useSettingsStore = create<SettingsState>()(

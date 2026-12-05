@@ -23,6 +23,7 @@ import { useLabsStore } from '@/features/labs/store/labs-store';
 import { useLogStore } from '@/features/log/store/log-store';
 import { MICROS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { applyPurposeOn } from '@/features/settings/utils/purpose-effects';
 import { ensureProfileID, useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
 import { loadSampleData, removeSampleData } from '@/features/seed/sample-data';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
@@ -141,7 +142,10 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
                   key={p.id}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
-                  onPress={() => s.togglePurpose(p.id)}
+                  onPress={() => {
+                    if (!on) applyPurposeOn(p.id);
+                    s.togglePurpose(p.id);
+                  }}
                   className="flex-row items-center gap-3 py-3.5">
                   <Icon name={p.icon as IconName} size={22} color={on ? Palette.sky : Palette.dim} />
                   <View className="flex-1 gap-0.5">

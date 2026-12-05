@@ -10,11 +10,11 @@ import { Palette } from '@/constants/theme';
 import { useLabsStore } from '@/features/labs/store/labs-store';
 import { AddCustomMetric, CADENCES } from '@/features/log/components/add-custom-metric';
 import { useLogStore } from '@/features/log/store/log-store';
-import type { NodeCadence } from '@/features/log/types/log';
+import type { NodeCadence, SectionID } from '@/features/log/types/log';
 import { useMicros } from '@/features/nutrition/hooks/use-micros';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
 import type { PickGroup } from '@/features/selection/types/selection';
-import { buildCategories, coreKeysFor, legacyKeys, MACRO_ITEMS, SESSION_ITEMS, type PickCategory } from '@/features/selection/utils/pick-catalog';
+import { buildCategories, coreKeysFor, legacyKeys, MACRO_ITEMS, SECTION_PURPOSE, SESSION_ITEMS, type PickCategory } from '@/features/selection/utils/pick-catalog';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
 import { cn } from '@/lib/cn';
 
@@ -34,11 +34,15 @@ interface NodePreset {
 const PRESETS: NodePreset[] = [
   { id: 'shift', label: 'Fast shift check-in', detail: 'Core vitals plus measurement, wake and fasting times', family: 'vitals', cadence: 'Daily', mode: 'core', extra: SESSION_ITEMS.map((i) => i.key) },
   { id: 'pap', label: 'Sleep apnea & PAP', detail: 'AHI, leak, usage hours and mask fit', family: 'apnea', cadence: 'Weekly', mode: 'core', extra: [] },
+  { id: 'mind', label: 'Mood & behavior check-in', detail: 'Mood, anxiety, irritability, focus and motivation, plus a journal', family: 'mind', cadence: 'Daily', mode: 'core', extra: ['mind:journal'] },
   { id: 'tailor', label: 'Full tailor audit', detail: 'Every body and tailoring measurement', family: 'body', cadence: 'Monthly', mode: 'all', extra: [] },
   { id: 'eyes', label: 'Eye prescription', detail: 'Glasses and contact lens Rx fields', family: 'vision', cadence: 'Annually', mode: 'all', extra: [] },
   { id: 'labs', label: 'Core lab panels', detail: 'CMP, lipids, A1C and the quick status card', family: 'labs', cadence: 'Quarterly', mode: 'core', extra: [] },
   { id: 'nutrition', label: 'Macros & key micros', detail: 'Calories, protein, net carbs, fat, fiber and core micronutrients', family: 'micros', cadence: 'Daily', mode: 'core', extra: MACRO_ITEMS.map((i) => i.key) },
 ];
+
+/** Families that only appear while their optional purpose is on. */
+const OPT_IN_SECTIONS: SectionID[] = ['mind'];
 
 const GROUPS: PickGroup[] = ['Daily', 'Periodic', 'Exams & Labs', 'Nutrition'];
 const STEP_TITLE: Record<Step, string> = {
@@ -64,7 +68,7 @@ export function AddNodeSheet({ open, onClose, profileID }: AddNodeSheetProps) {
   const purposes = useSettingsStore((s) => s.purposes);
   const current = useSelectionStore((s) => s.byProfile[profileID]);
   const setKeys = useSelectionStore((s) => s.setKeys);
-  const cats = buildCategories(profileID, customFields, customMarkers, micros);
+  const cats = buildCategories(profileID, customFields, customMarkers, micros).filter((c) => !(c.section && OPT_IN_SECTIONS.includes(c.section) && !SECTION_PURPOSE[c.section].some((p) => purposes.includes(p))));
 
   const [step, setStep] = useState<Step>('start');
   const [familyID, setFamilyID] = useState<string | null>(null);

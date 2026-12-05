@@ -52,6 +52,7 @@ import { ACTIVITY, DEFAULT_METABOLIC } from "@/features/nutrition/utils/plan";
 import { parseNumber } from "@/lib/units";
 import type { SectionID } from "@/features/log/types/log";
 import { MetricPicker } from "@/features/selection/components/metric-picker";
+import { applyPurposeOn } from "@/features/settings/utils/purpose-effects";
 import { useSelectionStore } from "@/features/selection/store/selection-store";
 import {
   defaultKeys,
@@ -151,6 +152,7 @@ function SetupBody({
       return;
     }
     Presets.System.notificationSuccess();
+    if (list.includes("mental") && !current.includes("mental")) applyPurposeOn("mental");
     finish(list);
     onDone();
   };
@@ -186,6 +188,7 @@ function SetupBody({
     }
     if (keys.some((k) => k === "lab:quick" || k.startsWith("panel:")))
       needed.add("labs");
+    if (keys.some((k) => k.startsWith("mind:"))) needed.add("mental");
     if (
       keys.some(
         (k) =>

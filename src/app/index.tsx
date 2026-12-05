@@ -39,10 +39,14 @@ interface QuickMode {
   needs: Purpose[];
 }
 
+/** Sections that stay hidden while their purpose is off, even if their metrics are picked. */
+const PURPOSE_GATED: SectionID[] = ['mind'];
+
 const MODES: QuickMode[] = [
   { id: 'fast', label: 'Fast daily / shift log', icon: 'lightning-bolt', cadence: 'daily', open: 'vitals', tier: 'core', needs: ['health', 'fitness'] },
   { id: 'body', label: 'Full body & tailor audit', icon: 'tape-measure', cadence: 'periodic', open: 'body', tier: 'expanded', needs: ['tailoring', 'fitness'] },
   { id: 'pap', label: 'Sleep apnea & PAP check', icon: 'weather-night', cadence: 'periodic', open: 'apnea', tier: 'core', needs: ['health'] },
+  { id: 'mind', label: 'Mood & behavior check-in', icon: 'head-heart-outline', cadence: 'daily', open: 'mind', tier: 'core', needs: ['mental'] },
   { id: 'labs', label: 'Lab panel entry', icon: 'flask-outline', cadence: 'exams', open: null, tier: 'core', needs: ['labs'] },
 ];
 
@@ -53,6 +57,7 @@ export default function LogScreen() {
   const customFields = useLogStore((s) => s.customFields);
   const openPicker = useUIStore((s) => s.openMetricPicker);
   const allowed = (id: SectionID) => {
+    if (PURPOSE_GATED.includes(id) && !SECTION_PURPOSE[id].some((p) => purposes.includes(p))) return false;
     if (sel.active) return sectionKeys(id, profile.id, customFields).some((k) => sel.isOn(k));
     return SECTION_PURPOSE[id].some((p) => purposes.includes(p));
   };
