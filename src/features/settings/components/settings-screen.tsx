@@ -99,13 +99,13 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
 
   return (
     <View className="flex-1 bg-background pt-safe">
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6">
-        <View className="flex-row items-center gap-3">
-          <Pressable accessibilityRole="button" accessibilityLabel="Close settings" onPress={onClose} className="size-11 items-center justify-center rounded-full border border-border bg-surface">
-            <Icon name="close" size={20} color={Palette.text} />
-          </Pressable>
-          <Text className="flex-1 text-3xl font-bold text-foreground">Settings</Text>
-        </View>
+      <View className="flex-row items-center gap-3 border-b border-border px-5 pt-2 pb-3">
+        <Pressable accessibilityRole="button" accessibilityLabel="Close settings" onPress={onClose} className="size-11 items-center justify-center rounded-full border border-border bg-surface">
+          <Icon name="close" size={20} color={Palette.text} />
+        </Pressable>
+        <Text className="flex-1 text-3xl font-bold text-foreground">Settings</Text>
+      </View>
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" className="flex-1" contentContainerClassName="px-5 pt-4 pb-safe-offset-4 gap-6">
 
         <Section title="App name">
           <Card className="gap-2">

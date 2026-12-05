@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon-badge';
 import { Image } from '@/components/image';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
+import { netCarbs } from '@/features/nutrition/store/nutrition-store';
 import type { SlotView } from '@/features/nutrition/hooks/use-nutrition-screen';
 import type { Meal } from '@/features/nutrition/types/nutrition';
 import { MEAL_IMAGES } from '@/features/nutrition/utils/meal-images';
@@ -72,6 +73,7 @@ export function MealSlotCard({ view, index, onRepeat, onMenu, onOpenMeal, onAdd 
                 <Text className="text-lavender">
                   {Math.round(m.protein)}P {Math.round(m.carbs)}C {Math.round(m.fat)}F
                 </Text>
+                <Text className="text-sky"> · {Math.round(netCarbs(m))}g net</Text>
               </Text>
             </View>
             <Chevron />

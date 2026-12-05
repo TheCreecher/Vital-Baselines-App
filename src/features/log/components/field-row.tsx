@@ -3,7 +3,9 @@ import { Text, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
 import { FieldInput } from '@/components/field-input';
+import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
+import { Palette } from '@/constants/theme';
 import type { FieldDef, FieldValue, LogEntry } from '@/features/log/types/log';
 import type { Units } from '@/features/profile/types/profile';
 import { cn } from '@/lib/cn';
@@ -36,7 +38,8 @@ export function FieldRow({ field, value, previous, units, onChange, label }: Fie
             accessibilityRole="button"
             accessibilityLabel={`Copy previous ${field.label}: ${prevText}`}
             onPress={() => onChange(prevRaw)}
-            className="flex-row items-center gap-1 rounded-full bg-inset px-2 py-0.5">
+            className="flex-row items-center gap-1 rounded-full bg-inset px-2 py-1">
+            <Icon name="content-copy" size={12} color={Palette.lavender} />
             <Text className="text-xs text-lavender">
               {prevText} · {fmtShort(previous.measuredAt)}
             </Text>

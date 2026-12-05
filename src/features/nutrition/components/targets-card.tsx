@@ -7,17 +7,21 @@ import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
 import { MacroRing } from '@/features/nutrition/components/macro-ring';
 import type { Nutrients, Targets } from '@/features/nutrition/types/nutrition';
-import { fmtDate } from '@/lib/dates';
+import { useNow } from '@/hooks/use-now';
+import { fmtDuration, fmtTime } from '@/lib/dates';
 
 type TargetsCardProps = {
   total: Nutrients;
   net: number;
   fiber: number;
   targets: Targets;
+  lastMealAt: string | undefined;
   onEdit: () => void;
 };
 
-export function TargetsCard({ total, net, fiber, targets, onEdit }: TargetsCardProps) {
+export function TargetsCard({ total, net, fiber, targets, lastMealAt, onEdit }: TargetsCardProps) {
+  const now = useNow();
+  const fasting = lastMealAt ? `Fasting ${fmtDuration(now - new Date(lastMealAt).getTime())} · since ${fmtTime(lastMealAt)}` : 'Fasting · no meal logged yet';
   const { width } = useWindowDimensions();
   const ring = Math.min(84, Math.floor((width - 24 - 32 - 36) / 4));
   const rings = [
@@ -36,7 +40,10 @@ export function TargetsCard({ total, net, fiber, targets, onEdit }: TargetsCardP
         <Icon name="bullseye-arrow" size={26} color={Palette.mint} />
         <View className="flex-1">
           <Text className="text-base font-semibold text-foreground">Daily targets</Text>
-          <Text className="text-xs text-muted">{fmtDate(new Date())}</Text>
+          <View className="flex-row items-center gap-1">
+            <Icon name="timer-outline" size={12} color={Palette.mint} />
+            <Text className="text-xs font-medium text-mint">{fasting}</Text>
+          </View>
         </View>
         <Pressable accessibilityRole="button" onPress={onEdit} className="rounded-full bg-inset px-3 py-1.5">
           <Text className="text-xs font-medium text-foreground">Edit targets</Text>
@@ -69,7 +76,7 @@ export function TargetsCard({ total, net, fiber, targets, onEdit }: TargetsCardP
             {Math.round(total.fiberSoluble)} g · {Math.round(total.fiberInsoluble)} g
           </Text>
           <Text className="text-xs text-dim">
-            Carbs {Math.round(total.carbs)} g total
+            Net = {Math.round(total.carbs)} carbs − {Math.round(fiber)} fiber
           </Text>
         </View>
       </View>

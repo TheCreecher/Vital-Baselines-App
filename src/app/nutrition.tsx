@@ -36,7 +36,7 @@ export default function NutritionScreen() {
     <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
       <TopBar />
       <ScreenHeader icon="food-apple" iconColor={Palette.mint} title="Nutrition" subtitle="Fuel your goals" art={require('../../assets/images/art/mascot-nutrition.png')} />
-      <TargetsCard total={s.total} net={s.net} fiber={s.fiber} targets={s.targets} onEdit={() => setTargetsOpen(true)} />
+      <TargetsCard total={s.total} net={s.net} fiber={s.fiber} targets={s.targets} lastMealAt={s.lastMealAt} onEdit={() => setTargetsOpen(true)} />
       {s.slotViews.map((v, i) => (
         <MealSlotCard
           key={v.slot.id}

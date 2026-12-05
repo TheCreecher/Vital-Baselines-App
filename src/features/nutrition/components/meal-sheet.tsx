@@ -131,6 +131,10 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
           </View>
         ))}
       </View>
+      <View className="flex-row items-center justify-between rounded-xl bg-inset px-3 py-2.5">
+        <Text className="text-sm text-muted">Net carbs (carbs − fiber)</Text>
+        <Text className="text-base font-semibold text-sky">{trimNumber(Math.max(0, (parseNumber(form.carbs) ?? 0) - (parseNumber(form.fiberSoluble) ?? 0) - (parseNumber(form.fiberInsoluble) ?? 0)), 1)} g</Text>
+      </View>
       {tier === 'expanded' ? (
         <View className="flex-row flex-wrap gap-y-3">
           {MICROS.map((m) => (

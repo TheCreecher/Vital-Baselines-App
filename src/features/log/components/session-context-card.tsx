@@ -28,7 +28,7 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
   const avg7 = averageOver(entries, 7, (e) => e.sleepHours);
   const avg30 = averageOver(entries, 30, (e) => e.sleepHours);
   const fastStart = draft.lastMealAt ?? lastMealAt;
-  const fasting = fastStart ? fmtDuration(measured.getTime() - new Date(fastStart).getTime()) : '—';
+  const fasting = fastStart ? fmtDuration(measured.getTime() - new Date(fastStart).getTime()) : 'No meal yet';
 
   return (
     <Card compact className="px-3">
