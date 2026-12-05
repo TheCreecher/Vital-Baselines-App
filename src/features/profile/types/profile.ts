@@ -22,7 +22,7 @@ export interface ProfilesState {
   activeProfileID: string;
   seeded: boolean;
   setActive: (id: string) => void;
-  addProfile: (name: string, sex: Sex) => string;
+  addProfile: (name: string, sex: Sex, units?: Units) => string;
   updateProfile: (id: string, patch: Partial<Omit<Profile, 'id'>>) => void;
   deleteProfile: (id: string) => void;
   setUnit: <K extends keyof Units>(key: K, value: Units[K]) => void;

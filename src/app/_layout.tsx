@@ -19,7 +19,6 @@ import { SettingsScreen } from '@/features/settings/components/settings-screen';
 import { SetupScreen } from '@/features/settings/components/setup-screen';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
 import { migrateStorage } from '@/lib/db';
-import { seedIfNeeded } from '@/features/seed/seed';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
 
@@ -66,7 +65,6 @@ const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytic
 // not an app.json plugin option.
 hideExpoDeveloperUi();
 migrateStorage();
-seedIfNeeded();
 Uniwind.setTheme(useSettingsStore.getState().theme);
 
 if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {

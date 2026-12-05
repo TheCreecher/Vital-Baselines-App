@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { AppLogo } from "@/components/app-logo";
 import { Chevron } from "@/components/chevron";
 import { Icon } from "@/components/icon-badge";
 import { PillToggle } from "@/components/pill-toggle";
@@ -35,6 +36,7 @@ export function TopBar({ showUnits = true }: { showUnits?: boolean }) {
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-3 px-1">
+        <AppLogo />
         <Text
           accessibilityRole="header"
           className="flex-1 text-2xl font-bold text-foreground"

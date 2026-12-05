@@ -4,11 +4,11 @@ import { useLogStore } from '@/features/log/store/log-store';
 import type { FieldValue, LogEntry } from '@/features/log/types/log';
 import { DEFAULT_TARGETS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Meal, MealImage, MealSlot, Nutrients, SavedMeal } from '@/features/nutrition/types/nutrition';
-import { SEED_PROFILE_ID, useProfileStore } from '@/features/profile/store/profile-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { dayKey, daysAgo } from '@/lib/dates';
 
-let s = 20261205;
+const SEED = 20261205;
+let s = SEED;
 function rand(): number {
   s = (s * 1664525 + 1013904223) % 4294967296;
   return s / 4294967296;
@@ -17,7 +17,8 @@ const jitter = (amp: number) => (rand() - 0.5) * 2 * amp;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r0 = (v: number) => Math.round(v);
 
-const P = SEED_PROFILE_ID;
+/** The profile the sample is loaded into; set by loadSampleData. */
+let P = '';
 const HISTORY_DAYS = 90;
 
 interface MealTemplate extends Nutrients {
@@ -197,7 +198,7 @@ function seedLog(): void {
       });
     }
     entries.push({
-      id: `seed-e-${d}`,
+      id: `seed-e-${d}-${P}`,
       profileID: P,
       measuredAt: measured.toISOString(),
       wakeAt: daysAgo(d, 5, 30 + Math.floor(rand() * 45)).toISOString(),
@@ -209,46 +210,13 @@ function seedLog(): void {
     });
   }
 
-  const wake = daysAgo(0, 6, 15);
-  useLogStore.setState({
-    entries,
-    drafts: {
-      [P]: {
-        measuredAt: null,
-        wakeAt: wake.getTime() < Date.now() ? wake.toISOString() : undefined,
-        sleepHours: 6.4,
-        timeInBedHours: 7.1,
-        values: {
-          weight: 391.2,
-          body_fat: 34.8,
-          rhr: 68,
-          bp_sys: 132,
-          bp_dia: 84,
-          ahi: 3.2,
-          pressure_min: 8,
-          pressure_max: 14,
-          pap_usage: 6.8,
-          fluid_water: 64,
-          fluid_zero: 20,
-          fluid_coffee: 12,
-          sodium: 2340,
-          potassium: 3860,
-          magnesium: 420,
-          energy: 2,
-          mood: 3,
-          soreness: 2,
-          stress: 3,
-        },
-        tags: ['tired', 'good appetite'],
-      },
-    },
-  });
+  useLogStore.setState({ entries: [...useLogStore.getState().entries, ...entries] });
 }
 
 function seedNutrition(): void {
   const slots: MealSlot[] = [
-    { id: 'slot-1', profileID: P, name: 'Meal 1', label: 'Pre-Shift', defaultMinutes: 6 * 60 + 30, order: 1 },
-    { id: 'slot-2', profileID: P, name: 'Meal 2', label: 'Post-Shift', defaultMinutes: 19 * 60 + 15, order: 2 },
+    { id: `seed-slot-1-${P}`, profileID: P, name: 'Sample meal 1', label: 'Pre-Shift', defaultMinutes: 6 * 60 + 30, order: 1 },
+    { id: `seed-slot-2-${P}`, profileID: P, name: 'Sample meal 2', label: 'Post-Shift', defaultMinutes: 19 * 60 + 15, order: 2 },
   ];
   const meals: Meal[] = [];
   const now = Date.now();
@@ -259,11 +227,17 @@ function seedNutrition(): void {
     const carbScale = d === 0 ? 1 : 1.35 - 0.45 * p + jitter(0.12);
     const at1 = daysAgo(d, 6, 30);
     const at2 = daysAgo(d, 19, 15);
-    if (at1.getTime() <= now) meals.push(fromTemplate(`seed-m1-${d}`, 'slot-1', t1, at1, carbScale));
-    if (at2.getTime() <= now) meals.push(fromTemplate(`seed-m2-${d}`, 'slot-2', t2, at2, carbScale));
+    if (at1.getTime() <= now) meals.push(fromTemplate(`seed-m1-${d}-${P}`, slots[0].id, t1, at1, carbScale));
+    if (at2.getTime() <= now) meals.push(fromTemplate(`seed-m2-${d}-${P}`, slots[1].id, t2, at2, carbScale));
   }
-  const saved: SavedMeal[] = [MEAL1[2], MEAL2[1], MEAL2[2]].map((t, i) => ({ ...t, id: `seed-sv-${i}`, profileID: P }));
-  useNutritionStore.setState({ slots, meals, saved, targets: { [P]: DEFAULT_TARGETS } });
+  const saved: SavedMeal[] = [MEAL1[2], MEAL2[1], MEAL2[2]].map((t, i) => ({ ...t, id: `seed-sv-${i}-${P}`, profileID: P }));
+  const n = useNutritionStore.getState();
+  useNutritionStore.setState({
+    slots: [...n.slots, ...slots],
+    meals: [...n.meals, ...meals],
+    saved: [...n.saved, ...saved],
+    targets: { ...n.targets, [P]: n.targets[P] ?? DEFAULT_TARGETS },
+  });
 }
 
 function fromTemplate(id: string, slotID: string, t: MealTemplate, at: Date, carbScale: number): Meal {
@@ -294,27 +268,31 @@ function seedLabs(): void {
     ['vitamins', { vitd: 21, ferritin: 160, b12: 410 }, { vitd: 26, ferritin: 148, b12: 455 }],
   ];
   const results: LabResult[] = pairs.flatMap(([panelID, before, after]) => [
-    { id: `seed-lr-${panelID}-a`, profileID: P, panelID, date: prior, values: before },
-    { id: `seed-lr-${panelID}-b`, profileID: P, panelID, date: recent, values: after },
+    { id: `seed-lr-${panelID}-a-${P}`, profileID: P, panelID, date: prior, values: before },
+    { id: `seed-lr-${panelID}-b-${P}`, profileID: P, panelID, date: recent, values: after },
   ]);
+  const l = useLabsStore.getState();
   useLabsStore.setState({
-    results,
+    results: [...l.results, ...results],
     meds: [
-      { id: 'seed-med-1', profileID: P, kind: 'medication', name: 'Lisinopril', purpose: 'For blood pressure', dose: '10 mg', frequency: 'Once daily', timing: 'Morning', startDate: '2022-04-11T08:00:00.000Z' },
-      { id: 'seed-med-2', profileID: P, kind: 'medication', name: 'Atorvastatin', purpose: 'For cholesterol', dose: '20 mg', frequency: 'Once daily', timing: 'Evening', startDate: '2023-09-02T08:00:00.000Z' },
-      { id: 'seed-med-3', profileID: P, kind: 'supplement', name: 'Vitamin D3', purpose: 'Supplement', dose: '2,000 IU', frequency: 'Once daily', timing: 'Morning', startDate: daysAgo(60, 8).toISOString() },
-      { id: 'seed-med-4', profileID: P, kind: 'supplement', name: 'Omega-3 Fish Oil', purpose: 'Supplement', dose: '1,000 mg', frequency: 'Twice daily', timing: 'Morning & Evening', startDate: daysAgo(120, 8).toISOString() },
-      { id: 'seed-med-5', profileID: P, kind: 'medication', name: 'Metformin', purpose: 'For blood sugar', dose: '500 mg', frequency: 'Once daily', timing: 'With meal 1', startDate: daysAgo(3, 8).toISOString() },
-      { id: 'seed-med-6', profileID: P, kind: 'supplement', name: 'Magnesium', purpose: 'Supplement', dose: '400 mg', frequency: 'Once daily', timing: 'Evening', startDate: daysAgo(0, 0, 5).toISOString() },
+      ...l.meds,
+      { id: `seed-med-1-${P}`, profileID: P, kind: 'medication', name: 'Lisinopril', purpose: 'For blood pressure', dose: '10 mg', frequency: 'Once daily', timing: 'Morning', startDate: '2022-04-11T08:00:00.000Z' },
+      { id: `seed-med-2-${P}`, profileID: P, kind: 'medication', name: 'Atorvastatin', purpose: 'For cholesterol', dose: '20 mg', frequency: 'Once daily', timing: 'Evening', startDate: '2023-09-02T08:00:00.000Z' },
+      { id: `seed-med-3-${P}`, profileID: P, kind: 'supplement', name: 'Vitamin D3', purpose: 'Supplement', dose: '2,000 IU', frequency: 'Once daily', timing: 'Morning', startDate: daysAgo(60, 8).toISOString() },
+      { id: `seed-med-4-${P}`, profileID: P, kind: 'supplement', name: 'Omega-3 Fish Oil', purpose: 'Supplement', dose: '1,000 mg', frequency: 'Twice daily', timing: 'Morning & Evening', startDate: daysAgo(120, 8).toISOString() },
+      { id: `seed-med-5-${P}`, profileID: P, kind: 'medication', name: 'Metformin', purpose: 'For blood sugar', dose: '500 mg', frequency: 'Once daily', timing: 'With meal 1', startDate: daysAgo(3, 8).toISOString() },
+      { id: `seed-med-6-${P}`, profileID: P, kind: 'supplement', name: 'Magnesium', purpose: 'Supplement', dose: '400 mg', frequency: 'Once daily', timing: 'Evening', startDate: daysAgo(0, 0, 5).toISOString() },
     ],
     conditions: [
-      { id: 'seed-c-1', profileID: P, name: 'Hypertension', diagnosedAt: '2022-03-15T12:00:00.000Z', tone: 'rose' },
-      { id: 'seed-c-2', profileID: P, name: 'Elevated LDL cholesterol', diagnosedAt: '2023-08-20T12:00:00.000Z', tone: 'violet' },
+      ...l.conditions,
+      { id: `seed-c-1-${P}`, profileID: P, name: 'Hypertension', diagnosedAt: '2022-03-15T12:00:00.000Z', tone: 'rose' },
+      { id: `seed-c-2-${P}`, profileID: P, name: 'Elevated LDL cholesterol', diagnosedAt: '2023-08-20T12:00:00.000Z', tone: 'violet' },
     ],
     topics: [
-      { id: 'seed-t-1', profileID: P, text: 'LDL still above optimal range', icon: 'chart-bar' },
-      { id: 'seed-t-2', profileID: P, text: 'Ongoing fatigue despite good sleep', icon: 'weather-night' },
-      { id: 'seed-t-3', profileID: P, text: 'Consider repeat Vitamin D test', icon: 'needle' },
+      ...l.topics,
+      { id: `seed-t-1-${P}`, profileID: P, text: 'LDL still above optimal range', icon: 'chart-bar' },
+      { id: `seed-t-2-${P}`, profileID: P, text: 'Ongoing fatigue despite good sleep', icon: 'weather-night' },
+      { id: `seed-t-3-${P}`, profileID: P, text: 'Consider repeat Vitamin D test', icon: 'needle' },
     ],
   });
 }
@@ -342,11 +320,39 @@ function seedOura() {
   useWearablesStore.getState().seedSample(P, days);
 }
 
-export function seedIfNeeded(): void {
-  if (!useWearablesStore.getState().seeded) seedOura();
-  if (useProfileStore.getState().seeded) return;
+const isSample = (x: { id: string }) => x.id.startsWith('seed-');
+
+/** True when any sample rows from the Settings demo helper are on the phone. */
+export function hasSampleData(): boolean {
+  return (
+    useLogStore.getState().entries.some(isSample) ||
+    useNutritionStore.getState().meals.some(isSample) ||
+    useLabsStore.getState().results.some(isSample) ||
+    useLabsStore.getState().meds.some(isSample)
+  );
+}
+
+/** Settings → Load sample demo data. Every row carries a `seed-` id so it can be removed exactly. */
+export function loadSampleData(profileID: string): void {
+  if (hasSampleData()) return;
+  P = profileID;
+  s = SEED;
   seedLog();
   seedNutrition();
   seedLabs();
-  useProfileStore.getState().markSeeded();
+  seedOura();
+}
+
+/** Removes only the sample rows; anything the person typed in stays. */
+export function removeSampleData(): void {
+  const keep = <T extends { id: string }>(rows: T[]) => rows.filter((r) => !isSample(r));
+  useLogStore.setState({ entries: keep(useLogStore.getState().entries) });
+  const n = useNutritionStore.getState();
+  useNutritionStore.setState({ slots: keep(n.slots), meals: keep(n.meals), saved: keep(n.saved) });
+  const l = useLabsStore.getState();
+  useLabsStore.setState({ results: keep(l.results), meds: keep(l.meds), conditions: keep(l.conditions), topics: keep(l.topics) });
+  const w = useWearablesStore.getState();
+  for (const [pid, imp] of Object.entries(w.imports)) {
+    if (imp.sample) useWearablesStore.getState().clearOura(pid);
+  }
 }

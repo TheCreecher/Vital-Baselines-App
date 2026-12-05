@@ -16,7 +16,7 @@ export const sqliteStorage: StateStorage = {
 export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs', 'vl-wearables', 'vl-settings'] as const;
 
 /** Bump with every data-shape change; `migrate` runs once per step. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 const SCHEMA_KEY = 'vl-schema-version';
 const SAFETY_KEY = 'vl-safety-backup';
 
@@ -64,12 +64,81 @@ function currentSchema(): number {
   return raw ? Number(raw) : 1;
 }
 
-/** Runs before any store hydrates. v1 → v2 only adds optional fields, so it is a backup plus a version stamp. */
+/** Runs before any store hydrates. v3 removes the sample data older builds wrote on first launch. */
 export function migrateStorage(): void {
   const from = currentSchema();
   if (from >= SCHEMA_VERSION) return;
   writeSafetyBackup(`Upgrade from schema ${from} to ${SCHEMA_VERSION}`);
+  if (from < 3) purgeAutoSample();
   Storage.setItemSync(SCHEMA_KEY, String(SCHEMA_VERSION));
+}
+
+type Row = { id: string; profileID?: string };
+type Persisted = { state: Record<string, unknown>; version?: number };
+
+const OLD_PROFILE = 'p-michael';
+const OLD_SLOTS = ['slot-1', 'slot-2'];
+
+function readStore(key: string): Persisted | null {
+  const raw = Storage.getItemSync(key);
+  return raw ? (JSON.parse(raw) as Persisted) : null;
+}
+
+/**
+ * Builds before v3 filled a fresh install with sample rows (`seed-` ids, two `slot-` meal slots,
+ * a sample wearable import) under a named profile. Strip exactly those; keep anything typed in.
+ */
+function purgeAutoSample(): void {
+  let realRows = 0;
+  const strip = (key: string, fields: string[], extra: (r: Row) => boolean = () => false) => {
+    const st = readStore(key);
+    if (!st) return;
+    for (const f of fields) {
+      const rows = st.state[f];
+      if (!Array.isArray(rows)) continue;
+      const kept = (rows as Row[]).filter((r) => !r.id.startsWith('seed-') && !extra(r));
+      st.state[f] = kept;
+      if (f !== 'slots') realRows += kept.length;
+    }
+    Storage.setItemSync(key, JSON.stringify(st));
+  };
+  strip('vl-log', ['entries']);
+  strip('vl-nutrition', ['meals', 'saved', 'slots'], (r) => OLD_SLOTS.includes(r.id));
+  strip('vl-labs', ['results', 'meds', 'conditions', 'topics']);
+
+  const log = readStore('vl-log');
+  if (log?.state.drafts) {
+    const drafts = { ...(log.state.drafts as Record<string, unknown>) };
+    delete drafts[OLD_PROFILE];
+    log.state.drafts = drafts;
+    Storage.setItemSync('vl-log', JSON.stringify(log));
+  }
+
+  const wear = readStore('vl-wearables');
+  if (wear) {
+    const imports = { ...(wear.state.imports as Record<string, { sample?: boolean }>) };
+    const samplePIDs = Object.keys(imports).filter((k) => imports[k]?.sample);
+    for (const k of samplePIDs) delete imports[k];
+    wear.state.imports = imports;
+    wear.state.days = ((wear.state.days as Row[]) ?? []).filter((d) => !samplePIDs.includes(d.profileID ?? ''));
+    Storage.setItemSync('vl-wearables', JSON.stringify(wear));
+  }
+
+  const prof = readStore('vl-profiles');
+  if (!prof) return;
+  const profiles = (prof.state.profiles as (Row & { name: string })[]) ?? [];
+  const onlyAuto = profiles.length === 1 && profiles[0].id === OLD_PROFILE;
+  if (onlyAuto && realRows === 0) {
+    Storage.removeItemSync('vl-profiles');
+    const settings = readStore('vl-settings');
+    if (settings) {
+      settings.state.onboarded = false;
+      Storage.setItemSync('vl-settings', JSON.stringify(settings));
+    }
+    return;
+  }
+  prof.state.profiles = profiles.map((p) => (p.id === OLD_PROFILE && p.name === 'Michael' ? { ...p, name: 'Default Profile' } : p));
+  Storage.setItemSync('vl-profiles', JSON.stringify(prof));
 }
 
 interface Countable {

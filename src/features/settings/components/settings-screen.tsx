@@ -19,10 +19,16 @@ import { Section } from '@/components/section';
 import { Segmented } from '@/components/segmented';
 import { type ThemeChoice, useThemeSwitch } from '@/components/theme-switch-host';
 import { Palette } from '@/constants/theme';
+import { useLabsStore } from '@/features/labs/store/labs-store';
+import { useLogStore } from '@/features/log/store/log-store';
+import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { ensureProfileID, useActiveProfile } from '@/features/profile/store/profile-store';
+import { loadSampleData, removeSampleData } from '@/features/seed/sample-data';
 import { DEFAULT_APP_NAME, displayName, PURPOSES, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import { diagnosticText } from '@/features/settings/utils/diagnostics';
 import { cn } from '@/lib/cn';
+import { confirmDelete } from '@/lib/confirm';
 import { toggleAppLock } from '@/lib/lock';
 
 type Category = 'Suggestion' | 'Update' | 'Bug fix';
@@ -162,6 +168,8 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           </Card>
         </Section>
 
+        <SampleDataSection />
+
         <Section title="Feedback">
           <Card className="gap-3">
             <View className="flex-row flex-wrap gap-2">
@@ -196,6 +204,59 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
         <Disclaimer />
       </KeyboardAwareScrollView>
     </View>
+  );
+}
+
+const isSample = (r: { id: string }) => r.id.startsWith('seed-');
+
+/** Opt-in demo rows for trying the charts. Never loaded on its own; every row is removable. */
+function SampleDataSection() {
+  const profile = useActiveProfile();
+  const hasSample = [
+    useLogStore((st) => st.entries.some(isSample)),
+    useNutritionStore((st) => st.meals.some(isSample)),
+    useLabsStore((st) => st.results.some(isSample) || st.meds.some(isSample)),
+  ].some(Boolean);
+
+  const load = () =>
+    Alert.alert('Load sample demo data?', `Adds 90 days of made-up vitals, meals, labs and medications to ${profile.name} so you can try the charts. You can remove all of it here.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Load sample',
+        onPress: () => {
+          loadSampleData(ensureProfileID());
+          Presets.System.notificationSuccess();
+        },
+      },
+    ]);
+
+  const clear = () =>
+    confirmDelete({
+      title: 'Remove sample data?',
+      message: 'Only the sample rows are removed. Anything you entered yourself stays.',
+      confirmLabel: 'Remove sample',
+      onConfirm: removeSampleData,
+    });
+
+  return (
+    <Section title="Sample data">
+      <Card className="gap-3">
+        <Text className="text-sm text-muted">
+          {hasSample ? 'Sample demo data is loaded. It is marked as sample and kept apart from what you enter.' : 'Your app starts empty. Load made-up demo data to see how the charts and reports look.'}
+        </Text>
+        {hasSample ? (
+          <Pressable accessibilityRole="button" onPress={clear} className="flex-row items-center justify-center gap-2 rounded-full border border-rose py-3.5">
+            <Icon name="delete-outline" size={18} color={Palette.rose} />
+            <Text className="text-base font-medium text-rose">Remove sample data</Text>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={load} className="flex-row items-center justify-center gap-2 rounded-full border border-border py-3.5">
+            <Icon name="database-plus-outline" size={18} color={Palette.sky} />
+            <Text className="text-base font-medium text-accent">Load sample demo data</Text>
+          </Pressable>
+        )}
+      </Card>
+    </Section>
   );
 }
 

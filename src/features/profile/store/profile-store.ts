@@ -1,33 +1,33 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Profile, ProfilesState, Units } from '@/features/profile/types/profile';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
 export const DEFAULT_UNITS: Units = { weight: 'lb', length: 'in', fluid: 'oz', glucose: 'mgdl' };
 
-export const SEED_PROFILE_ID = 'p-michael';
+/** The neutral label used only when someone skips naming their profile. */
+export const DEFAULT_PROFILE_NAME = 'Default Profile';
 
-const michael: Profile = {
-  id: SEED_PROFILE_ID,
-  name: 'Michael',
-  sex: 'male',
-  units: DEFAULT_UNITS,
-  createdAt: new Date().toISOString(),
-};
+/** Stands in while no profile exists yet (behind first-launch setup). Never saved. */
+const PLACEHOLDER: Profile = { id: 'p-none', name: DEFAULT_PROFILE_NAME, sex: 'custom', units: DEFAULT_UNITS, createdAt: '' };
 
 export const useProfileStore = create<ProfilesState>()(
   persist(
     (set, get) => ({
-      profiles: [michael],
-      activeProfileID: SEED_PROFILE_ID,
+      profiles: [],
+      activeProfileID: '',
       seeded: false,
       setActive: (id) => set({ activeProfileID: id }),
-      addProfile: (name, sex) => {
+      addProfile: (name, sex, units = DEFAULT_UNITS) => {
         const id = uid('p');
-        const profile: Profile = { id, name, sex, units: DEFAULT_UNITS, createdAt: new Date().toISOString() };
+        const profile: Profile = { id, name: name.trim() || DEFAULT_PROFILE_NAME, sex, units, createdAt: new Date().toISOString() };
         set({ profiles: [...get().profiles, profile], activeProfileID: id });
+        const nutrition = useNutritionStore.getState();
+        nutrition.addSlot(id, '');
+        nutrition.addSlot(id, '');
         return id;
       },
       updateProfile: (id, patch) =>
@@ -53,7 +53,15 @@ export const useProfileStore = create<ProfilesState>()(
 export function useActiveProfile(): Profile {
   const profiles = useProfileStore((s) => s.profiles);
   const activeID = useProfileStore((s) => s.activeProfileID);
-  return profiles.find((p) => p.id === activeID) ?? profiles[0];
+  return profiles.find((p) => p.id === activeID) ?? profiles[0] ?? PLACEHOLDER;
+}
+
+/** The id new rows should be saved under, creating the neutral fallback profile if none exists yet. */
+export function ensureProfileID(): string {
+  const { profiles, activeProfileID, addProfile } = useProfileStore.getState();
+  const found = profiles.find((p) => p.id === activeProfileID) ?? profiles[0];
+  if (found) return found.id;
+  return addProfile(DEFAULT_PROFILE_NAME, 'custom');
 }
 
 export function useUnits(): Units {
