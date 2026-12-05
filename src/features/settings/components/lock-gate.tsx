@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { AppState, Modal, Text, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 
+import { applyPalette } from '@/constants/theme';
+
 import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
@@ -11,7 +13,8 @@ import { authenticate, isAuthenticating } from '@/lib/lock';
 
 /** Covers the whole app until the phone confirms the owner, on launch and every return from the background. */
 export function LockGate() {
-  useUniwind();
+  const { theme: resolved } = useUniwind();
+  applyPalette(resolved === 'light' ? 'light' : 'dark');
   const lockEnabled = usePrefsStore((s) => s.lockEnabled);
   const unlocked = useUIStore((s) => s.unlocked);
   const setUnlocked = useUIStore((s) => s.setUnlocked);

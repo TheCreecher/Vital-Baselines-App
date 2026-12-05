@@ -3,6 +3,8 @@ import { Modal, ScrollView, Text, View } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 import { useUniwind } from 'uniwind';
 
+import { applyPalette } from '@/constants/theme';
+
 import { Icon, type IconName } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
@@ -32,7 +34,8 @@ export function SetupScreen() {
 }
 
 function SetupBody({ onDone }: { onDone: () => void }) {
-  useUniwind();
+  const { theme: resolved } = useUniwind();
+  applyPalette(resolved === 'light' ? 'light' : 'dark');
   const current = useSettingsStore((s) => s.purposes);
   const appName = useSettingsStore((s) => s.appName);
   const finish = useSettingsStore((s) => s.finishOnboarding);

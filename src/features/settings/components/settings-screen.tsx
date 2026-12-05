@@ -6,6 +6,8 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
 import { useUniwind } from 'uniwind';
 
+import { applyPalette } from '@/constants/theme';
+
 import { Card } from '@/components/card';
 import { FieldInput } from '@/components/field-input';
 import { Icon, type IconName } from '@/components/icon-badge';
@@ -37,7 +39,8 @@ export function SettingsScreen() {
 }
 
 function SettingsBody({ onClose }: { onClose: () => void }) {
-  useUniwind();
+  const { theme: resolved } = useUniwind();
+  applyPalette(resolved === 'light' ? 'light' : 'dark');
   const s = useSettingsStore();
   const lockEnabled = usePrefsStore((p) => p.lockEnabled);
   const openSetup = useUIStore((u) => u.openSetup);

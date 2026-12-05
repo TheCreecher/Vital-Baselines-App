@@ -20,13 +20,13 @@ export default function ExportScreen() {
   const s = useExportScreen();
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
-      <View className="flex-row items-start">
+      <TopBar showUnits={false} />
+      <View className="flex-row items-center gap-2">
         <View className="flex-1 gap-2">
-          <TopBar showUnits={false} />
           <Text className="text-2xl font-bold text-foreground">Reports & data packets</Text>
           <Text className="text-sm text-lavender">Build a pre-visit report, export your data, or back it all up.</Text>
         </View>
-        <Image source={require('../../assets/images/art/mascot-export.png')} className="h-32 w-28" contentFit="contain" accessibilityIgnoresInvertColors />
+        <Image source={require('../../assets/images/art/mascot-export.png')} className="h-24 w-20" contentFit="contain" accessibilityIgnoresInvertColors />
       </View>
 
       <Card compact>

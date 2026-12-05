@@ -1,9 +1,11 @@
+import { StatusBar } from 'expo-status-bar';
 import '@/global.css';
 
 import Constants from 'expo-constants';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
-import { View } from 'react-native';
+import { useEffect } from 'react';
+import { Appearance, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Newly } from '@newly/sdk-react-native';
@@ -82,12 +84,18 @@ function ThemedApp() {
   const { theme } = useUniwind();
   const scheme: Scheme = theme === 'light' ? 'light' : 'dark';
   applyPalette(scheme);
+  const choice = useSettingsStore((st) => st.theme);
+  useEffect(() => {
+    Appearance.setColorScheme(choice === 'system' ? 'unspecified' : choice);
+  }, [choice]);
   return (
     <ThemeProvider value={scheme === 'light' ? DefaultTheme : DarkTheme}>
       <ThemeSwitchHost>
         <View key={scheme} style={{ flex: 1 }}>
           <AppTabs />
+          <View pointerEvents="none" className="absolute left-0 right-0 top-0 pt-safe bg-background" />
         </View>
+        <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
         <SettingsScreen />
         <SetupScreen />
         <LockGate />
