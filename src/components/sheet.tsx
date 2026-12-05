@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Modal, Pressable as RNPressable, Text, View } from 'react-native';
 import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -17,6 +18,7 @@ type SheetProps = {
 
 /** Bottom sheet used for every editor (meals, labs, meds, profile, targets). */
 export function Sheet({ open, onClose, title, subtitle, children, footer }: SheetProps) {
+  const [footerHeight, setFooterHeight] = useState(0);
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
@@ -32,13 +34,13 @@ export function Sheet({ open, onClose, title, subtitle, children, footer }: Shee
             </Pressable>
           </View>
           <KeyboardAwareScrollView
-            bottomOffset={24}
+            bottomOffset={footerHeight + 16}
             keyboardShouldPersistTaps="handled"
             contentContainerClassName="px-5 pb-4 gap-4">
             {children}
           </KeyboardAwareScrollView>
           {footer ? (
-            <View className="border-t border-border px-5 pt-3 pb-safe-offset-4">{footer}</View>
+            <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)} className="border-t border-border px-5 pt-3 pb-safe-offset-4">{footer}</View>
           ) : (
             <View className="pb-safe-offset-2" />
           )}
