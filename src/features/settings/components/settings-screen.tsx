@@ -1,12 +1,14 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
-import { useState } from 'react';
-import { Alert, Modal, Switch, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, BackHandler, StyleSheet, Switch, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
+import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useUniwind } from 'uniwind';
 
 import { applyPalette } from '@/constants/theme';
+import { durations, easings } from '@/lib/motion';
 
 import { Card } from '@/components/card';
 import { FieldInput } from '@/components/field-input';
@@ -28,14 +30,31 @@ const CATEGORIES: Category[] = ['Suggestion', 'Update', 'Bug fix'];
 /** Left blank until the owner picks an inbox; the mail app then asks who to send to. */
 const FEEDBACK_TO = '';
 
+const slideIn = SlideInDown.duration(durations.gentle).easing(easings.enter);
+const slideOut = SlideOutDown.duration(durations.base).easing(easings.exit);
+
+/**
+ * Drawn inside the main window rather than a Modal: an Android Modal is its own window, so the
+ * status bar and native controls would keep the old theme while Settings is open.
+ */
 export function SettingsScreen() {
   const open = useUIStore((s) => s.settingsOpen);
   const close = useUIStore((s) => s.closeSettings);
-  return (
-    <Modal visible={open} animationType="slide" onRequestClose={close} statusBarTranslucent>
-      {open ? <SettingsBody onClose={close} /> : null}
-    </Modal>
-  );
+  const { theme } = useUniwind();
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      close();
+      return true;
+    });
+    const { remove: detach } = sub;
+    return () => detach.call(sub);
+  }, [open, close]);
+  return open ? (
+    <Animated.View entering={slideIn} exiting={slideOut} style={StyleSheet.absoluteFill}>
+      <SettingsBody key={theme} onClose={close} />
+    </Animated.View>
+  ) : null;
 }
 
 function SettingsBody({ onClose }: { onClose: () => void }) {

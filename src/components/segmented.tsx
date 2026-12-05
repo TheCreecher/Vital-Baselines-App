@@ -1,5 +1,6 @@
 import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import { useThemeColor } from 'heroui-native';
+import { useUniwind } from 'uniwind';
 
 type SegmentedProps<T extends string> = {
   /** The option values, in order (e.g. ['system','light','dark']). */
@@ -23,12 +24,14 @@ type SegmentedProps<T extends string> = {
  */
 export function Segmented<T extends string>({ values, value, onChange, labels }: SegmentedProps<T>) {
   const accent = useThemeColor('accent');
+  const { theme } = useUniwind();
   const selectedIndex = Math.max(0, values.indexOf(value));
   return (
     <SegmentedControl
       values={(labels ?? values) as string[]}
       selectedIndex={selectedIndex}
       tintColor={accent}
+      appearance={theme === 'light' ? 'light' : 'dark'}
       onChange={(e) => {
         const i = e.nativeEvent.selectedSegmentIndex;
         if (values[i] !== undefined) onChange(values[i]);
