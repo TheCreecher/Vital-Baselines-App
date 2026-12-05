@@ -56,11 +56,11 @@ export function SectionDrawer({ section, draft, entries, profileID, units }: Pro
           className="flex-1 flex-row items-center gap-2.5">
           <IconBadge icon={section.icon as IconName} tint={section.tint} />
           <View className="flex-1 gap-0.5">
-            <Text className={cn('text-base font-medium', section.subtitle && !hasSummary ? tintColor : 'text-foreground')} numberOfLines={1}>
+            <Text className={cn('text-sm font-semibold', section.subtitle && !hasSummary ? tintColor : 'text-foreground')} numberOfLines={2}>
               {section.title}
             </Text>
             {section.subtitle ? (
-              <Text className="text-xs text-muted" numberOfLines={1}>
+              <Text className="text-xs text-muted" numberOfLines={2}>
                 {section.subtitle}
               </Text>
             ) : null}

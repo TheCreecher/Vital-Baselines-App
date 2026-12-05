@@ -61,7 +61,7 @@ export function useExportScreen() {
   const setLock = usePrefsStore((s) => s.setLock);
 
   const [preset, setPresetState] = useState<RangePreset>('7');
-  const [startDate, setStartDate] = useState(() => startOfDay(addDays(new Date(), -7)));
+  const [startDate, setStartDate] = useState(() => startOfDay(addDays(new Date(), -6)));
   const [endDate, setEndDate] = useState(() => new Date());
   const [busy, setBusy] = useState<'pdf' | 'share' | 'json' | 'csv' | 'restore' | null>(null);
   const [lastPDF, setLastPDF] = useState<File | null>(null);
@@ -78,7 +78,7 @@ export function useExportScreen() {
       setStartDate(startOfDay(earliest));
       return;
     }
-    setStartDate(startOfDay(addDays(new Date(), -Number(p))));
+    setStartDate(startOfDay(addDays(new Date(), 1 - Number(p))));
   };
   const setStart = (d: Date) => {
     setPresetState('custom');

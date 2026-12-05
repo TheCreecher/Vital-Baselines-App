@@ -66,7 +66,7 @@ export const MARKERS: MarkerDef[] = [
   m('metabolic', 'apob', 'ApoB', 'mg/dL', 0, 90, { digits: 0 }),
   m('metabolic', 'lpa', 'Lp(a)', 'nmol/L', 0, 75, { digits: 0 }),
 
-  m('vitamins', 'vitd', '25-OH Vitamin D', 'ng/mL', 30, 100, { digits: 0 }),
+  m('vitamins', 'vitd', '25-OH Vitamin D', 'ng/mL', 30, 100, { digits: 0, short: 'Vit D' }),
   m('vitamins', 'ferritin', 'Ferritin', 'ng/mL', 30, 400, { digits: 0 }),
   m('vitamins', 'iron', 'Iron', 'µg/dL', 60, 170, { digits: 0 }),
   m('vitamins', 'tibc', 'TIBC', 'µg/dL', 250, 450, { digits: 0 }),

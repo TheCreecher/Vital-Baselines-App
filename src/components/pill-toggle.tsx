@@ -27,7 +27,7 @@ export function PillToggle<T extends string>({ values, labels, value, onChange, 
             onPress={() => onChange(v)}
             className={cn(
               'rounded-full items-center justify-center',
-              size === 'sm' ? 'px-3 py-1' : 'px-4 py-1.5',
+              size === 'sm' ? 'px-2.5 py-1' : 'px-4 py-1.5',
               fill ? 'flex-1' : null,
               on ? 'bg-indigo' : null,
             )}>

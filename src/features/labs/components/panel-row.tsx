@@ -15,8 +15,8 @@ export function PanelRow({ view, trends, onPress }: { view: PanelView; trends: b
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${view.panel.title} details`} onPress={onPress} className="flex-row items-center gap-2 py-2.5">
       <View className="flex-1 gap-0.5">
-        <Text className="text-sm text-foreground" numberOfLines={2}>
-          {view.panel.title}
+        <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
+          {view.panel.short}
         </Text>
         <Text className="text-xs text-lavender">{view.latest ? fmtDate(view.latest.date) : 'No results yet · tap to add'}</Text>
       </View>
@@ -40,7 +40,7 @@ export function PanelRow({ view, trends, onPress }: { view: PanelView; trends: b
               <Text className={cn('text-center text-xs', k.status === 'Normal' ? 'text-mint' : 'text-rose')}>{k.status}</Text>
             </View>
           )}
-          <View className="w-20 items-center gap-1 border-l border-border">
+          <View className="w-16 items-center gap-1 border-l border-border">
             <DeltaPill pct={k.pct} tone={k.tone} />
             {view.prior ? <Text className="text-xs text-muted">vs {fmtMonthYear(view.prior.date)}</Text> : null}
           </View>

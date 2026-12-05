@@ -129,9 +129,9 @@ export default function LabsScreen() {
           </Pressable>
           <View className="flex-row gap-2">
             {s.topics.slice(0, 3).map((t) => (
-              <Pressable key={t.id} accessibilityRole="button" onPress={() => setTopicsOpen(true)} className="flex-1 flex-row items-center gap-2 rounded-xl bg-inset p-2.5">
-                <Icon name={t.icon as IconName} size={20} color={Palette.lavender} />
-                <Text className="flex-1 text-xs text-foreground" numberOfLines={3}>{t.text}</Text>
+              <Pressable key={t.id} accessibilityRole="button" onPress={() => setTopicsOpen(true)} className="flex-1 gap-1.5 rounded-xl bg-inset p-2.5">
+                <Icon name={t.icon as IconName} size={18} color={Palette.lavender} />
+                <Text className="text-xs text-foreground" numberOfLines={3}>{t.text}</Text>
               </Pressable>
             ))}
             {s.topics.length === 0 ? (

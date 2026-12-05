@@ -1,4 +1,4 @@
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { Platform, ScrollView, Switch, Text, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { DateField } from '@/components/date-field';
@@ -36,7 +36,7 @@ export default function ExportScreen() {
             <Text className="text-xs text-lavender" numberOfLines={1}>Choose the period for your export</Text>
           </View>
         </View>
-        <PillToggle values={[...PRESETS, 'custom'] as const} labels={['Last 7 days', 'Last 30 days', 'All time', 'Custom']} value={s.preset} onChange={s.setPreset} fill />
+        <PillToggle values={[...PRESETS, 'custom'] as const} labels={['7 days', '30 days', 'All time', 'Custom']} value={s.preset} onChange={s.setPreset} fill />
         <View className="flex-row gap-2">
           <DateField className="flex-1" label="Start date" value={s.startDate} onChange={s.setStart} maximumDate={s.endDate} />
           <DateField className="flex-1" label="End date" value={s.endDate} onChange={s.setEnd} maximumDate={new Date()} />
@@ -69,7 +69,7 @@ export default function ExportScreen() {
 
       <View className="flex-row gap-2">
         <ActionTile icon="code-json" color={Palette.lavender} title="Export JSON" subtitle="Full data backup" busy={s.busy === 'json'} onPress={s.exportJSON} />
-        <ActionTile icon="backup-restore" color={Palette.lavender} title="Import & restore" subtitle="From a backup file" busy={s.busy === 'restore'} onPress={s.restore} />
+        <ActionTile icon="backup-restore" color={Palette.lavender} title="Restore" subtitle="From a backup file" busy={s.busy === 'restore'} onPress={s.restore} />
       </View>
       <ActionTile icon="file-table-outline" color={Palette.mint} title="Export CSV" subtitle="Data for your own analysis" busy={s.busy === 'csv'} onPress={s.exportCSV} />
 
@@ -78,7 +78,7 @@ export default function ExportScreen() {
           <Icon name="lock" size={24} color={Palette.text} />
           <View className="flex-1">
             <Text className="text-sm font-semibold text-foreground">Require device unlock</Text>
-            <Text className="text-xs text-lavender">Ask for Face ID before exporting</Text>
+            <Text className="text-xs text-lavender">{Platform.OS === 'ios' ? 'Ask for Face ID before exporting' : 'Ask for your fingerprint or PIN before exporting'}</Text>
           </View>
           <Switch
             accessibilityLabel="Require device unlock"
