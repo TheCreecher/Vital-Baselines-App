@@ -1,53 +1,39 @@
-# Design spec (locked)
+# Vital Ledger — design plan
 
-> This file is the app's locked visual identity. The infer/plan step writes it
-> before the build; the build reads it and may not contradict it; the refine path
-> updates it. Screens are built from the **tokens** (`src/global.css`) and the
-> **HeroUI Native** component library — never improvised per screen.
+**Subject:** a personal, offline health ledger: body, PAP therapy, vision, nutrition, labs.
+**Who:** Michael, an over-the-road driver who logs at shift start and shutdown, often at 3 a.m. in a dark cab.
+**Core action:** saving a session entry (and logging a meal, which restarts the fasting clock).
+**Moment of use:** tired, low light, one hand, two minutes. Core view first, Expanded when there is time.
 
-## Identity
+## Direction (picked by the user: "Night Shift")
+Other directions shown: Instrument Cluster (amber gauge dash), Lab Report (white clinical paper), Blueprint (CAD sheet). Night Shift won because it is low-glare for cab logging.
 
-- **Vibe:** _(e.g. calm, premium, playful, editorial)_ — clean & modern (default)
-- **Mode:** light + dark (system)
-- **Accent:** Newly pink (the scaffold default) — `--accent` in `src/global.css`
-- **Shape:** soft, `--radius: 0.75rem` (cozy)
-- **Type:** system font (SF Pro on iOS, Roboto on Android); no custom display font
+## Palette (dark in both schemes)
+- Night ink `#020D21`: background
+- Panel `#0B1934`: surface (cards) with border `#1C2B52`
+- Inset `#0F224C`: pills, inputs (surface-secondary)
+- Indigo `#4A5BDD`: accent (Core pill, selected chips, toggles)
+- Mint `#55D2BA`: success / save / fasting / active tab
+- Violet `#6B62E6`, Blue `#4C8DF6`, Amber `#F0D17E`, Rose `#F0577A`: metric colors
+- Text `#E6ECFF`, secondary `#8A9CC8`
 
-## Dials
+## Type
+System sans. Big tabular numerals (~26pt) under small labels (~11–12pt); card titles ~16pt; screen titles ~26pt bold.
 
-See `design/dials.json`. These three dials set the overall feel:
+## Imagery
+A soft indigo blob mascot (cut from the picked designs) on Nutrition, Trends, Labs and Export headers; real food photos on meals.
 
-- **variance** — `low | medium | high`: how much screens may differ from one
-  another. `low` = strong consistency (every screen shares the same rhythm and
-  components); `high` = each screen can have a distinct hero treatment.
-- **motion** — `calm | standard | lively`: animation intensity. `calm` =
-  minimal, quick fades; `lively` = springy transitions, playful micro-interactions.
-- **density** — `compact | cozy | spacious`: spacing + radius rhythm. Drives the
-  base `--radius` and the default padding/gap scale used across screens.
+## Shell
+```
+[ (o) Michael v ]          [ lbs / kg | in / cm ]
+| card ...                                      |
+| card ...                                      |
+[ Log | Nutrition | Trends | Labs & Meds | Export ]  native tabs, mint tint
+```
 
-Defaults: variance `low`, motion `standard`, density `cozy`.
+## Signature moment
+"Save entry": the mint pill fills left to right, the label turns into a check and "Entry saved", success haptic. A 7-day logging streak triggers one celebration banner.
 
-## Screens
+Motion dial: standard (timing tokens only).
 
-> The infer/plan step lists the screens to build here (one bullet each, with the
-> key sections per screen). The build implements exactly these.
->
-> The scaffold boots into `src/app/index.tsx`, the Newly welcome screen (tap the
-> icon, it rains icons). It is the brand placeholder the build REPLACES, never a
-> pattern to extend. The welcome screen's modules are the vendored npm package
-> `@newly/welcome` (`node_modules/@newly/welcome`); the build must NOT edit or
-> delete that package — it replaces the screen by rewriting `src/app/index.tsx`
-> and dropping the `@newly/welcome` import. `explore.tsx` stays as the reference
-> screen for Section / Card / ListRow / Segmented / confirmDelete. Replace this
-> list with the app's real screens.
-
-- Welcome (placeholder — replaced by the build)
-- Explore (reference screen; not in the tab bar until the app has tabs)
-
-## Anti-slop reminders
-
-- Tokens only — no raw hex, no magic spacing numbers in components.
-- HeroUI Native components + Uniwind `className`; StyleSheet only for native-only
-  surfaces (NativeTabs, `@expo/ui`, glass).
-- Native feel: system font, 44pt touch targets, SF Symbols (not emoji) for icons,
-  haptics on key actions, respect safe areas.
+Unmistakable: a dark night-cab ledger where every section opens from a quiet Core summary into a deep clinical catalog.

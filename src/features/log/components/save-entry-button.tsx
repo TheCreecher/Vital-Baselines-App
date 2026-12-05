@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import { Presets } from 'react-native-pulsar';
+
+import { Icon } from '@/components/icon-badge';
+import { Pressable } from '@/components/pressable';
+import { Palette } from '@/constants/theme';
+import { timing } from '@/lib/motion';
+
+/**
+ * The app's signature moment: a fill sweeps across the button, the icon turns into a check
+ * and the label reads "Entry saved", with a success haptic.
+ */
+export function SaveEntryButton({ onSave, disabled }: { onSave: () => boolean; disabled?: boolean }) {
+  const progress = useSharedValue(0);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!saved) return;
+    const id = setTimeout(() => setSaved(false), 1800);
+    return () => clearTimeout(id);
+  }, [saved]);
+
+  const sweep = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%`, opacity: progress.get() > 0 ? 1 : 0 }));
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Save entry"
+      isDisabled={disabled || saved}
+      onPress={() => {
+        if (!onSave()) return;
+        progress.set(0);
+        progress.set(withSequence(withTiming(1, timing.draw), withDelay(900, withTiming(0, timing.exit))));
+        Presets.System.notificationSuccess();
+        setSaved(true);
+      }}
+      className="overflow-hidden rounded-full bg-mint">
+      <Animated.View className="absolute bottom-0 left-0 top-0 bg-white/30" style={sweep} />
+      <View className="flex-row items-center justify-center gap-2 py-3">
+        <Icon name={saved ? 'check-circle' : 'content-save'} size={20} color={Palette.ink} />
+        <Text className="text-base font-semibold text-ink">{saved ? 'Entry saved' : 'Save entry'}</Text>
+      </View>
+    </Pressable>
+  );
+}

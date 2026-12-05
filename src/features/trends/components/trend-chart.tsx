@@ -1,0 +1,121 @@
+import { Canvas, Circle, DashPathEffect, Line, Path, Skia, vec } from '@shopify/react-native-skia';
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+
+import { Icon } from '@/components/icon-badge';
+import { Palette } from '@/constants/theme';
+import type { ChartMarker, Point } from '@/features/trends/types/trends';
+import { fmtTick, scaleFor } from '@/features/trends/utils/scale';
+import { fmtShort } from '@/lib/dates';
+import { timing } from '@/lib/motion';
+import { cn } from '@/lib/cn';
+
+type TrendChartProps = {
+  a: Point[];
+  b?: Point[];
+  start: number;
+  end: number;
+  markers: ChartMarker[];
+  animateKey: string;
+  height?: number;
+};
+
+const PAD = { l: 34, r: 34, t: 30, b: 22 };
+const MARKER_COLOR: Record<ChartMarker['tone'], string> = { violet: Palette.violet, mint: Palette.mint, rose: Palette.rose, amber: Palette.amber };
+
+function smoothPath(pts: { x: number; y: number }[]) {
+  const p = Skia.Path.Make();
+  if (pts.length === 0) return p;
+  p.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i += 1) {
+    const prev = pts[i - 1];
+    const cur = pts[i];
+    const cx = (prev.x + cur.x) / 2;
+    p.cubicTo(cx, prev.y, cx, cur.y, cur.x, cur.y);
+  }
+  return p;
+}
+
+/** Dual-axis line chart: A on the left axis (violet), B on the right (mint), dated markers as dashed lines. */
+export function TrendChart({ a, b, start, end, markers, animateKey, height = 210 }: TrendChartProps) {
+  const [width, setWidth] = useState(0);
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.set(0);
+    progress.set(withTiming(1, timing.draw));
+  }, [animateKey, progress]);
+  const drawn = useDerivedValue(() => progress.get());
+
+  const all = [...a, ...(b ?? [])];
+  const t0 = Number.isFinite(start) ? start : Math.min(...all.map((p) => p.t), end - 86400000);
+  const t1 = Math.max(end, t0 + 1);
+  const sa = scaleFor(a);
+  const sb = scaleFor(b ?? []);
+  const plotW = Math.max(1, width - PAD.l - PAD.r);
+  const plotH = height - PAD.t - PAD.b;
+  const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * plotW;
+  const ya = (v: number) => PAD.t + plotH - ((v - sa.min) / (sa.max - sa.min || 1)) * plotH;
+  const yb = (v: number) => PAD.t + plotH - ((v - sb.min) / (sb.max - sb.min || 1)) * plotH;
+  const ptsA = a.map((p) => ({ x: x(p.t), y: ya(p.v) }));
+  const ptsB = (b ?? []).map((p) => ({ x: x(p.t), y: yb(p.v) }));
+  const visibleMarkers = markers.filter((m) => m.t >= t0 && m.t <= t1);
+  const dots = a.length <= 32;
+  const dateTicks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => t0 + f * (t1 - t0));
+
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height }}>
+      {width > 0 ? (
+        <>
+          <Canvas style={{ width, height, position: 'absolute' }}>
+            {sa.ticks.map((tk) => (
+              <Line key={`g${tk}`} p1={vec(PAD.l, ya(tk))} p2={vec(width - PAD.r, ya(tk))} color={Palette.grid} strokeWidth={1} />
+            ))}
+            {visibleMarkers.map((m) => (
+              <Line key={m.id} p1={vec(x(m.t), PAD.t - 4)} p2={vec(x(m.t), PAD.t + plotH)} color={MARKER_COLOR[m.tone]} strokeWidth={1.2}>
+                <DashPathEffect intervals={[4, 4]} />
+              </Line>
+            ))}
+            {ptsB.length > 1 ? <Path path={smoothPath(ptsB)} style="stroke" strokeWidth={2.5} strokeCap="round" color={Palette.mint} start={0} end={drawn} /> : null}
+            {ptsA.length > 1 ? <Path path={smoothPath(ptsA)} style="stroke" strokeWidth={2.5} strokeCap="round" color={Palette.violet} start={0} end={drawn} /> : null}
+            {dots ? ptsA.map((p, i) => <Circle key={`a${i}`} cx={p.x} cy={p.y} r={4} color={Palette.violet} />) : null}
+            {ptsB.length <= 32 ? ptsB.map((p, i) => <Circle key={`b${i}`} cx={p.x} cy={p.y} r={4} color={Palette.mint} />) : null}
+          </Canvas>
+          {sa.ticks.map((tk) => (
+            <Text key={`la${tk}`} className="absolute text-xs text-muted" style={{ left: 0, top: ya(tk) - 8, width: PAD.l - 6, textAlign: 'right' }}>
+              {fmtTick(tk)}
+            </Text>
+          ))}
+          {b && b.length > 0
+            ? sb.ticks.map((tk) => (
+                <Text key={`lb${tk}`} className="absolute text-xs text-muted" style={{ right: 0, top: yb(tk) - 8, width: PAD.r - 6 }}>
+                  {fmtTick(tk)}
+                </Text>
+              ))
+            : null}
+          {dateTicks.map((t, i) => (
+            <Text key={`d${i}`} className="absolute text-xs text-muted" style={{ top: height - 16, left: Math.min(width - 48, Math.max(0, x(t) - 24)), width: 48, textAlign: 'center' }}>
+              {fmtShort(t)}
+            </Text>
+          ))}
+          {visibleMarkers.slice(-3).map((m) => (
+            <View
+              key={`p${m.id}`}
+              className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : 'border border-mint bg-ink')}
+              style={{ top: 0, left: Math.min(width - 96, Math.max(0, x(m.t) - 44)) }}>
+              <Icon name="pill" size={11} color={m.tone === 'violet' ? Palette.white : MARKER_COLOR[m.tone]} />
+              <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : 'text-mint')} numberOfLines={1}>
+                {m.label}
+              </Text>
+            </View>
+          ))}
+          {a.length === 0 ? (
+            <View className="absolute inset-0 items-center justify-center">
+              <Text className="text-xs text-muted">No entries in this range yet</Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}

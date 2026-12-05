@@ -1,120 +1,53 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import {
-  DotGrid,
-  IconRain,
-  type Drop,
-  type Pound,
-  type Spark,
-  SplashLoader,
-  WelcomeIcon,
-  makeBurst,
-  makeDrop,
-} from '@newly/welcome';
-import { timing } from '@/lib/motion';
+import { Card } from '@/components/card';
+import { Icon } from '@/components/icon-badge';
+import { Pressable } from '@/components/pressable';
+import { TopBar } from '@/components/top-bar';
+import { Palette } from '@/constants/theme';
+import { SaveEntryButton } from '@/features/log/components/save-entry-button';
+import { SectionDrawer } from '@/features/log/components/section-drawer';
+import { SessionContextCard } from '@/features/log/components/session-context-card';
+import { useLogScreen } from '@/features/log/hooks/use-log-screen';
+import { SECTIONS } from '@/features/log/utils/catalog';
+import { fadeIn } from '@/lib/motion';
 
-/** Every Nth tap is the big one: a harder pound and a ring of icons out of the centre. */
-const BURST_EVERY = 10;
-/** How long the splash holds before the game reveals. A brand beat, not a real load. */
-const SPLASH_MS = 2600;
-/** How far the title and footer rise from as they reveal. */
-const REVEAL_RISE = 10;
+const ORDER = ['vitals', 'apnea', 'hydration', 'energy', 'body', 'vision', 'training'] as const;
 
-/**
- * The screen every new Newly project boots into, and the one the agent replaces first.
- * It is a brand moment, not a pattern to copy: a real app's home screen is a scroll
- * container of <Section>s and <Card>s (see rules/ and the component docs), not a toy.
- *
- * Boot: the icon lands over the dot grid with a loader under it (the splash). After
- * SPLASH_MS the loader fades, the icon stays exactly where it is, and the title and
- * footer rise in. From then on: tap the icon, it pounds and one Newly icon falls from
- * the top; every tenth tap bursts a ring of them out of the centre.
- */
-export default function WelcomeScreen() {
-  const [phase, setPhase] = useState<'splash' | 'game'>('splash');
-  // Outlives the splash by one reveal so the loader can fade out instead of vanishing.
-  const [loaderMounted, setLoaderMounted] = useState(true);
-  const [taps, setTaps] = useState(0);
-  const [drops, setDrops] = useState<Drop[]>([]);
-  const [sparks, setSparks] = useState<Spark[]>([]);
-  const nextId = useRef(1);
-  const reveal = useSharedValue(0);
-
-  useEffect(() => {
-    const handOff = setTimeout(() => {
-      setPhase('game');
-      reveal.set(withTiming(1, timing.draw));
-    }, SPLASH_MS);
-    const unmountLoader = setTimeout(() => setLoaderMounted(false), SPLASH_MS + timing.draw.duration);
-    return () => {
-      clearTimeout(handOff);
-      clearTimeout(unmountLoader);
-    };
-  }, [reveal]);
-
-  const handleTap = (): Pound => {
-    const count = taps + 1;
-    const isBurst = count % BURST_EVERY === 0;
-    setTaps(count);
-    setDrops((current) => [...current, makeDrop(nextId.current++)]);
-    if (isBurst) {
-      const burst = makeBurst(nextId.current);
-      nextId.current += burst.length;
-      setSparks((current) => [...current, ...burst]);
-    }
-    return isBurst ? 'big' : 'small';
-  };
-
-  // Particles announce when their flight ends; dropping them keeps the layers tiny.
-  const settleDrop = useCallback((id: number) => {
-    setDrops((current) => current.filter((drop) => drop.id !== id));
-  }, []);
-  const settleSpark = useCallback((id: number) => {
-    setSparks((current) => current.filter((spark) => spark.id !== id));
-  }, []);
-
-  const revealStyle = useAnimatedStyle(() => ({
-    opacity: reveal.get(),
-    transform: [{ translateY: (1 - reveal.get()) * REVEAL_RISE }],
-  }));
-  const loaderStyle = useAnimatedStyle(() => ({ opacity: 1 - reveal.get() }));
-
-  const footer =
-    taps === 0 ? 'Made with Newly' : taps < BURST_EVERY ? `${taps} of ${BURST_EVERY}` : `${taps} taps`;
-
+export default function LogScreen() {
+  const { profile, entries, draft, now, lastMeal, hasData, save, celebrate, dismissCelebrate } = useLogScreen();
   return (
-    <View className="flex-1 bg-background">
-      <DotGrid />
-      <IconRain drops={drops} onDone={settleDrop} />
-      <View className="flex-1 items-center justify-center gap-9 px-8 pb-safe-offset-12">
-        <WelcomeIcon
-          onTap={handleTap}
-          disabled={phase === 'splash'}
-          sparks={sparks}
-          onSparkDone={settleSpark}
-        />
-        {/* The loader sits over the copy's slot, so the hand-off swaps them in place and
-            the icon above never moves. */}
-        <View className="items-center justify-center">
-          <Animated.View className="items-center gap-2" style={revealStyle}>
-            <Text className="text-4xl font-bold tracking-tight text-foreground">Welcome to Newly</Text>
-            <Text className="text-center text-lg text-muted">Where ideas become real apps.</Text>
-          </Animated.View>
-          {loaderMounted ? (
-            <Animated.View
-              pointerEvents="none"
-              className="absolute inset-0 items-center justify-center"
-              style={loaderStyle}>
-              <SplashLoader />
-            </Animated.View>
-          ) : null}
-        </View>
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5"
+      keyboardShouldPersistTaps="handled">
+      <TopBar />
+      <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} />
+      {ORDER.map((id) => {
+        const section = SECTIONS.find((s) => s.id === id);
+        if (!section) return null;
+        return <SectionDrawer key={`${profile.id}-${id}`} section={section} draft={draft} entries={entries} profileID={profile.id} units={profile.units} />;
+      })}
+      {celebrate ? (
+        <Animated.View entering={fadeIn}>
+          <Card compact className="flex-row items-center gap-3 border-mint px-3">
+            <Icon name="fire" size={24} color={Palette.mint} />
+            <View className="flex-1">
+              <Text className="text-sm font-semibold text-mint">{celebrate}-day logging streak</Text>
+              <Text className="text-xs text-muted">A week of check-ins in a row. Trends get sharper with every one.</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={dismissCelebrate} className="p-1">
+              <Icon name="close" size={16} color={Palette.muted} />
+            </Pressable>
+          </Card>
+        </Animated.View>
+      ) : null}
+      <View className="flex-row items-center gap-1.5 px-1">
+        <Icon name="information-outline" size={13} color={Palette.dim} />
+        <Text className="flex-1 text-xs text-dim">Not a diagnostic tool. Track your data, not your diagnosis.</Text>
       </View>
-      <Animated.View className="absolute inset-x-0 bottom-0 items-center pb-safe-offset-6" style={revealStyle}>
-        <Text className="text-sm font-medium text-muted">{footer}</Text>
-      </Animated.View>
-    </View>
+      <SaveEntryButton onSave={save} disabled={!hasData} />
+    </ScrollView>
   );
 }

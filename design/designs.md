@@ -1,0 +1,13 @@
+# Designs
+
+Every set of home-screen designs the user was shown in this project's chats, oldest first, kept here by Newly.
+design/home.jpg and the tab pictures beside it are the look the app was last built from.
+To bring an earlier look back, build from its pictures below; for new looks, call show_designs.
+
+## Set 1 · 2026-12-05 · picked Night Shift, built
+Brief: Vital Ledger: an offline-first personal health tracking app for one adult (a long-haul truck driver who logs at shift start and shutdown, often tired). The home screen is the Log tab: a profile switcher chip (e.g. "Michael") and unit toggles (lbs/kg, in/cm) at the top, then a "Session context" block showing measurement date and time, wake-up time, hours slept last night with 7-day and 30-day averages beside it (e.g. 6.4 h, 7d avg 6.1 h), and a live fasting timer since last meal (e.g. "Fasting 14 h 22 m"). Below it, stacked collapsible drawers, each with a "Core" / "Expanded" switch: Core vitals (Weight 391.2 lb with the previous value "392.0 · Dec 3" printed beside the input, Body fat %, Resting HR, Blood pressure 132/84), Sleep apnea & PAP (AHI 3.2 events/hr, pressure range 8–14 cmH2O, usage 6 h 48 m), Hydration & electrolytes (fluids 96 oz, sodium, potassium, magnesium), Energy & symptoms (1–5 ratings with quick tags), Body & tailor measurements by region, Eye health & vision, Training. A small non-diagnostic disclaimer line and a "Save entry" action near the thumb. Fast to scan, numbers large and legible.
+1. Instrument Cluster: A motorcycle dashboard at night: near-black panels, amber and cool teal readouts, monospaced tabular numerals, thin gauge arcs around key values like sleep and fasting. Dense but glanceable, like a custom bike's dash.. design/sets/2026-12-05-1/1-instrument-cluster.jpg
+2. Blueprint: CAD drawing sheet: deep blueprint blue background, crisp white and pale-cyan line work, dimension-line style callouts for measurements, technical condensed type. Engineered and precise.. design/sets/2026-12-05-1/2-blueprint.jpg
+3. Night Shift (picked): Built for 3 a.m. logging: deep indigo-to-slate surfaces, oversized rounded type, soft violet and mint accents, large touch targets, calm low-glare contrast with generous spacing.. design/sets/2026-12-05-1/3-night-shift.jpg
+4. Lab Report: Clinical paper: bright white page, deep ink-navy text, editorial serif headings, hairline rules, red reference-range markers beside values. Reads like a clean printed chart from a good clinic.. design/sets/2026-12-05-1/4-lab-report.jpg
+Tabs of the pick: Nutrition design/sets/2026-12-05-1/tab-nutrition.jpg, Trends design/sets/2026-12-05-1/tab-trends.jpg, Labs & Meds design/sets/2026-12-05-1/tab-labs-meds.jpg, Export design/sets/2026-12-05-1/tab-export.jpg

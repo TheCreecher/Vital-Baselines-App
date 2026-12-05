@@ -1,0 +1,38 @@
+import { Text, View } from 'react-native';
+
+import { Chevron } from '@/components/chevron';
+import { Icon, type IconName } from '@/components/icon-badge';
+import { Pressable } from '@/components/pressable';
+import { Palette } from '@/constants/theme';
+import { isActiveMed } from '@/features/labs/hooks/use-labs-screen';
+import type { Med } from '@/features/labs/types/labs';
+
+const ICON: Record<Med['kind'], { name: IconName; color: string }> = {
+  medication: { name: 'pill', color: Palette.rose },
+  supplement: { name: 'leaf', color: Palette.mint },
+  treatment: { name: 'bandage', color: Palette.sky },
+};
+
+export function MedRow({ med, onPress }: { med: Med; onPress: () => void }) {
+  const icon = med.name.toLowerCase().includes('statin') ? { name: 'pill' as IconName, color: Palette.amber } : ICON[med.kind];
+  const active = isActiveMed(med);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${med.name}, ${med.dose}`} onPress={onPress} className="flex-row items-center gap-2.5 py-2">
+      <Icon name={icon.name} size={20} color={icon.color} />
+      <View className="flex-1">
+        <Text className={active ? 'text-sm font-semibold text-foreground' : 'text-sm font-semibold text-muted line-through'} numberOfLines={1}>
+          {med.name}
+        </Text>
+        <Text className="text-xs text-lavender" numberOfLines={1}>
+          {active ? med.purpose : 'Stopped'}
+        </Text>
+      </View>
+      <View className="w-20">
+        <Text className="text-sm text-foreground" numberOfLines={1}>{med.dose}</Text>
+        <Text className="text-xs text-lavender" numberOfLines={1}>{med.frequency}</Text>
+      </View>
+      <Text className="w-24 text-right text-xs text-lavender" numberOfLines={2}>{med.timing}</Text>
+      <Chevron size={12} />
+    </Pressable>
+  );
+}

@@ -1,0 +1,75 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { CustomMarker, LabResult, LabsState, MarkerDef, PanelID, Range } from '@/features/labs/types/labs';
+import { MARKERS } from '@/features/labs/utils/lab-catalog';
+import { sqliteStorage } from '@/lib/db';
+import { uid } from '@/lib/uid';
+
+export const useLabsStore = create<LabsState>()(
+  persist(
+    (set, get) => ({
+      results: [],
+      ranges: {},
+      customMarkers: [],
+      meds: [],
+      conditions: [],
+      topics: [],
+      checkedTopics: {},
+      addResult: (r) => set({ results: [...get().results, { ...r, id: uid('lr') }] }),
+      deleteResult: (id) => set({ results: get().results.filter((r) => r.id !== id) }),
+      setRange: (profileID, key, range) => {
+        const mine = { ...(get().ranges[profileID] ?? {}), [key]: range };
+        set({ ranges: { ...get().ranges, [profileID]: mine } });
+      },
+      addCustomMarker: (marker) =>
+        set({ customMarkers: [...get().customMarkers, { ...marker, key: `cm_${uid('k')}`, panelID: 'custom' }] }),
+      removeCustomMarker: (key) => set({ customMarkers: get().customMarkers.filter((c) => c.key !== key) }),
+      upsertMed: (med) => {
+        if (med.id) {
+          set({ meds: get().meds.map((x) => (x.id === med.id ? { ...x, ...med, id: x.id } : x)) });
+          return;
+        }
+        set({ meds: [...get().meds, { ...med, id: uid('med') }] });
+      },
+      deleteMed: (id) => set({ meds: get().meds.filter((x) => x.id !== id) }),
+      upsertCondition: (c) => {
+        if (c.id) {
+          set({ conditions: get().conditions.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) });
+          return;
+        }
+        set({ conditions: [...get().conditions, { ...c, id: uid('cond') }] });
+      },
+      deleteCondition: (id) => set({ conditions: get().conditions.filter((x) => x.id !== id) }),
+      addTopic: (profileID, text) =>
+        set({ topics: [...get().topics, { id: uid('t'), profileID, text, icon: 'message-text-outline' }] }),
+      deleteTopic: (id) => set({ topics: get().topics.filter((t) => t.id !== id) }),
+      toggleChecked: (id) => set({ checkedTopics: { ...get().checkedTopics, [id]: !get().checkedTopics[id] } }),
+    }),
+    { name: 'vl-labs', storage: createJSONStorage(() => sqliteStorage) },
+  ),
+);
+
+export function markersFor(panelID: PanelID, custom: CustomMarker[], profileID: string): MarkerDef[] {
+  if (panelID === 'custom') return custom.filter((c) => c.profileID === profileID);
+  return MARKERS.filter((mk) => mk.panelID === panelID);
+}
+
+export function effectiveRange(marker: MarkerDef, overrides: Record<string, Range> | undefined): Range {
+  const o = overrides?.[marker.key];
+  return { low: o?.low ?? marker.low, high: o?.high ?? marker.high };
+}
+
+export function panelResults(results: LabResult[], profileID: string, panelID: PanelID): LabResult[] {
+  return results
+    .filter((r) => r.profileID === profileID && r.panelID === panelID)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export type RangeStatus = 'Low' | 'Normal' | 'High';
+
+export function statusOf(value: number, range: Range): RangeStatus {
+  if (range.low !== undefined && value < range.low) return 'Low';
+  if (range.high !== undefined && value > range.high) return 'High';
+  return 'Normal';
+}
