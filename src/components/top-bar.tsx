@@ -18,7 +18,9 @@ import {
   useUIStore,
 } from "@/features/settings/store/settings-store";
 
-type System = "imperial" | "metric";
+type System = "imperial" | "metric" | "mixed";
+
+const SYSTEMS: System[] = ["imperial", "metric"];
 
 /** App name + settings gear, then the profile chip and unit system pill, at the top of every tab. */
 export function TopBar({ showUnits = true }: { showUnits?: boolean }) {
@@ -27,7 +29,8 @@ export function TopBar({ showUnits = true }: { showUnits?: boolean }) {
   const openSettings = useUIStore((s) => s.openSettings);
   const setUnit = useProfileStore((s) => s.setUnit);
   const [open, setOpen] = useState(false);
-  const system: System = profile.units.weight === "kg" ? "metric" : "imperial";
+  const { weight, length } = profile.units;
+  const system: System = weight === "kg" && length === "cm" ? "metric" : weight === "lb" && length === "in" ? "imperial" : "mixed";
   const setSystem = (v: System) => {
     setUnit("weight", v === "metric" ? "kg" : "lb");
     setUnit("length", v === "metric" ? "cm" : "in");
@@ -68,7 +71,7 @@ export function TopBar({ showUnits = true }: { showUnits?: boolean }) {
         {showUnits ? (
           <View className="rounded-full border border-border bg-surface p-0.5">
             <PillToggle
-              values={["imperial", "metric"] as const}
+              values={SYSTEMS}
               labels={["lb · in", "kg · cm"]}
               value={system}
               onChange={setSystem}

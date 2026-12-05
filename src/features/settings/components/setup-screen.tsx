@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Keyboard, Modal, ScrollView, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
 import Animated from 'react-native-reanimated';
@@ -148,12 +148,19 @@ function ProfileStep({ onBack, onSave }: { onBack: () => void; onSave: (name: st
   const [name, setName] = useState('');
   const [sex, setSex] = useState<Sex>('custom');
   const [units, setUnits] = useState<Units>(DEFAULT_UNITS);
-  const set = <K extends keyof Units>(k: K) => (v: Units[K]) => setUnits({ ...units, [k]: v });
+  const set = <K extends keyof Units>(k: K) => (v: Units[K]) => {
+    Keyboard.dismiss();
+    setUnits({ ...units, [k]: v });
+  };
+  const pickSex = (v: Sex) => {
+    Keyboard.dismiss();
+    setSex(v);
+  };
   const trimmed = name.trim();
 
   return (
     <Animated.View entering={fadeIn} className="flex-1 bg-background">
-      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" className="flex-1" contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6">
+      <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" className="flex-1" contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6">
         <View className="flex-row items-center gap-3">
           <Pressable accessibilityRole="button" accessibilityLabel="Back to purposes" onPress={onBack} className="size-11 items-center justify-center rounded-full border border-border bg-surface">
             <Icon name="chevron-left" size={24} color={Palette.text} />
@@ -169,7 +176,7 @@ function ProfileStep({ onBack, onSave }: { onBack: () => void; onSave: (name: st
           <FieldInput label="Profile name" value={name} onChangeText={setName} placeholder="Your name or a nickname" />
           <View className="gap-2">
             <Text className="text-xs text-muted">Profile type</Text>
-            <Segmented values={SEX_VALUES} labels={['Male', 'Female', 'Custom']} value={sex} onChange={setSex} />
+            <Segmented values={SEX_VALUES} labels={['Male', 'Female', 'Custom']} value={sex} onChange={pickSex} />
             <Text className="text-xs text-muted">Only used to pick which body measurements and reference labels to show.</Text>
           </View>
         </Card>

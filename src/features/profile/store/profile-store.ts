@@ -25,9 +25,13 @@ export const useProfileStore = create<ProfilesState>()(
         const id = uid('p');
         const profile: Profile = { id, name: name.trim() || DEFAULT_PROFILE_NAME, sex, units, createdAt: new Date().toISOString() };
         set({ profiles: [...get().profiles, profile], activeProfileID: id });
-        const nutrition = useNutritionStore.getState();
-        nutrition.addSlot(id, '');
-        nutrition.addSlot(id, '');
+        useNutritionStore.setState({
+          slots: [
+            ...useNutritionStore.getState().slots,
+            { id: uid('s'), profileID: id, name: 'Meal 1', label: '', defaultMinutes: 8 * 60, order: 1 },
+            { id: uid('s'), profileID: id, name: 'Meal 2', label: '', defaultMinutes: 18 * 60, order: 2 },
+          ],
+        });
         return id;
       },
       updateProfile: (id, patch) =>
