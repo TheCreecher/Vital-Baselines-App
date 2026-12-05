@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable as RNPressable, Text, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 
 import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
@@ -32,12 +32,18 @@ export function Sheet({ open, onClose, title, subtitle, children, footer }: Shee
             </Pressable>
           </View>
           <KeyboardAwareScrollView
-            bottomOffset={24}
+            bottomOffset={footer ? 140 : 24}
             keyboardShouldPersistTaps="handled"
             contentContainerClassName="px-5 pb-4 gap-4">
             {children}
           </KeyboardAwareScrollView>
-          {footer ? <View className="px-5 pt-2 pb-safe-offset-4">{footer}</View> : <View className="pb-safe-offset-2" />}
+          {footer ? (
+            <KeyboardStickyView>
+              <View className="border-t border-border bg-overlay px-5 pt-3 pb-safe-offset-4">{footer}</View>
+            </KeyboardStickyView>
+          ) : (
+            <View className="pb-safe-offset-2" />
+          )}
         </View>
       </View>
     </Modal>
