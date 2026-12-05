@@ -9,6 +9,7 @@ import { Pressable } from '@/components/pressable';
 import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
+import { ChartNotesCard } from '@/features/trends/components/chart-notes-card';
 import { ChangeBars } from '@/features/trends/components/change-bars';
 import { DeltaCard } from '@/features/trends/components/delta-card';
 import { MetricPickerSheet } from '@/features/trends/components/metric-picker-sheet';
@@ -140,6 +141,8 @@ export default function TrendsScreen() {
           ))}
         </View>
       </Card>
+
+      <ChartNotesCard notes={s.notes} onAdd={s.addNote} onRemove={s.removeNote} />
 
       <Pressable accessibilityRole="button" onPress={() => setPicker(true)}>
         <Card compact>

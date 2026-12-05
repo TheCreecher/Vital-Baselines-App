@@ -41,3 +41,11 @@ export interface UIState {
   closeSetup: () => void;
   setUnlocked: (on: boolean) => void;
 }
+
+/** Optional Step 2 inputs for the calorie estimate, stored metric. */
+export interface BodyBasics {
+  heightCm?: number;
+  weightKg?: number;
+  age?: number;
+  activity?: number;
+}

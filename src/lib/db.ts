@@ -13,7 +13,7 @@ export const sqliteStorage: StateStorage = {
   },
 };
 
-export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs', 'vl-wearables', 'vl-settings', 'vl-selection'] as const;
+export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs', 'vl-wearables', 'vl-settings', 'vl-selection', 'vl-annotations'] as const;
 
 /** Bump with every data-shape change; `migrate` runs once per step. */
 export const SCHEMA_VERSION = 3;
@@ -158,5 +158,6 @@ export function countRecords(stores: Record<string, unknown>): { label: string; 
     { label: 'Meals', count: pick('vl-nutrition', 'meals') },
     { label: 'Lab results', count: pick('vl-labs', 'results') },
     { label: 'Medications', count: pick('vl-labs', 'meds') },
+    { label: 'Chart notes', count: pick('vl-annotations', 'notes') },
   ];
 }

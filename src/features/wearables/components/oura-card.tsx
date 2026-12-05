@@ -11,17 +11,17 @@ import { cn } from '@/lib/cn';
 import { fmtHoursMinutes, fmtShort } from '@/lib/dates';
 import { formatNumber, trimNumber } from '@/lib/units';
 
-/** Oura Ring status: last import, the latest night's sleep and stages, HRV, readiness and activity. */
+/** Oura Ring file import (no account link): last import, the latest night's sleep and stages, HRV, readiness and activity. */
 export function OuraCard({ profileID }: { profileID: string }) {
   const o = useOuraCard(profileID);
-  const status = o.info ? (o.info.sample ? 'Sample nights · import your export to replace' : `Imported ${fmtShort(o.info.at)} · ${o.days.length} days`) : 'Not connected · import an Oura export';
+  const status = o.info ? (o.info.sample ? 'Sample nights · import your export to replace' : `Imported ${fmtShort(o.info.at)} · ${o.days.length} days`) : 'No file imported yet · JSON or CSV from your Oura export';
 
   return (
     <Card compact className="gap-2.5 px-3">
       <View className="flex-row items-center gap-2.5">
         <IconBadge icon="ring" tint="indigo" />
         <View className="flex-1 gap-0.5">
-          <Text className="text-sm font-semibold text-foreground">Wearable sync · Oura Ring</Text>
+          <Text className="text-sm font-semibold text-foreground">Oura Ring · file import</Text>
           <View className="flex-row items-center gap-1.5">
             <View className={cn('size-1.5 rounded-full', o.info && !o.info.sample ? 'bg-mint' : 'bg-amber')} />
             <Text className="flex-1 text-xs text-muted">

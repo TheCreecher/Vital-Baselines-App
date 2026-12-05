@@ -105,6 +105,9 @@ export interface LogState {
   celebratedStreak: Record<string, boolean>;
   measureCadence: Record<string, MeasureCadence>;
   setMeasureCadence: (profileID: string, c: MeasureCadence) => void;
+  /** `${profileID}:${familyID}` → how often that family is logged, set by + Add Node. */
+  nodeCadence: Record<string, NodeCadence>;
+  setNodeCadence: (profileID: string, familyID: string, c: NodeCadence) => void;
   setDraftValue: (profileID: string, key: string, value: FieldValue | undefined) => void;
   setDraftMeta: (profileID: string, patch: Partial<Omit<Draft, 'values' | 'tags'>>) => void;
   toggleTag: (profileID: string, tag: string) => void;

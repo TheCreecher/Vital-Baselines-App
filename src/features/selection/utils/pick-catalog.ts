@@ -124,3 +124,14 @@ export function legacyKeys(profileID: string, purposes: Purpose[], customFields:
   }
   return keys;
 }
+
+/** The core subset of a category, used by "Core Only" in + Add Node. */
+export function coreKeysFor(cat: PickCategory): string[] {
+  if (cat.section) {
+    const core = new Set((sectionByID(cat.section)?.fields ?? []).filter((f) => f.tier === 'core').map((f) => f.key));
+    return cat.items.filter((i) => core.has(i.key) || i.key.startsWith('custom_')).map((i) => i.key);
+  }
+  if (cat.id === 'micros') return CORE_MICROS.map((k) => `micro:${k}`).filter((k) => cat.items.some((i) => i.key === k));
+  if (cat.id === 'labs') return ['lab:quick', ...PANELS.filter((p) => p.tier === 'core').map((p) => `panel:${p.id}`)];
+  return cat.items.map((i) => i.key);
+}

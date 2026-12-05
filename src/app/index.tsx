@@ -15,6 +15,7 @@ import { PapSummaryCard } from '@/features/log/components/pap-summary-card';
 import { SaveEntryButton } from '@/features/log/components/save-entry-button';
 import { SectionDrawer } from '@/features/log/components/section-drawer';
 import { SessionContextCard } from '@/features/log/components/session-context-card';
+import { AddNodeSheet } from '@/features/log/components/add-node-sheet';
 import { useLogScreen } from '@/features/log/hooks/use-log-screen';
 import { useLogStore } from '@/features/log/store/log-store';
 import type { Cadence, SectionID, Tier } from '@/features/log/types/log';
@@ -22,6 +23,7 @@ import { measureDue } from '@/features/log/utils/cadence';
 import { CADENCE_SECTIONS, sectionByID } from '@/features/log/utils/catalog';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { SECTION_PURPOSE, sectionKeys } from '@/features/selection/utils/pick-catalog';
+import { OuraCard } from '@/features/wearables/components/oura-card';
 import { useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import type { Purpose } from '@/features/settings/types/settings-state';
 import { cn } from '@/lib/cn';
@@ -68,6 +70,7 @@ export default function LogScreen() {
   ).filter((t) => t.show);
   const [picked, setCadence] = useState<Cadence>(tabs[0]?.id ?? 'daily');
   const cadence: Cadence = tabs.some((t) => t.id === picked) ? picked : (tabs[0]?.id ?? 'daily');
+  const [nodeOpen, setNodeOpen] = useState(false);
   const [mode, setMode] = useState<{ id: string; open: SectionID | null; tier: Tier; n: number } | null>(null);
   const modes = MODES.filter((m) => {
     if (!sel.active) return m.needs.some((p) => purposes.includes(p));
@@ -138,6 +141,7 @@ export default function LogScreen() {
       {cadence === 'daily' ? (
         <>
           {showSession ? <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} /> : null}
+          {allowed('wearable') ? <OuraCard profileID={profile.id} /> : null}
           {daily.map(drawer)}
         </>
       ) : null}
@@ -180,6 +184,14 @@ export default function LogScreen() {
           </Card>
         </Animated.View>
       ) : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setNodeOpen(true)}
+        className="flex-row items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border py-3">
+        <Icon name="plus" size={16} color={Palette.sky} />
+        <Text className="text-sm font-medium text-accent">Add Node</Text>
+      </Pressable>
+      <AddNodeSheet open={nodeOpen} onClose={() => setNodeOpen(false)} profileID={profile.id} />
       <View className="flex-row items-center gap-1.5 px-1">
         <Icon name="information-outline" size={13} color={Palette.dim} />
         <Text className="flex-1 text-xs text-muted">Not a diagnostic tool. Track your data, not your diagnosis.</Text>

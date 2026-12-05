@@ -58,6 +58,7 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
     .filter((c) => c.profileID === profileID && (c.section ?? 'body') === section.id)
     .map((c) => customToField(c));
   const sel = useSelection();
+  const nodeCadence = useLogStore((st) => st.nodeCadence[`${profileID}:${section.id}`]);
   const openPicker = useUIStore((s) => s.openMetricPicker);
   const visible = [...section.fields, ...custom].filter((f) => {
     if (sel.active) return sel.isOn(f.key);
@@ -78,6 +79,7 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
           <View className="flex-1 gap-0.5">
             <Text className={cn('text-base font-semibold', section.subtitle && !hasSummary ? tintColor : 'text-foreground')}>{section.title}</Text>
             {section.subtitle ? <Text className="text-xs text-muted">{section.subtitle}</Text> : null}
+            {nodeCadence ? <Text className="text-xs text-accent">Logged {nodeCadence.toLowerCase()}</Text> : null}
           </View>
         </Pressable>
         {sel.active ? null : (

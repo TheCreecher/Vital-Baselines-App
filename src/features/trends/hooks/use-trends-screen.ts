@@ -8,6 +8,7 @@ import { useActiveProfile, useUnits } from '@/features/profile/store/profile-sto
 import type { ChartMarker, RangeID } from '@/features/trends/types/trends';
 import { METRICS, buildSeries, deltas, metricKey, inRange, perEntryChanges, rangeStart } from '@/features/trends/utils/metrics';
 import { useSelection } from '@/features/selection/store/selection-store';
+import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { examDateOf } from '@/features/exams/utils/rx';
 import { panelByID } from '@/features/labs/utils/lab-catalog';
@@ -23,6 +24,9 @@ export function useTrendsScreen() {
   const conditions = useLabsStore((s) => s.conditions);
   const results = useLabsStore((s) => s.results);
   const ouraDays = useWearablesStore((s) => s.days);
+  const allNotes = useAnnotationsStore((s) => s.notes);
+  const addNote = useAnnotationsStore((s) => s.addNote);
+  const removeNote = useAnnotationsStore((s) => s.removeNote);
   const [range, setRange] = useState<RangeID>('7D');
   const [pickedA, setMetricA] = useState('weight');
   const [pickedB, setMetricB] = useState<string | null>('n_net');
@@ -46,6 +50,7 @@ export function useTrendsScreen() {
   const visibleB = seriesB ? inRange(seriesB.points, start) : [];
   const chartStart = Number.isFinite(start) ? start : (seriesA.points[0]?.t ?? now - 86400000);
 
+  const notes = allNotes.filter((n) => n.profileID === profile.id).sort((x, y) => y.date.localeCompare(x.date));
   const allMarkers: ChartMarker[] = [
     ...meds
       .filter((m) => m.profileID === profile.id)
@@ -62,6 +67,7 @@ export function useTrendsScreen() {
       .map((c) => ({ id: c.id, t: localTime(c.diagnosedAt), label: c.name, detail: 'Diagnosed', tone: c.tone, kind: 'condition' as const })),
     ...examMarkers(entries),
     ...labMarkers(results, profile.id),
+    ...notes.map((n) => ({ id: `note-${n.id}`, t: localTime(n.date), label: n.label, detail: 'Note', tone: 'amber' as const, kind: 'note' as const })),
   ].sort((a, b) => a.t - b.t);
   const markers = allMarkers.filter((m) => m.t >= startOfDay(chartStart).getTime() && m.t <= endOfDay(now).getTime());
   const isMed = (m: ChartMarker) => m.kind === 'medication' || m.kind === 'supplement' || m.kind === 'treatment';
@@ -93,6 +99,9 @@ export function useTrendsScreen() {
     markers,
     medEvents,
     examEvents,
+    notes,
+    addNote: (date: string, label: string) => addNote(profile.id, date, label),
+    removeNote,
     dA,
     dB,
     changes,

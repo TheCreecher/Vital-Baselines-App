@@ -16,6 +16,7 @@ import { useLogStore } from '@/features/log/store/log-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { type ReportSection, usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { useReportAvailability } from '@/features/export/hooks/use-report-availability';
 import { useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
@@ -242,6 +243,7 @@ export function useExportScreen() {
             useWearablesStore.persist.rehydrate(),
             useSettingsStore.persist.rehydrate(),
             useSelectionStore.persist.rehydrate(),
+            useAnnotationsStore.persist.rehydrate(),
           ]).then(() => {
             Presets.System.notificationSuccess();
             Alert.alert('Backup restored', 'Your data has been restored from the backup.');

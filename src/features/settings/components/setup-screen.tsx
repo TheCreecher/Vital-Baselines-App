@@ -10,6 +10,7 @@ import { useUniwind } from "uniwind";
 
 import { AppLogo } from "@/components/app-logo";
 import { Card } from "@/components/card";
+import { Chip } from "@/components/chip";
 import { FieldInput } from "@/components/field-input";
 import { Icon, type IconName } from "@/components/icon-badge";
 import { Pressable } from "@/components/pressable";
@@ -29,8 +30,17 @@ import {
   useSettingsStore,
   useUIStore,
 } from "@/features/settings/store/settings-store";
-import type { Purpose } from "@/features/settings/types/settings-state";
+import type {
+  BodyBasics,
+  Purpose,
+} from "@/features/settings/types/settings-state";
 import { useLogStore } from "@/features/log/store/log-store";
+import {
+  DEFAULT_TARGETS,
+  useNutritionStore,
+} from "@/features/nutrition/store/nutrition-store";
+import { ACTIVITY, DEFAULT_METABOLIC } from "@/features/nutrition/utils/plan";
+import { parseNumber } from "@/lib/units";
 import type { SectionID } from "@/features/log/types/log";
 import { MetricPicker } from "@/features/selection/components/metric-picker";
 import { useSelectionStore } from "@/features/selection/store/selection-store";
@@ -108,8 +118,21 @@ function SetupBody({
     onDone();
   };
 
-  const saveProfile = (name: string, sex: Sex, units: Units) => {
+  const saveProfile = (name: string, sex: Sex, units: Units, body: BodyBasics) => {
     const id = addProfile(name, sex, units);
+    if (hasBasics(body)) {
+      useNutritionStore.getState().setTargets(id, {
+        ...DEFAULT_TARGETS,
+        metabolic: {
+          ...DEFAULT_METABOLIC,
+          profile: sex,
+          heightCm: body.heightCm,
+          weightKg: body.weightKg,
+          age: body.age,
+          activity: body.activity ?? DEFAULT_METABOLIC.activity,
+        },
+      });
+    }
     useSelectionStore.getState().setKeys(id, defaultKeys(picked));
     setMetricsPending(true);
     finish(picked);
@@ -289,9 +312,13 @@ function ProfileStep({
   onSave,
 }: {
   onBack: () => void;
-  onSave: (name: string, sex: Sex, units: Units) => void;
+  onSave: (name: string, sex: Sex, units: Units, body: BodyBasics) => void;
 }) {
   const [name, setName] = useState("");
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [age, setAge] = useState("");
+  const [activity, setActivity] = useState(DEFAULT_METABOLIC.activity);
   const [sex, setSex] = useState<Sex>("custom");
   const [units, setUnits] = useState<Units>(DEFAULT_UNITS);
   const set =
@@ -305,6 +332,18 @@ function ProfileStep({
     setSex(v);
   };
   const trimmed = name.trim();
+  const body = (): BodyBasics => {
+    const h = parseNumber(height);
+    const w = parseNumber(weight);
+    const a = parseNumber(age);
+    const anything = h !== undefined || w !== undefined || a !== undefined;
+    return {
+      heightCm: h === undefined ? undefined : units.length === "in" ? h * IN_CM : h,
+      weightKg: w === undefined ? undefined : units.weight === "lb" ? w * LB_KG : w,
+      age: a === undefined ? undefined : Math.round(a),
+      activity: anything || activity !== DEFAULT_METABOLIC.activity ? activity : undefined,
+    };
+  };
 
   return (
     <Animated.View entering={fadeIn} className="flex-1 bg-background">
@@ -401,13 +440,70 @@ function ProfileStep({
             <Text className="text-sm font-medium text-muted">mmHg</Text>
           </View>
         </Card>
+
+        <Card className="gap-4">
+          <View className="gap-1">
+            <Text className="text-base font-semibold text-foreground">
+              Body basics · optional
+            </Text>
+            <Text className="text-xs text-muted">
+              Used only for the calorie estimate on Nutrition. Leave blank and
+              add them later.
+            </Text>
+          </View>
+          <View className="flex-row gap-3">
+            <FieldInput
+              className="flex-1"
+              label="Height"
+              value={height}
+              onChangeText={setHeight}
+              numeric
+              unit={units.length}
+              placeholder="Optional"
+            />
+            <FieldInput
+              className="flex-1"
+              label="Weight"
+              value={weight}
+              onChangeText={setWeight}
+              numeric
+              unit={units.weight}
+              placeholder="Optional"
+            />
+          </View>
+          <FieldInput
+            label="Age"
+            value={age}
+            onChangeText={setAge}
+            numeric
+            unit="years"
+            placeholder="Optional"
+          />
+          <View className="gap-2">
+            <Text className="text-xs text-muted">Activity level</Text>
+            <View className="flex-row flex-wrap gap-1.5">
+              {ACTIVITY.map((a) => (
+                <Chip
+                  key={a.value}
+                  label={a.label}
+                  tone="indigo"
+                  selected={activity === a.value}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setActivity(a.value);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+        </Card>
       </KeyboardAwareScrollView>
       <KeyboardStickyView>
         <View className="gap-2 border-t border-border bg-background px-5 pt-3 pb-safe-offset-4">
           <Pressable
             accessibilityRole="button"
             isDisabled={!trimmed}
-            onPress={() => onSave(trimmed, sex, units)}
+            onPress={() => onSave(trimmed, sex, units, body())}
             className={cn(
               "items-center rounded-full bg-accent py-4",
               trimmed ? null : "opacity-50",
@@ -419,7 +515,7 @@ function ProfileStep({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => onSave(DEFAULT_PROFILE_NAME, sex, units)}
+            onPress={() => onSave(DEFAULT_PROFILE_NAME, sex, units, body())}
             className="items-center rounded-full py-3"
           >
             <Text className="text-base font-medium text-muted">
@@ -495,4 +591,11 @@ function UnitRow({
       {children}
     </View>
   );
+}
+
+const IN_CM = 2.54;
+const LB_KG = 0.45359237;
+
+function hasBasics(b: BodyBasics): boolean {
+  return Object.values(b).some((v) => v !== undefined);
 }

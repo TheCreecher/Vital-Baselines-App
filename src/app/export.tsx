@@ -73,7 +73,7 @@ export default function ExportScreen() {
 
       <View className="flex-row gap-2">
         <ActionTile icon="code-json" color={Palette.lavender} title="Export JSON" subtitle="Full data backup" busy={s.busy === 'json'} onPress={s.exportJSON} />
-        <ActionTile icon="backup-restore" color={Palette.lavender} title="Restore" subtitle="From a backup file" busy={s.busy === 'restore'} onPress={s.restore} />
+        <ActionTile icon="backup-restore" color={Palette.lavender} title="Restore from JSON Backup" subtitle="Pick a backup file" busy={s.busy === 'restore'} onPress={s.restore} />
       </View>
       <View className="flex-row gap-2">
         <ActionTile icon="file-table-outline" color={Palette.mint} title="Export CSV" subtitle="Data for your own analysis" busy={s.busy === 'csv'} onPress={s.exportCSV} />
