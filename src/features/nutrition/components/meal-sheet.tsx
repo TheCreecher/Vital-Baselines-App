@@ -115,7 +115,7 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
         <Text className="text-xs text-muted">Slot</Text>
         <View className="flex-row flex-wrap gap-2">
           {slots.map((s) => (
-            <Chip key={s.id} label={`${s.name} · ${s.label}`} selected={slot === s.id} onPress={() => setSlot(s.id)} />
+            <Chip key={s.id} label={s.label ? `${s.name} · ${s.label}` : s.name} selected={slot === s.id} onPress={() => setSlot(s.id)} />
           ))}
         </View>
       </View>
