@@ -8,14 +8,15 @@ import { MintButton } from '@/components/mint-button';
 import { Sheet } from '@/components/sheet';
 import { Palette } from '@/constants/theme';
 import { useLabsStore } from '@/features/labs/store/labs-store';
-import type { Med, MedKind } from '@/features/labs/types/labs';
+import type { Med, MedCategory, MedKind } from '@/features/labs/types/labs';
+import { useSettingsStore } from '@/features/settings/store/settings-store';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
 
-const KINDS: MedKind[] = ['medication', 'supplement', 'treatment'];
-const KIND_LABEL: Record<MedKind, string> = { medication: 'Medication', supplement: 'Supplement', treatment: 'Treatment' };
+const KINDS: MedKind[] = ['medication', 'supplement', 'treatment', 'therapy'];
+const KIND_LABEL: Record<MedKind, string> = { medication: 'Medication', supplement: 'Supplement', treatment: 'Treatment', therapy: 'Therapy' };
 
-/** Add or edit a medication, supplement or treatment. Start dates become markers on Trends. */
+/** Add or edit a medication, supplement, treatment or therapy. Start dates become markers on Trends. */
 export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onClose: () => void }) {
   const profile = useActiveProfile();
   const upsert = useLabsStore((s) => s.upsertMed);
@@ -30,6 +31,11 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
   const [start, setStart] = useState(new Date());
   const [stopped, setStopped] = useState(false);
   const [stop, setStop] = useState(new Date());
+  const [category, setCategory] = useState<MedCategory>('general');
+  const [prescriber, setPrescriber] = useState('');
+  const [adherence, setAdherence] = useState('');
+  const mentalOn = useSettingsStore((s) => s.purposes.includes('mental'));
+  const therapy = kind === 'therapy';
 
   useEffect(() => {
     if (target === null) return;
@@ -42,7 +48,20 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
     setStart(med ? new Date(med.startDate) : new Date());
     setStopped(Boolean(med?.stopDate));
     setStop(med?.stopDate ? new Date(med.stopDate) : new Date());
+    setCategory(med?.category ?? 'general');
+    setPrescriber(med?.prescriber ?? '');
+    setAdherence(med?.adherence ?? '');
   }, [target, med]);
+
+  const pickKind = (k: MedKind) => {
+    setKind(k);
+    if (med || !mentalOn) return;
+    if (k === 'therapy') {
+      setCategory('mental');
+      setFrequency('Weekly');
+      setTiming('');
+    }
+  };
 
   const save = () => {
     upsert({
@@ -56,6 +75,9 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
       timing: timing.trim(),
       startDate: start.toISOString(),
       stopDate: stopped ? stop.toISOString() : undefined,
+      category,
+      prescriber: prescriber.trim() || undefined,
+      adherence: adherence.trim() || undefined,
     });
     onClose();
   };
@@ -64,7 +86,7 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
     <Sheet
       open={target !== null}
       onClose={onClose}
-      title={med ? med.name : 'Add medication or supplement'}
+      title={med ? med.name : 'Add medication, supplement or therapy'}
       footer={
         <View className="gap-2">
           <MintButton label={med ? 'Save changes' : 'Add'} icon="check" onPress={save} disabled={name.trim() === ''} />
@@ -87,21 +109,39 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
         </View>
       }>
       <View className="gap-3">
-        <View className="flex-row gap-1.5">
+        <View className="flex-row flex-wrap gap-1.5">
           {KINDS.map((k) => (
-            <Chip key={k} label={KIND_LABEL[k]} selected={kind === k} onPress={() => setKind(k)} />
+            <Chip key={k} label={KIND_LABEL[k]} selected={kind === k} onPress={() => pickKind(k)} />
           ))}
         </View>
-        <FieldInput label="Name" value={name} onChangeText={setName} placeholder="Lisinopril" />
-        <FieldInput label="What it's for" value={purpose} onChangeText={setPurpose} placeholder="For blood pressure" />
+        <FieldInput label="Name" value={name} onChangeText={setName} placeholder={therapy ? 'CBT' : 'Lisinopril'} />
+        <FieldInput label="What it's for" value={purpose} onChangeText={setPurpose} placeholder={therapy ? 'Talk therapy' : 'For blood pressure'} />
         <View className="flex-row gap-2">
-          <FieldInput className="flex-1" label="Dose" value={dose} onChangeText={setDose} placeholder="10 mg" />
-          <FieldInput className="flex-1" label="How often" value={frequency} onChangeText={setFrequency} />
+          <FieldInput className="flex-1" label={therapy ? 'Session' : 'Dose'} value={dose} onChangeText={setDose} placeholder={therapy ? '50 min' : '10 mg'} />
+          <FieldInput className="flex-1" label="How often" value={frequency} onChangeText={setFrequency} placeholder={therapy ? 'Weekly' : 'Once daily'} />
         </View>
-        <FieldInput label="When" value={timing} onChangeText={setTiming} placeholder="Morning" />
+        <FieldInput label="When" value={timing} onChangeText={setTiming} placeholder={therapy ? 'Tuesday evening' : 'Morning'} />
+        <FieldInput label={therapy ? 'Therapist' : 'Prescriber'} value={prescriber} onChangeText={setPrescriber} placeholder={therapy ? 'Therapist or clinic' : 'Prescribing clinician'} />
+        <FieldInput label="Adherence notes" value={adherence} onChangeText={setAdherence} placeholder={therapy ? 'Missed one session in March' : 'Missed 2 doses this week'} multiline />
+        {mentalOn || category === 'mental' ? (
+          <View className="flex-row items-center gap-3">
+            <View className="flex-1">
+              <Text className="text-sm text-foreground">Mental health</Text>
+              <Text className="text-xs text-lavender">Lists it under Mental health on Medical and in the Psychiatry / Therapy report.</Text>
+            </View>
+            <Switch
+              accessibilityLabel="Mental health"
+              value={category === 'mental'}
+              onValueChange={(v) => setCategory(v ? 'mental' : 'general')}
+              trackColor={{ true: Palette.indigo, false: Palette.inset }}
+              thumbColor={Palette.white}
+              ios_backgroundColor={Palette.inset}
+            />
+          </View>
+        ) : null}
         <DateField label="Started" value={start} onChange={setStart} maximumDate={new Date()} />
         <View className="flex-row items-center justify-between">
-          <Text className="text-sm text-foreground">Stopped taking it</Text>
+          <Text className="text-sm text-foreground">{therapy ? 'Stopped going' : 'Stopped taking it'}</Text>
           <Switch value={stopped} onValueChange={setStopped} trackColor={{ true: Palette.indigo, false: Palette.inset }} thumbColor={Palette.white} />
         </View>
         {stopped ? <DateField label="Stopped" value={stop} onChange={setStop} /> : null}

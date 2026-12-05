@@ -40,7 +40,9 @@ export interface Range {
   high?: number;
 }
 
-export type MedKind = 'medication' | 'supplement' | 'treatment';
+export type MedKind = 'medication' | 'supplement' | 'treatment' | 'therapy';
+
+export type MedCategory = 'general' | 'mental';
 
 export interface Med {
   id: string;
@@ -53,6 +55,12 @@ export interface Med {
   timing: string;
   startDate: string;
   stopDate?: string;
+  /** Older rows have none and count as general. */
+  category?: MedCategory;
+  /** Prescriber or therapist, as the person writes it. */
+  prescriber?: string;
+  /** Free-text adherence notes ("missed 2 doses this week"). */
+  adherence?: string;
 }
 
 export interface Condition {

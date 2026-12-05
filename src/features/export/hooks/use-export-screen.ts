@@ -8,7 +8,7 @@ import { Alert } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import type { RangePreset, ReportInput } from '@/features/export/types/export';
-import { avg, buildCSV, buildReportHTML, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
+import { avg, buildCSV, buildReportHTML, journalInRange, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
 import { isActiveMed } from '@/features/labs/hooks/use-labs-screen';
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
 import { PANELS } from '@/features/labs/utils/lab-catalog';
@@ -16,6 +16,8 @@ import { useLogStore } from '@/features/log/store/log-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { type ReportSection, usePrefsStore } from '@/features/prefs/store/prefs-store';
+import { useMindStore } from '@/features/mind/store/mind-store';
+import { SLOT_LABEL } from '@/features/mind/utils/mind-catalog';
 import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { useReportAvailability } from '@/features/export/hooks/use-report-availability';
@@ -23,7 +25,7 @@ import { useActiveProfile, useProfileStore } from '@/features/profile/store/prof
 import { confirmDelete } from '@/lib/confirm';
 import { SCHEMA_VERSION, countRecords, readAllStores, writeAllStores, writeSafetyBackup } from '@/lib/db';
 import { displayName, useSettingsStore } from '@/features/settings/store/settings-store';
-import { addDays, daysBetween, endOfDay, fmtHoursMinutes, startOfDay } from '@/lib/dates';
+import { addDays, dayKey, daysBetween, endOfDay, fmtHoursMinutes, startOfDay } from '@/lib/dates';
 import { trimNumber, unitSpec } from '@/lib/units';
 
 const fileStem = () => displayName(useSettingsStore.getState().appName).replace(/[^A-Za-z0-9]+/g, '-');
@@ -103,6 +105,9 @@ export function useExportScreen() {
   const notes = useAnnotationsStore((s) => s.notes);
   const includeJournalText = usePrefsStore((s) => s.includeJournalText);
   const setIncludeJournalText = usePrefsStore((s) => s.setIncludeJournalText);
+  const journal = useMindStore((s) => s.entries);
+  const customFields = useLogStore((s) => s.customFields);
+  const activeTags = useMindStore((s) => s.activeTags);
   const input: ReportInput = {
     profile,
     appName: displayName(appName),
@@ -110,10 +115,14 @@ export function useExportScreen() {
     end: endOfDay(endDate),
     sections,
     entries,
+    customFields,
     meals,
     labs,
     notes,
-    mind: { journal: [], tags: [] },
+    mind: {
+      journal: journal.map((j) => ({ profileID: j.profileID, date: j.date, slot: SLOT_LABEL[j.slot] ?? j.slot, text: j.text, tags: j.tags })),
+      tags: Object.entries(activeTags).flatMap(([profileID, labels]) => labels.map((label) => ({ profileID, label }))),
+    },
     prep: { checkedTopics: labs.checkedTopics, prepNotes: labs.prepNotes },
     includeJournalText,
   };
@@ -136,7 +145,8 @@ export function useExportScreen() {
 
   const noteCount = notesInRange(input).length;
   const mood = avg(numbersFor(slice.entries, 'mh_mood'));
-  const mindDays = slice.entries.filter((e) => Object.keys(e.values).some((k) => k.startsWith('mh_'))).length;
+  const mindDays = new Set(slice.entries.filter((e) => Object.keys(e.values).some((k) => k.startsWith('mh_'))).map((e) => dayKey(e.measuredAt))).size;
+  const journalCount = journalInRange(input).length;
 
   const summaries = {
     body: [weights.length ? `${trimNumber(w.toDisplay(weights[weights.length - 1]), 1)} ${w.label}` : '—', bf.length ? `${trimNumber(bf[bf.length - 1], 1)}% BF` : 'no BF'],
@@ -146,7 +156,7 @@ export function useExportScreen() {
     vision: ['Screen time', screen !== undefined ? `~${trimNumber(screen, 0)} h/day` : '—'],
     labs: [`${markerCount} markers`, 'tracked'],
     notes: [noteCount === 1 ? '1 note' : `${noteCount} notes`, 'in range'],
-    mental: [mood !== undefined ? `Mood ${trimNumber(mood, 1)}` : '—', `${mindDays} ${mindDays === 1 ? 'day' : 'days'} rated`],
+    mental: [mood !== undefined ? `Mood ${trimNumber(mood, 1)}` : '—', `${mindDays} ${mindDays === 1 ? 'day' : 'days'} rated · ${journalCount} journal`],
   };
 
   const anySection = Object.values(sections).some(Boolean);
@@ -249,9 +259,10 @@ export function useExportScreen() {
       const counts = countRecords(stores)
         .map((c) => `${c.label}: ${c.count}`)
         .join('\n');
+      const keptNote = stores['vl-mind'] === undefined ? '\n\nNot in this backup, kept as is: Journal' : '';
       confirmDelete({
         title: 'Replace everything with this backup?',
-        message: `All profiles, logs, meals, labs and settings on this phone will be replaced with the backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}. A safety copy of your current data is saved first.\n\nSchema: v${schema ?? 'older'} (this app v${SCHEMA_VERSION})\nBackup contains:\n${counts}`,
+        message: `All profiles, logs, meals, labs and settings on this phone will be replaced with the backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}. A safety copy of your current data is saved first.\n\nSchema: v${schema ?? 'older'} (this app v${SCHEMA_VERSION})\nBackup contains:\n${counts}${keptNote}`,
         confirmLabel: 'Restore',
         onConfirm: () => {
           writeSafetyBackup('Before restore');
@@ -266,6 +277,7 @@ export function useExportScreen() {
             useSettingsStore.persist.rehydrate(),
             useSelectionStore.persist.rehydrate(),
             useAnnotationsStore.persist.rehydrate(),
+            useMindStore.persist.rehydrate(),
           ]).then(() => {
             Presets.System.notificationSuccess();
             Alert.alert('Backup restored', 'Your data has been restored from the backup.');

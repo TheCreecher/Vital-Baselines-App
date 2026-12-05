@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
 import { Chevron } from '@/components/chevron';
+import { Chip } from '@/components/chip';
 import { Icon, IconBadge, type IconName } from '@/components/icon-badge';
 import { PillToggle } from '@/components/pill-toggle';
 import { Pressable } from '@/components/pressable';
@@ -13,6 +15,8 @@ import { DoctorPrepCard } from '@/features/labs/components/doctor-prep-card';
 import { LabQuickStatus } from '@/features/labs/components/lab-quick-status';
 import { ConditionChip } from '@/features/labs/components/condition-chip';
 import { ConditionSheet } from '@/features/labs/components/condition-sheet';
+import { ConditionTagsCard } from '@/features/mind/components/condition-tags-card';
+import { useSelection } from '@/features/selection/store/selection-store';
 import { MedRow } from '@/features/labs/components/med-row';
 import { MedSheet } from '@/features/labs/components/med-sheet';
 import { PanelRow } from '@/features/labs/components/panel-row';
@@ -48,10 +52,12 @@ export default function LabsScreen() {
   const [med, setMed] = useState<Med | 'new' | null>(null);
   const [cond, setCond] = useState<Condition | 'new' | null>(null);
   const [topicsOpen, setTopicsOpen] = useState(false);
+  const sel = useSelection();
+  const showTags = s.mentalOn && (!sel.active || sel.isOn('mind:tags'));
 
   return (
     <>
-      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
+      <KeyboardAwareScrollView bottomOffset={96} keyboardShouldPersistTaps="handled" className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
         <TopBar />
         <Card compact>
           <ScreenHeader icon="flask-outline" iconColor={Palette.lavender} title="Medical" subtitle="Labs, medications, conditions and visit prep" art={require('../../assets/images/art/mascot-labs.png')} />
@@ -93,6 +99,12 @@ export default function LabsScreen() {
               <Chevron direction={s.medsOpen ? 'up' : 'down'} size={14} />
             </Pressable>
           </CardHeader>
+          {s.medsOpen && s.mentalOn ? (
+            <View className="flex-row gap-2">
+              <Chip label="All" selected={s.medFilter === 'all'} onPress={() => s.setMedFilter('all')} />
+              <Chip label="Mental health" selected={s.medFilter === 'mental'} onPress={() => s.setMedFilter('mental')} />
+            </View>
+          ) : null}
           {s.medsOpen ? (
             <View>
               {s.meds.map((m, i) => (
@@ -100,10 +112,12 @@ export default function LabsScreen() {
                   <MedRow med={m} onPress={() => setMed(m)} />
                 </View>
               ))}
-              {s.meds.length === 0 ? <Text className="py-2 text-xs text-muted">Nothing active right now.</Text> : null}
+              {s.meds.length === 0 ? (
+                <Text className="py-2 text-xs text-muted">{s.medFilter === 'mental' ? 'No mental health medications or therapy here yet.' : s.medMode === 'active' ? 'Nothing active right now.' : 'Nothing added yet.'}</Text>
+              ) : null}
             </View>
           ) : null}
-          {s.medsOpen ? <AddLink label="Add medication, supplement or treatment" onPress={() => setMed('new')} /> : null}
+          {s.medsOpen ? <AddLink label={s.mentalOn ? "Add medication, supplement or therapy" : "Add medication, supplement or treatment"} onPress={() => setMed('new')} /> : null}
         </Card>
 
         <Card compact>
@@ -126,12 +140,14 @@ export default function LabsScreen() {
           ) : null}
         </Card>
 
+        {showTags ? <ConditionTagsCard profileID={s.profile.id} /> : null}
+
         <DoctorPrepCard onOpenTopics={() => setTopicsOpen(true)} />
 
         <Text className="px-2 text-center text-xs text-muted">
           This app records and organizes your numbers. It does not diagnose or give medical advice. Reference ranges vary by lab; talk to your clinician about any result.
         </Text>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <PanelSheet panelID={panel} onClose={() => setPanel(null)} onAddResult={(id) => { setPanel(null); setAdding(id); }} />
       <ResultSheet panelID={adding} onClose={() => setAdding(null)} />

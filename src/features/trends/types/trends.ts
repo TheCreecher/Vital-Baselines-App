@@ -27,5 +27,5 @@ export interface ChartMarker {
   label: string;
   detail: string;
   tone: 'violet' | 'mint' | 'rose' | 'amber';
-  kind: 'medication' | 'supplement' | 'treatment' | 'condition' | 'exam' | 'lab' | 'note';
+  kind: 'medication' | 'supplement' | 'treatment' | 'therapy' | 'condition' | 'exam' | 'lab' | 'note';
 }

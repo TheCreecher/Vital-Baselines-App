@@ -124,6 +124,124 @@ th{text-align:left;background:${C.head};font-weight:600;color:${C.headText}}th,t
 
 const kpi = (label: string, value: string) => `<div class="kpi"><span class="muted">${esc(label)}</span><b>${esc(value)}</b></div>`;
 
+/** Mind fields for the profile: the built-in ones plus custom metrics filed under the mind section. */
+function mindFields(input: ReportInput): FieldDef[] {
+  const custom = (input.customFields ?? [])
+    .filter((c) => c.profileID === input.profile.id && c.section === 'mind')
+    .map((c): FieldDef => ({ key: c.id, label: c.label, type: c.type ?? 'number', tier: c.tier ?? 'core', unit: c.unit, group: c.group }));
+  return [...sectionFields(['mind']), ...custom];
+}
+
+const isPrivateText = (f: FieldDef) => f.type === 'text' || PRIVATE_TEXT.has(f.key);
+
+/** "Yes on 2 of 9 logged days": days are local calendar days with the toggle answered. */
+function yesDays(entries: LogEntry[], key: string): { yes: number; logged: number } {
+  const byDay = new Map<string, boolean>();
+  for (const e of entries) {
+    const v = e.values[key];
+    if (typeof v !== 'number') continue;
+    const d = dayKey(e.measuredAt);
+    byDay.set(d, (byDay.get(d) ?? false) || v === 1);
+  }
+  return { yes: [...byDay.values()].filter(Boolean).length, logged: byDay.size };
+}
+
+function tally(items: string[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const i of items) m.set(i, (m.get(i) ?? 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+export function journalInRange(input: ReportInput) {
+  const a = dayKey(input.start);
+  const b = dayKey(input.end);
+  return (input.mind?.journal ?? []).filter((j) => j.profileID === input.profile.id && j.date >= a && j.date <= b).sort((x, y) => x.date.localeCompare(y.date));
+}
+
+function mentalSection(input: ReportInput, entries: LogEntry[]): string {
+  const { profile } = input;
+  const out: string[] = [];
+  const fields = mindFields(input);
+  const mean = (key: string) => avg(numbersFor(entries, key));
+  const show = (v: number | undefined) => (v !== undefined ? trimNumber(v, 1) : '—');
+  const ep = yesDays(entries, 'mh_episode');
+  out.push('<h2>Mental health &amp; behavior</h2>');
+  out.push('<p class="muted">Self-rated, 1 low to 5 high. Personal ratings, not a clinical scale or a diagnosis.</p>');
+  out.push(
+    `<div class="kpis">${kpi('Avg mood', show(mean('mh_mood')))}${kpi('Avg anxiety', show(mean('mh_anxiety')))}${kpi('Avg focus', show(mean('mh_focus')))}${kpi('Panic or episode', ep.logged ? `Yes on ${ep.yes} of ${ep.logged} logged days` : '—')}</div>`,
+  );
+
+  const numeric = fields.filter((f) => f.type === 'rating' || f.type === 'number');
+  const rows = fieldRows(numeric, entries, input).map(
+    (r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.first)}</td><td><b>${esc(r.latest)}</b></td><td>${esc(r.change)}</td><td>${esc(r.range)}</td><td>${esc(r.unit)}</td><td>${r.n}</td></tr>`,
+  );
+  for (const f of fields.filter((x) => x.type === 'toggle')) {
+    const d = yesDays(entries, f.key);
+    if (d.logged === 0) continue;
+    rows.push(`<tr><td>${esc(f.label)}</td><td colspan="5">Yes on ${d.yes} of ${d.logged} logged days</td><td>${d.logged}</td></tr>`);
+  }
+  out.push(
+    rows.length
+      ? `<h3>Ratings &amp; check-ins</h3><table><thead><tr><th>Metric</th><th>First</th><th>Latest</th><th>Change</th><th>Min–max</th><th>Unit</th><th>n</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+      : '<h3>Ratings &amp; check-ins</h3><p class="muted">No check-ins in this period.</p>',
+  );
+
+  const tags = (input.mind?.tags ?? []).filter((t) => t.profileID === profile.id);
+  if (tags.length) out.push(`<h3>Condition tags</h3><p class="muted">Labels the person chose for themselves. Not diagnoses.</p><p>${tags.map((t) => esc(t.label)).join(' · ')}</p>`);
+
+  const journal = journalInRange(input);
+  if (journal.length) {
+    const slots = tally(journal.map((j) => j.slot));
+    const jtags = tally(journal.flatMap((j) => j.tags));
+    out.push(
+      `<h3>Journal summary</h3><p>${journal.length} ${journal.length === 1 ? 'entry' : 'entries'} on ${new Set(journal.map((j) => j.date)).size} days.</p><table><thead><tr><th>Time of day</th><th>Entries</th></tr></thead><tbody>${slots.map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table>${
+        jtags.length ? `<table><thead><tr><th>Tag</th><th>Entries</th></tr></thead><tbody>${jtags.map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</tbody></table>` : ''
+      }`,
+    );
+  }
+
+  const meds = input.labs.meds.filter((m) => m.profileID === profile.id && (m.category === 'mental' || m.kind === 'therapy'));
+  if (meds.length) {
+    const notes = meds.some((m) => m.adherence);
+    out.push(
+      `<h3>Mental health medications &amp; therapy</h3><table><thead><tr><th>Name</th><th>Type</th><th>Dose / session</th><th>Frequency</th><th>Prescriber / therapist</th><th>Started</th><th>Status</th>${notes ? '<th>Adherence notes</th>' : ''}</tr></thead><tbody>${meds
+        .map(
+          (m) =>
+            `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.kind)}</td><td>${esc(m.dose)}</td><td>${esc(m.frequency)}</td><td>${esc(m.prescriber ?? '')}</td><td>${fmtDate(m.startDate)}</td><td>${isActiveMed(m) ? 'Active' : `Stopped ${m.stopDate ? fmtDate(m.stopDate) : ''}`}</td>${notes ? `<td>${esc(m.adherence ?? '')}</td>` : ''}</tr>`,
+        )
+        .join('')}</tbody></table>`,
+    );
+  }
+
+  const topics = input.labs.topics.filter((t) => t.profileID === profile.id);
+  const prepNote = input.prep?.prepNotes[profile.id]?.trim() ?? '';
+  if (topics.length || prepNote) {
+    out.push('<h3>Before the Visit</h3>');
+    if (topics.length)
+      out.push(`<table><thead><tr><th>Topic</th><th>Status</th></tr></thead><tbody>${topics.map((t) => `<tr><td>${esc(t.text)}</td><td>${input.prep?.checkedTopics[t.id] ? 'Raised' : 'To raise'}</td></tr>`).join('')}</tbody></table>`);
+    if (prepNote) out.push(`<p><b>Notes:</b> ${esc(prepNote)}</p>`);
+  }
+
+  const textFields = fields.filter(isPrivateText);
+  const noted = entries.flatMap((e) =>
+    textFields
+      .filter((f) => typeof e.values[f.key] === 'string' && String(e.values[f.key]).trim() !== '')
+      .map((f) => ({ date: dayKey(e.measuredAt), slot: 'Log note', tags: f.label, text: String(e.values[f.key]) })),
+  );
+  const written = noted.length + journal.length;
+  if (!input.includeJournalText) {
+    if (written > 0) out.push(`<p class="muted">${written} written ${written === 1 ? 'entry' : 'entries'} in this period, kept private (journal text is off).</p>`);
+    return out.join('');
+  }
+  const lines = [...noted, ...journal.map((j) => ({ date: j.date, slot: j.slot, tags: j.tags.join(', '), text: j.text }))].sort((x, y) => x.date.localeCompare(y.date));
+  out.push(
+    lines.length
+      ? `<h3>Journal &amp; notes</h3><table><thead><tr><th>Date</th><th>Time of day</th><th>Tags</th><th>Entry</th></tr></thead><tbody>${lines.map((l) => `<tr><td>${fmtDate(localTime(l.date))}</td><td>${esc(l.slot)}</td><td>${esc(l.tags)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>`
+      : '<h3>Journal &amp; notes</h3><p class="muted">No written entries in this period.</p>',
+  );
+  return out.join('');
+}
+
 export function buildReportHTML(input: ReportInput): string {
   const { entries, meals } = sliceInput(input);
   const { profile, sections } = input;
@@ -151,43 +269,7 @@ export function buildReportHTML(input: ReportInput): string {
     parts.push(fieldTable('Training', fieldRows(sectionFields(['training']), entries, input)));
   }
 
-  if (sections.mental) {
-    const mindFields = sectionFields(['mind']);
-    const rated = mindFields.filter((f) => f.type === 'rating');
-    const mean = (key: string) => avg(numbersFor(entries, key));
-    const show = (v: number | undefined) => (v !== undefined ? trimNumber(v, 1) : '—');
-    const episodes = numbersFor(entries, 'mh_episode').filter((v) => v === 1).length;
-    const logged = entries.filter((e) => mindFields.some((f) => e.values[f.key] !== undefined)).length;
-    parts.push('<h2>Mental health &amp; behavior</h2>');
-    parts.push('<p class="muted">Self-rated, 1 low to 5 high. Personal ratings, not a clinical scale.</p>');
-    parts.push(`<div class="kpis">${kpi('Avg mood', show(mean('mh_mood')))}${kpi('Avg anxiety', show(mean('mh_anxiety')))}${kpi('Avg focus', show(mean('mh_focus')))}${kpi('Panic or episode days', logged ? String(episodes) : '—')}</div>`);
-    parts.push(fieldTable('Ratings (1–5)', fieldRows(rated, entries, input)));
-    const tags = (input.mind?.tags ?? []).filter((t) => t.profileID === profile.id);
-    if (tags.length) parts.push(`<h3>Condition tags</h3><p>${tags.map((t) => esc(t.label)).join(' · ')}</p>`);
-    const journal = inWindow((input.mind?.journal ?? []).filter((j) => j.profileID === profile.id), (j) => j.date, input.start, input.end);
-    const noted = entries.filter((e) => typeof e.values.mh_notes === 'string' && String(e.values.mh_notes).trim() !== '');
-    if (input.includeJournalText) {
-      const lines = [
-        ...noted.map((e) => ({ at: e.measuredAt, slot: 'Log note', text: String(e.values.mh_notes) })),
-        ...journal.map((j) => ({ at: j.date, slot: j.slot, text: j.text })),
-      ].sort((x, y) => x.at.localeCompare(y.at));
-      parts.push(
-        lines.length
-          ? `<h3>Journal &amp; notes</h3><table><thead><tr><th>Date</th><th>Slot</th><th>Entry</th></tr></thead><tbody>${lines.map((l) => `<tr><td>${fmtDate(l.at)}</td><td>${esc(l.slot)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>`
-          : '<h3>Journal &amp; notes</h3><p class="muted">No written entries in this period.</p>',
-      );
-    }
-    if (!input.includeJournalText && noted.length + journal.length > 0)
-      parts.push(`<p class="muted">${noted.length + journal.length} written entries in this period, kept private (journal text is off).</p>`);
-    const topics = input.labs.topics.filter((t) => t.profileID === profile.id);
-    const prepNote = input.prep?.prepNotes[profile.id]?.trim() ?? '';
-    if (topics.length || prepNote) {
-      parts.push('<h3>Before the visit</h3>');
-      if (topics.length)
-        parts.push(`<table><thead><tr><th>Topic</th><th>Status</th></tr></thead><tbody>${topics.map((t) => `<tr><td>${esc(t.text)}</td><td>${input.prep?.checkedTopics[t.id] ? 'Raised' : 'To raise'}</td></tr>`).join('')}</tbody></table>`);
-      if (prepNote) parts.push(`<p>${esc(prepNote)}</p>`);
-    }
-  }
+  if (sections.mental) parts.push(mentalSection(input, entries));
 
   if (sections.sleep) {
     const sleep = entries.map((e) => e.sleepHours).filter((v): v is number => typeof v === 'number');
@@ -365,5 +447,22 @@ export function buildCSV(input: ReportInput): string {
     }
   }
   for (const n of on.notes ? notesInRange(input) : []) rows.push([n.date, 'Chart note', 'Note', n.label, '']);
+  if (on.mental) {
+    const pid = input.profile.id;
+    for (const c of (input.customFields ?? []).filter((x) => x.profileID === pid && x.section === 'mind')) {
+      for (const e of entries) {
+        const v = e.values[c.id];
+        if (v === undefined) continue;
+        if (typeof v === 'string' && !input.includeJournalText) continue;
+        rows.push([e.measuredAt, 'Mood & behavior', c.label, v, c.unit ?? '']);
+      }
+    }
+    for (const t of (input.mind?.tags ?? []).filter((x) => x.profileID === pid)) rows.push(['', 'Condition tag (self-chosen)', 'Tag', t.label, '']);
+    for (const m of input.labs.meds.filter((x) => x.profileID === pid && (x.category === 'mental' || x.kind === 'therapy')))
+      rows.push([m.startDate, 'Mental health meds & therapy', m.name, [m.kind, m.dose, m.frequency, m.prescriber, isActiveMed(m) ? 'Active' : 'Stopped'].filter(Boolean).join(' · '), '']);
+    const journal = journalInRange(input);
+    for (const j of input.includeJournalText ? journal : []) rows.push([j.date, 'Journal', `${j.slot}${j.tags.length ? ` · ${j.tags.join('; ')}` : ''}`, j.text, '']);
+    if (!input.includeJournalText && journal.length) rows.push(['', 'Journal', 'Entries in period (text kept private)', journal.length, '']);
+  }
   return rows.map((r) => r.map(csvCell).join(',')).join('\n');
 }

@@ -6,9 +6,11 @@ import { PANELS } from '@/features/labs/utils/lab-catalog';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { readMarker, type MarkerReading } from '@/features/labs/utils/lab-display';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
+import { useSettingsStore } from '@/features/settings/store/settings-store';
 
 export type PanelMode = 'recent' | 'trends' | 'all';
 export type ActiveMode = 'active' | 'all';
+export type MedFilter = 'all' | 'mental';
 
 export interface PanelView {
   panel: PanelDef;
@@ -36,6 +38,8 @@ export function useLabsScreen() {
   const [medMode, setMedMode] = useState<ActiveMode>('active');
   const [condMode, setCondMode] = useState<ActiveMode>('active');
   const [medsOpen, setMedsOpen] = useState(true);
+  const [medFilter, setMedFilter] = useState<MedFilter>('all');
+  const mentalOn = useSettingsStore((s) => s.purposes.includes('mental'));
   const [condOpen, setCondOpen] = useState(true);
 
   const sel = useSelection();
@@ -67,7 +71,10 @@ export function useLabsScreen() {
   });
   const hiddenCount = views.filter((v) => v.panel.tier === 'expanded' && (panelMode === 'all' || v.count > 0)).length;
 
-  const myMeds = meds.filter((m) => m.profileID === profile.id).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const filter: MedFilter = mentalOn ? medFilter : 'all';
+  const myMeds = meds
+    .filter((m) => m.profileID === profile.id && (filter === 'all' || m.category === 'mental'))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
   const myConditions = conditions.filter((c) => c.profileID === profile.id);
 
   return {
@@ -85,6 +92,9 @@ export function useLabsScreen() {
     meds: medMode === 'active' ? myMeds.filter(isActiveMed) : myMeds,
     medMode,
     setMedMode,
+    medFilter: filter,
+    setMedFilter,
+    mentalOn,
     medsOpen,
     setMedsOpen,
     conditions: condMode === 'active' ? myConditions.filter(isActiveCondition) : myConditions,

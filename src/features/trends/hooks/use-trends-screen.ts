@@ -70,7 +70,7 @@ export function useTrendsScreen() {
     ...notes.map((n) => ({ id: `note-${n.id}`, t: localTime(n.date), label: n.label, detail: 'Note', tone: 'amber' as const, kind: 'note' as const })),
   ].sort((a, b) => a.t - b.t);
   const markers = allMarkers.filter((m) => m.t >= startOfDay(chartStart).getTime() && m.t <= endOfDay(now).getTime());
-  const isMed = (m: ChartMarker) => m.kind === 'medication' || m.kind === 'supplement' || m.kind === 'treatment';
+  const isMed = (m: ChartMarker) => m.kind === 'medication' || m.kind === 'supplement' || m.kind === 'treatment' || m.kind === 'therapy';
   const medEvents = (markers.some(isMed) ? markers : allMarkers).filter(isMed).slice(-4).reverse();
   const isExam = (m: ChartMarker) => m.kind === 'exam' || m.kind === 'lab';
   const examEvents = allMarkers.filter(isExam).slice(-4).reverse();

@@ -1,5 +1,5 @@
 import type { LabsState } from '@/features/labs/types/labs';
-import type { LogEntry } from '@/features/log/types/log';
+import type { CustomField, LogEntry } from '@/features/log/types/log';
 import type { Meal } from '@/features/nutrition/types/nutrition';
 import type { ReportSection } from '@/features/prefs/store/prefs-store';
 import type { Profile } from '@/features/profile/types/profile';
@@ -14,11 +14,13 @@ export interface ReportInput {
   end: Date;
   sections: Record<ReportSection, boolean>;
   entries: LogEntry[];
+  /** Custom metrics, so the mental section can list ones filed under mind. */
+  customFields?: CustomField[];
   meals: Meal[];
   labs: Pick<LabsState, 'results' | 'ranges' | 'customMarkers' | 'meds' | 'conditions' | 'topics'>;
   /** Saved Trends chart notes, all profiles; the report filters by profile and calendar day. */
   notes?: ChartNote[];
-  /** Journal and condition tags for the mental section. Empty until the journal ships. */
+  /** Journal and condition tags for the mental section. Journal lines carry slot labels; tags are each profile's active condition tags. */
   mind?: MindReport;
   /** Doctor prep from Labs: topics ticked as raised, and the free-text visit notes. */
   prep?: { checkedTopics: Record<string, boolean>; prepNotes: Record<string, string> };
@@ -31,6 +33,7 @@ export interface MindJournalLine {
   date: string;
   slot: string;
   text: string;
+  tags: string[];
 }
 
 export interface MindReport {

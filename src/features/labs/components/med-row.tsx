@@ -11,6 +11,7 @@ const ICON: Record<Med['kind'], { name: IconName; color: string }> = {
   medication: { name: 'pill', color: Palette.rose },
   supplement: { name: 'leaf', color: Palette.mint },
   treatment: { name: 'bandage', color: Palette.sky },
+  therapy: { name: 'account-voice', color: Palette.violet },
 };
 
 export function MedRow({ med, onPress }: { med: Med; onPress: () => void }) {
@@ -23,9 +24,7 @@ export function MedRow({ med, onPress }: { med: Med; onPress: () => void }) {
         <Text className={active ? 'text-sm font-semibold text-foreground' : 'text-sm font-semibold text-muted line-through'}>
           {med.name}
         </Text>
-        <Text className="text-xs text-lavender">
-          {active ? med.purpose : 'Stopped'}
-        </Text>
+        <Text className="text-xs text-lavender">{[active ? med.purpose : 'Stopped', med.category === 'mental' ? 'Mental health' : null, med.prescriber || null].filter(Boolean).join(' · ')}</Text>
       </View>
       <View className="w-20">
         <Text className="text-sm text-foreground">{med.dose}</Text>

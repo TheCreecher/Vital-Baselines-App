@@ -22,7 +22,7 @@ type TrendChartProps = {
 };
 
 const PAD = { l: 34, r: 34, t: 30, b: 22 };
-const MARKER_ICON: Record<ChartMarker['kind'], IconName> = { medication: 'pill', supplement: 'pill', treatment: 'medical-bag', condition: 'clipboard-pulse-outline', exam: 'glasses', lab: 'flask-outline', note: 'note-text-outline' };
+const MARKER_ICON: Record<ChartMarker['kind'], IconName> = { medication: 'pill', supplement: 'pill', treatment: 'medical-bag', therapy: 'account-voice', condition: 'clipboard-pulse-outline', exam: 'glasses', lab: 'flask-outline', note: 'note-text-outline' };
 const TONE_BORDER: Record<ChartMarker['tone'], string> = { violet: 'border-violet', mint: 'border-mint', rose: 'border-rose', amber: 'border-amber' };
 const TONE_TEXT: Record<ChartMarker['tone'], string> = { violet: 'text-violet', mint: 'text-mint', rose: 'text-rose', amber: 'text-amber' };
 const markerColor = (tone: ChartMarker['tone']): string => ({ violet: Palette.violet, mint: Palette.mint, rose: Palette.rose, amber: Palette.amber })[tone];

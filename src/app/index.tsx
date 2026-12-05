@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
@@ -23,6 +24,7 @@ import { measureDue } from '@/features/log/utils/cadence';
 import { CADENCE_SECTIONS, sectionByID } from '@/features/log/utils/catalog';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { SECTION_PURPOSE, sectionKeys } from '@/features/selection/utils/pick-catalog';
+import { JournalCard } from '@/features/mind/components/journal-card';
 import { OuraCard } from '@/features/wearables/components/oura-card';
 import { useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import type { Purpose } from '@/features/settings/types/settings-state';
@@ -65,10 +67,11 @@ export default function LogScreen() {
   const hasLabs = sel.active ? allowed('vision') || labKeys : purposes.includes('labs');
   const showSession = sel.active ? sel.keys.some((k) => k.startsWith('session:')) : purposes.includes('health');
   const daily = CADENCE_SECTIONS.daily.filter(allowed);
+  const showJournal = purposes.includes('mental') && (!sel.active || sel.isOn('mind:journal'));
   const periodic = CADENCE_SECTIONS.periodic.filter(allowed);
   const tabs = (
     [
-      { id: 'daily', show: daily.length > 0 || showSession },
+      { id: 'daily', show: daily.length > 0 || showSession || showJournal },
       { id: 'periodic', show: periodic.length > 0 },
       { id: 'exams', show: hasLabs },
     ] as const
@@ -103,7 +106,8 @@ export default function LogScreen() {
     );
   };
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
+      bottomOffset={96}
       className="flex-1 bg-background"
       contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5"
       keyboardShouldPersistTaps="handled">
@@ -148,6 +152,7 @@ export default function LogScreen() {
           {showSession ? <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} /> : null}
           {allowed('wearable') ? <OuraCard profileID={profile.id} /> : null}
           {daily.map(drawer)}
+          {showJournal ? <JournalCard profileID={profile.id} /> : null}
         </>
       ) : null}
       {cadence === 'periodic' ? (
@@ -202,6 +207,6 @@ export default function LogScreen() {
         <Text className="flex-1 text-xs text-muted">Not a diagnostic tool. Track your data, not your diagnosis.</Text>
       </View>
       <SaveEntryButton onSave={save} disabled={!hasData} />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
