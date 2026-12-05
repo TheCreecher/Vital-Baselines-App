@@ -63,6 +63,15 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
   const ptsA = a.map((p) => ({ x: x(p.t), y: ya(p.v) }));
   const ptsB = (b ?? []).map((p) => ({ x: x(p.t), y: yb(p.v) }));
   const visibleMarkers = markers.filter((m) => m.t >= t0 && m.t <= t1);
+  const pills: { m: ChartMarker; extra: number }[] = [];
+  for (const m of visibleMarkers.slice(-4)) {
+    const last = pills[pills.length - 1];
+    if (last && Math.abs(x(m.t) - x(last.m.t)) < 96) {
+      pills[pills.length - 1] = { m: last.m.kind === 'lab' || last.m.kind === 'exam' ? last.m : m, extra: last.extra + 1 };
+      continue;
+    }
+    pills.push({ m, extra: 0 });
+  }
   const dots = a.length <= 32;
   const dateTicks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => t0 + f * (t1 - t0));
 
@@ -101,14 +110,14 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
               {fmtShort(t)}
             </Text>
           ))}
-          {visibleMarkers.slice(-3).map((m) => (
+          {pills.map(({ m, extra }) => (
             <View
               key={`p${m.id}`}
               className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : cn('border bg-ink', TONE_BORDER[m.tone]))}
               style={{ top: 0, left: Math.min(width - 96, Math.max(0, x(m.t) - 44)) }}>
               <Icon name={MARKER_ICON[m.kind]} size={11} color={m.tone === 'violet' ? Palette.white : MARKER_COLOR[m.tone]} />
               <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : TONE_TEXT[m.tone])} numberOfLines={1}>
-                {m.label}
+                {extra > 0 ? `${m.label} +${extra}` : m.label}
               </Text>
             </View>
           ))}

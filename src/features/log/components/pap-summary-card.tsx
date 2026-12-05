@@ -26,7 +26,7 @@ export function PapSummaryCard({ entries, now }: { entries: LogEntry[]; now: num
     { label: 'Avg usage', key: 'pap_usage', unit: 'h' },
     { label: 'Nights ≥ 4 h', text: s.compliance !== undefined ? `${trimNumber(s.compliance * 100, 0)}%` : '—' },
     { label: 'Awakenings', key: 'awakenings', digits: 1, unit: '/night' },
-    { label: 'Pressure min–max', text: v.pressure_min !== undefined ? `${f('pressure_min')}–${f('pressure_max')}` : '—', unit: 'cmH₂O' },
+    { label: 'Pressure', text: v.pressure_min !== undefined ? `${f('pressure_min')}–${f('pressure_max')}` : '—', unit: 'cmH₂O' },
     { label: '95th pressure', key: 'pressure_p95', unit: 'cmH₂O' },
     { label: 'At wake-up', key: 'pressure_wake', unit: 'cmH₂O' },
   ];
