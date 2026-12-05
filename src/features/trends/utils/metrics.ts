@@ -1,8 +1,11 @@
+import type { LabResult } from '@/features/labs/types/labs';
+import { MARKERS } from '@/features/labs/utils/lab-catalog';
 import type { LogEntry } from '@/features/log/types/log';
 import { fieldByKey } from '@/features/log/utils/catalog';
 import { netCarbs } from '@/features/nutrition/store/nutrition-store';
 import type { Meal } from '@/features/nutrition/types/nutrition';
 import type { Units } from '@/features/profile/types/profile';
+import type { OuraDay } from '@/features/wearables/types/wearables';
 import type { MetricDef, Point, RangeID, Series } from '@/features/trends/types/trends';
 import { MS, dayKey, startOfDay } from '@/lib/dates';
 import { unitSpec } from '@/lib/units';
@@ -22,6 +25,10 @@ export const METRICS: MetricDef[] = [
   { id: 'ahi', label: 'AHI', group: 'Sleep & PAP', icon: 'weather-windy' },
   { id: 'pap_usage', label: 'PAP usage', group: 'Sleep & PAP', icon: 'clock-outline' },
   { id: 'spo2_min', label: 'SpO₂ minimum', group: 'Sleep & PAP', icon: 'water-percent' },
+  { id: 'oura_sleep', label: 'Oura sleep', group: 'Wearable', icon: 'ring' },
+  { id: 'oura_hrv', label: 'Oura HRV', group: 'Wearable', icon: 'heart-flash' },
+  { id: 'oura_readiness', label: 'Oura readiness', group: 'Wearable', icon: 'gauge' },
+  { id: 'oura_steps', label: 'Oura steps', group: 'Wearable', icon: 'walk' },
   { id: 'fasting', label: 'Fasting window', group: 'Nutrition', icon: 'timer-sand' },
   { id: 'n_calories', label: 'Calories', group: 'Nutrition', icon: 'fire' },
   { id: 'n_protein', label: 'Protein', group: 'Nutrition', icon: 'dumbbell' },
@@ -36,6 +43,20 @@ export const METRICS: MetricDef[] = [
   { id: 'stress', label: 'Stress', group: 'Energy', icon: 'head-flash-outline' },
   { id: 'steps', label: 'Steps', group: 'Training', icon: 'walk' },
   { id: 'train_minutes', label: 'Training minutes', group: 'Training', icon: 'run' },
+  { id: 'eye_strain', label: 'Eye strain', group: 'Vision', icon: 'eye' },
+  { id: 'eye_dryness', label: 'Eye dryness', group: 'Vision', icon: 'eye-outline' },
+  { id: 'eye_clarity', label: 'Vision clarity', group: 'Vision', icon: 'eye-check-outline' },
+  { id: 'lab_ldl', label: 'LDL-C', group: 'Labs', icon: 'flask-outline' },
+  { id: 'lab_hdl', label: 'HDL-C', group: 'Labs', icon: 'flask-outline' },
+  { id: 'lab_trig', label: 'Triglycerides', group: 'Labs', icon: 'flask-outline' },
+  { id: 'lab_total_chol', label: 'Total cholesterol', group: 'Labs', icon: 'flask-outline' },
+  { id: 'lab_a1c', label: 'HbA1c', group: 'Labs', icon: 'water-percent' },
+  { id: 'lab_glucose', label: 'Fasting glucose', group: 'Labs', icon: 'water-percent' },
+  { id: 'lab_alt', label: 'ALT', group: 'Labs', icon: 'flask-outline' },
+  { id: 'lab_vitd', label: 'Vitamin D', group: 'Labs', icon: 'white-balance-sunny' },
+  { id: 'lab_tsh', label: 'TSH', group: 'Labs', icon: 'flask-outline' },
+  { id: 'lab_hscrp', label: 'hs-CRP', group: 'Labs', icon: 'flask-outline' },
+  { id: 'lab_total_t', label: 'Testosterone', group: 'Labs', icon: 'flask-outline' },
 ];
 
 export const metricByID = (id: string) => METRICS.find((m) => m.id === id) ?? METRICS[0];
@@ -48,8 +69,39 @@ const NUTRITION: Record<string, { unit: string; pick: (m: Meal) => number }> = {
   n_fiber: { unit: 'g', pick: (m) => m.fiberSoluble + m.fiberInsoluble },
 };
 
-export function buildSeries(id: string, entries: LogEntry[], meals: Meal[], profileID: string, units: Units): Series {
+const OURA: Record<string, { unit: string; digits: number; pick: (d: OuraDay) => number | undefined }> = {
+  oura_sleep: { unit: 'h', digits: 1, pick: (d) => d.sleepHours },
+  oura_hrv: { unit: 'ms', digits: 0, pick: (d) => d.hrv },
+  oura_readiness: { unit: 'score', digits: 0, pick: (d) => d.readiness },
+  oura_steps: { unit: 'steps', digits: 0, pick: (d) => d.steps },
+};
+
+export interface SeriesContext {
+  labs?: LabResult[];
+  oura?: OuraDay[];
+}
+
+export function buildSeries(id: string, entries: LogEntry[], meals: Meal[], profileID: string, units: Units, ctx: SeriesContext = {}): Series {
   const metric = metricByID(id);
+  if (id.startsWith('lab_')) {
+    const key = id.slice(4);
+    const marker = MARKERS.find((m) => m.key === key);
+    const spec = unitSpec(marker?.unitKind, marker?.unit, units, marker?.digits ?? 1);
+    const points = (ctx.labs ?? [])
+      .filter((r) => r.profileID === profileID && typeof r.values[key] === 'number')
+      .map((r) => ({ t: new Date(r.date).getTime(), v: spec.toDisplay(r.values[key]) }))
+      .sort((a, b) => a.t - b.t);
+    return { metric, unit: spec.label, digits: spec.digits, points };
+  }
+  const oura = OURA[id];
+  if (oura) {
+    const points: Point[] = [];
+    for (const d of ctx.oura ?? []) {
+      const v = d.profileID === profileID ? oura.pick(d) : undefined;
+      if (typeof v === 'number') points.push({ t: startOfDay(d.date).getTime() + 8 * MS.hour, v });
+    }
+    return { metric, unit: oura.unit, digits: oura.digits, points: points.sort((a, b) => a.t - b.t) };
+  }
   const nut = NUTRITION[id];
   if (nut) {
     const byDay = new Map<string, number>();

@@ -71,6 +71,7 @@ export function useLabsScreen() {
   return {
     profile,
     units,
+    views,
     visiblePanels,
     panelMode,
     setPanelMode,

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Icon } from '@/components/icon-badge';
+import { Icon, type IconName } from '@/components/icon-badge';
 import { Palette } from '@/constants/theme';
 import type { ChartMarker, Point } from '@/features/trends/types/trends';
 import { fmtTick, scaleFor } from '@/features/trends/utils/scale';
@@ -22,6 +22,9 @@ type TrendChartProps = {
 };
 
 const PAD = { l: 34, r: 34, t: 30, b: 22 };
+const MARKER_ICON: Record<ChartMarker['kind'], IconName> = { medication: 'pill', supplement: 'pill', treatment: 'medical-bag', condition: 'clipboard-pulse-outline', exam: 'glasses', lab: 'flask-outline' };
+const TONE_BORDER: Record<ChartMarker['tone'], string> = { violet: 'border-violet', mint: 'border-mint', rose: 'border-rose', amber: 'border-amber' };
+const TONE_TEXT: Record<ChartMarker['tone'], string> = { violet: 'text-violet', mint: 'text-mint', rose: 'text-rose', amber: 'text-amber' };
 const MARKER_COLOR: Record<ChartMarker['tone'], string> = { violet: Palette.violet, mint: Palette.mint, rose: Palette.rose, amber: Palette.amber };
 
 function smoothPath(pts: { x: number; y: number }[]) {
@@ -101,10 +104,10 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
           {visibleMarkers.slice(-3).map((m) => (
             <View
               key={`p${m.id}`}
-              className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : 'border border-mint bg-ink')}
+              className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : cn('border bg-ink', TONE_BORDER[m.tone]))}
               style={{ top: 0, left: Math.min(width - 96, Math.max(0, x(m.t) - 44)) }}>
-              <Icon name="pill" size={11} color={m.tone === 'violet' ? Palette.white : MARKER_COLOR[m.tone]} />
-              <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : 'text-mint')} numberOfLines={1}>
+              <Icon name={MARKER_ICON[m.kind]} size={11} color={m.tone === 'violet' ? Palette.white : MARKER_COLOR[m.tone]} />
+              <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : TONE_TEXT[m.tone])} numberOfLines={1}>
                 {m.label}
               </Text>
             </View>

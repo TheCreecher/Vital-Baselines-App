@@ -5,7 +5,8 @@ import type { FieldValue, LogEntry } from '@/features/log/types/log';
 import { DEFAULT_TARGETS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Meal, MealImage, MealSlot, Nutrients, SavedMeal } from '@/features/nutrition/types/nutrition';
 import { SEED_PROFILE_ID, useProfileStore } from '@/features/profile/store/profile-store';
-import { daysAgo } from '@/lib/dates';
+import { useWearablesStore } from '@/features/wearables/store/wearables-store';
+import { dayKey, daysAgo } from '@/lib/dates';
 
 let s = 20261205;
 function rand(): number {
@@ -182,7 +183,8 @@ function seedLog(): void {
         gl_os_axis: '85',
         rx_pd: 66,
         lens_material: 'Polycarbonate · anti-glare',
-        last_exam: 'Nov 2026',
+        exam_date: daysAgo(d, 10).toISOString(),
+        exam_kind: 'Annual exam',
       });
     }
     if (rand() < 0.45) {
@@ -317,7 +319,31 @@ function seedLabs(): void {
   });
 }
 
+function seedOura() {
+  const days = [];
+  for (let d = 30; d >= 1; d -= 1) {
+    const sleep = r1(6.4 + jitter(0.9));
+    const deep = r1(sleep * (0.17 + jitter(0.03)));
+    const rem = r1(sleep * (0.21 + jitter(0.03)));
+    days.push({
+      date: dayKey(daysAgo(d)),
+      sleepHours: sleep,
+      deepHours: deep,
+      remHours: rem,
+      lightHours: r1(sleep - deep - rem),
+      awakeHours: r1(0.6 + jitter(0.25)),
+      hrv: r0(34 + jitter(7) + (30 - d) * 0.15),
+      sleepScore: r0(72 + jitter(8)),
+      readiness: r0(74 + jitter(9)),
+      steps: r0(5200 + jitter(2600)),
+      activeCalories: r0(260 + jitter(110)),
+    });
+  }
+  useWearablesStore.getState().seedSample(P, days);
+}
+
 export function seedIfNeeded(): void {
+  if (!useWearablesStore.getState().seeded) seedOura();
   if (useProfileStore.getState().seeded) return;
   seedLog();
   seedNutrition();

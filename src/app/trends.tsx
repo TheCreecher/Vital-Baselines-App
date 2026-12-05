@@ -108,6 +108,27 @@ export default function TrendsScreen() {
         </View>
       </Card>
 
+      <Card compact>
+        <View className="gap-2">
+          <View className="flex-row items-center gap-2">
+            <Icon name="calendar-star" size={20} color={Palette.lavender} />
+            <Text className="flex-1 text-sm font-semibold text-foreground">Exams & lab draws</Text>
+            <Text className="text-xs text-muted">Shown on the chart</Text>
+          </View>
+          {s.examEvents.length === 0 ? <Text className="text-xs text-muted">No eye exams or lab results logged yet.</Text> : null}
+          {s.examEvents.map((m) => (
+            <View key={m.id} className="flex-row items-center gap-2 border-t border-border py-2">
+              <Icon name={m.kind === 'lab' ? 'flask-outline' : 'glasses'} size={14} color={m.kind === 'lab' ? Palette.rose : Palette.amber} />
+              <Text className="w-24 text-xs text-muted">{fmtDate(m.t)}</Text>
+              <Text className="text-sm text-foreground">{m.label}</Text>
+              <Text className="flex-1 text-right text-xs text-lavender" numberOfLines={1}>
+                {m.detail}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+
       <Pressable accessibilityRole="button" onPress={() => setPicker(true)}>
         <Card compact>
           <View className="flex-row items-center gap-3">

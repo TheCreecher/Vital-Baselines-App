@@ -1,11 +1,15 @@
 import { useState } from 'react';
 
 import { useLabsStore } from '@/features/labs/store/labs-store';
+import type { LogEntry } from '@/features/log/types/log';
 import { profileEntries, useLogStore } from '@/features/log/store/log-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
 import type { ChartMarker, RangeID } from '@/features/trends/types/trends';
 import { buildSeries, deltas, inRange, perEntryChanges, rangeStart } from '@/features/trends/utils/metrics';
+import { useWearablesStore } from '@/features/wearables/store/wearables-store';
+import { examDateOf } from '@/features/exams/utils/rx';
+import { panelByID } from '@/features/labs/utils/lab-catalog';
 import { fmtShort } from '@/lib/dates';
 import { trimNumber } from '@/lib/units';
 
@@ -16,6 +20,8 @@ export function useTrendsScreen() {
   const meals = useNutritionStore((s) => s.meals);
   const meds = useLabsStore((s) => s.meds);
   const conditions = useLabsStore((s) => s.conditions);
+  const results = useLabsStore((s) => s.results);
+  const ouraDays = useWearablesStore((s) => s.days);
   const [range, setRange] = useState<RangeID>('7D');
   const [metricA, setMetricA] = useState('weight');
   const [metricB, setMetricB] = useState<string | null>('n_net');
@@ -23,8 +29,9 @@ export function useTrendsScreen() {
   const now = Date.now();
   const entries = profileEntries(allEntries, profile.id);
   const start = rangeStart(range, now);
-  const seriesA = buildSeries(metricA, entries, meals, profile.id, units);
-  const seriesB = metricB ? buildSeries(metricB, entries, meals, profile.id, units) : null;
+  const ctx = { labs: results, oura: ouraDays };
+  const seriesA = buildSeries(metricA, entries, meals, profile.id, units, ctx);
+  const seriesB = metricB ? buildSeries(metricB, entries, meals, profile.id, units, ctx) : null;
   const visibleA = inRange(seriesA.points, start);
   const visibleB = seriesB ? inRange(seriesB.points, start) : [];
   const chartStart = Number.isFinite(start) ? start : (seriesA.points[0]?.t ?? now - 86400000);
@@ -43,9 +50,14 @@ export function useTrendsScreen() {
     ...conditions
       .filter((c) => c.profileID === profile.id)
       .map((c) => ({ id: c.id, t: new Date(c.diagnosedAt).getTime(), label: c.name, detail: 'Diagnosed', tone: c.tone, kind: 'condition' as const })),
+    ...examMarkers(entries),
+    ...labMarkers(results, profile.id),
   ].sort((a, b) => a.t - b.t);
   const markers = allMarkers.filter((m) => m.t >= chartStart && m.t <= now);
-  const medEvents = (markers.length ? markers : allMarkers.slice(-3)).filter((m) => m.kind !== 'condition').slice(-4).reverse();
+  const isMed = (m: ChartMarker) => m.kind === 'medication' || m.kind === 'supplement' || m.kind === 'treatment';
+  const medEvents = (markers.some(isMed) ? markers : allMarkers).filter(isMed).slice(-4).reverse();
+  const isExam = (m: ChartMarker) => m.kind === 'exam' || m.kind === 'lab';
+  const examEvents = allMarkers.filter(isExam).slice(-4).reverse();
 
   const dA = deltas(seriesA.points, visibleA);
   const dB = seriesB ? deltas(seriesB.points, visibleB) : null;
@@ -68,12 +80,38 @@ export function useTrendsScreen() {
     now,
     markers,
     medEvents,
+    examEvents,
     dA,
     dB,
     changes,
     insight,
     animateKey: `${range}-${metricA}-${metricB ?? ''}-${visibleA.length}`,
   };
+}
+
+function examMarkers(entries: LogEntry[]): ChartMarker[] {
+  return entries
+    .filter((e) => typeof e.values.exam_date === 'string' || Object.keys(e.values).some((k) => k.startsWith('gl_') || k.startsWith('cl_')))
+    .map((e) => ({
+      id: `exam-${e.id}`,
+      t: new Date(examDateOf(e)).getTime(),
+      label: 'Eye exam',
+      detail: typeof e.values.exam_kind === 'string' ? e.values.exam_kind : 'Rx updated',
+      tone: 'amber' as const,
+      kind: 'exam' as const,
+    }));
+}
+
+function labMarkers(results: { id: string; profileID: string; panelID: Parameters<typeof panelByID>[0]; date: string }[], profileID: string): ChartMarker[] {
+  const byDay = new Map<string, { t: number; panels: string[]; id: string }>();
+  for (const r of results) {
+    if (r.profileID !== profileID) continue;
+    const day = r.date.slice(0, 10);
+    const cur = byDay.get(day) ?? { t: new Date(r.date).getTime(), panels: [], id: r.id };
+    cur.panels.push(panelByID(r.panelID).short);
+    byDay.set(day, cur);
+  }
+  return [...byDay.values()].map((d) => ({ id: `lab-${d.id}`, t: d.t, label: 'Lab draw', detail: d.panels.join(' · '), tone: 'rose' as const, kind: 'lab' as const }));
 }
 
 function buildInsight(

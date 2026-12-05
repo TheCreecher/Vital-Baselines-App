@@ -10,7 +10,7 @@ export interface Point {
 export interface MetricDef {
   id: string;
   label: string;
-  group: 'Body' | 'Vitals' | 'Sleep & PAP' | 'Nutrition' | 'Hydration' | 'Energy' | 'Training';
+  group: 'Body' | 'Vitals' | 'Sleep & PAP' | 'Wearable' | 'Nutrition' | 'Hydration' | 'Energy' | 'Vision' | 'Training' | 'Labs';
   icon: IconName;
 }
 
@@ -27,5 +27,5 @@ export interface ChartMarker {
   label: string;
   detail: string;
   tone: 'violet' | 'mint' | 'rose' | 'amber';
-  kind: 'medication' | 'supplement' | 'treatment' | 'condition';
+  kind: 'medication' | 'supplement' | 'treatment' | 'condition' | 'exam' | 'lab';
 }

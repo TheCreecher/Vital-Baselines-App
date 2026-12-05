@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { DateField } from '@/components/date-field';
 import { FieldInput } from '@/components/field-input';
 import { Pressable } from '@/components/pressable';
 import type { FieldDef, FieldValue, LogEntry } from '@/features/log/types/log';
 import type { Units } from '@/features/profile/types/profile';
 import { cn } from '@/lib/cn';
-import { fmtShort } from '@/lib/dates';
+import { fmtDate, fmtShort } from '@/lib/dates';
 import { parseNumber, trimNumber, unitSpec } from '@/lib/units';
 
 type FieldRowProps = {
@@ -48,7 +49,7 @@ export function FieldRow({ field, value, previous, units, onChange, label }: Fie
 }
 
 function displayOf(v: FieldValue, field: FieldDef, toDisplay: (n: number) => number, digits: number): string {
-  if (typeof v === 'string') return v;
+  if (typeof v === 'string') return field.type === 'date' ? fmtDate(v) : v;
   if (field.type === 'rating') return `${v}/5`;
   return trimNumber(toDisplay(v), digits);
 }
@@ -81,6 +82,14 @@ function FieldControl({ field, value, onChange, toDisplay, fromDisplay, digits, 
             </Pressable>
           );
         })}
+      </View>
+    );
+  }
+  if (field.type === 'date') {
+    return (
+      <View className="flex-row items-center gap-2">
+        <DateField className="flex-1" value={typeof value === 'string' ? new Date(value) : new Date()} maximumDate={new Date()} onChange={(d) => onChange(d.toISOString())} />
+        {typeof value === 'string' ? null : <Text className="text-xs text-dim">Not set · defaults to entry date</Text>}
       </View>
     );
   }

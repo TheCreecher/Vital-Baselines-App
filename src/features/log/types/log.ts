@@ -1,6 +1,6 @@
 import type { UnitKind } from '@/features/profile/types/profile';
 
-export type FieldType = 'number' | 'text' | 'rating' | 'select';
+export type FieldType = 'number' | 'text' | 'rating' | 'select' | 'date';
 export type Tier = 'core' | 'expanded';
 
 export interface FieldDef {
@@ -21,7 +21,10 @@ export interface FieldDef {
   signed?: boolean;
 }
 
-export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'vision' | 'training';
+export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'eyes' | 'vision' | 'training';
+
+export type Cadence = 'daily' | 'periodic' | 'exams';
+export type MeasureCadence = 'monthly' | 'biannual';
 
 export interface SummaryItem {
   label: string;
@@ -82,6 +85,8 @@ export interface LogState {
   customFields: CustomField[];
   customTags: string[];
   celebratedStreak: Record<string, boolean>;
+  measureCadence: Record<string, MeasureCadence>;
+  setMeasureCadence: (profileID: string, c: MeasureCadence) => void;
   setDraftValue: (profileID: string, key: string, value: FieldValue | undefined) => void;
   setDraftMeta: (profileID: string, patch: Partial<Omit<Draft, 'values' | 'tags'>>) => void;
   toggleTag: (profileID: string, tag: string) => void;

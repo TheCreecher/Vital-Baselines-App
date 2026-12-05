@@ -13,7 +13,7 @@ export const sqliteStorage: StateStorage = {
   },
 };
 
-export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs'] as const;
+export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs', 'vl-wearables'] as const;
 
 export function readAllStores(): Record<string, unknown> {
   const out: Record<string, unknown> = {};

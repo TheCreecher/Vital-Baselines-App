@@ -14,6 +14,7 @@ import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/la
 import { PANELS } from '@/features/labs/utils/lab-catalog';
 import { useLogStore } from '@/features/log/store/log-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
+import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { usePrefsStore } from '@/features/prefs/store/prefs-store';
 import { useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
@@ -206,6 +207,7 @@ export function useExportScreen() {
             useNutritionStore.persist.rehydrate(),
             useLabsStore.persist.rehydrate(),
             usePrefsStore.persist.rehydrate(),
+            useWearablesStore.persist.rehydrate(),
           ]).then(() => {
             Presets.System.notificationSuccess();
             Alert.alert('Backup restored', 'Your data has been restored from the backup.');

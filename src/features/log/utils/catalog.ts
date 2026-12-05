@@ -56,6 +56,13 @@ export const SECTIONS: SectionDef[] = [
       { label: 'Usage', icon: 'clock-outline', key: 'pap_usage' },
     ],
     fields: [
+      {
+        key: 'pap_report',
+        label: 'Report covers',
+        type: 'select',
+        tier: 'core',
+        options: ['One night', '30-day report', '90-day report', '365-day report'],
+      },
       n('ahi', 'Overall AHI', 'core', { unit: 'events/hr' }),
       n('ahi_events', 'Apnea + hypopnea events', 'core', { digits: 0 }),
       n('awakenings', 'Nighttime awakenings', 'core', { digits: 0 }),
@@ -195,11 +202,13 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'vision',
-    title: 'Eye health & vision',
-    icon: 'eye',
+    title: 'Eyeglass & contact Rx',
+    icon: 'glasses',
     tint: 'violet',
-    subtitle: 'Vision · Eye pressure · Screen time',
+    subtitle: 'SPH · CYL · AXIS · ADD · PRISM · BC · DIA · PD',
     fields: [
+      { key: 'exam_date', label: 'Exam date', type: 'date', tier: 'core', group: 'Exam' },
+      { key: 'exam_kind', label: 'Exam type', type: 'select', tier: 'core', group: 'Exam', options: ['Annual exam', 'Contact fitting', 'Follow-up', 'Urgent visit'] },
       t('va_od_cc', 'Acuity OD (right) corrected', 'core', { group: 'Visual acuity', placeholder: '20/20' }),
       t('va_os_cc', 'Acuity OS (left) corrected', 'core', { group: 'Visual acuity', placeholder: '20/20' }),
       t('va_ou_cc', 'Acuity OU (both) corrected', 'expanded', { group: 'Visual acuity', placeholder: '20/15' }),
@@ -208,11 +217,6 @@ export const SECTIONS: SectionDef[] = [
       t('va_ou_sc', 'Acuity OU uncorrected', 'expanded', { group: 'Visual acuity', placeholder: '20/30' }),
       n('iop_od', 'Eye pressure OD', 'core', { unit: 'mmHg', group: 'Eye pressure' }),
       n('iop_os', 'Eye pressure OS', 'core', { unit: 'mmHg', group: 'Eye pressure' }),
-      n('screen_time', 'Screen time', 'core', { unit: 'h', group: 'Comfort' }),
-      r('eye_strain', 'Eye strain', 'core', { group: 'Comfort' }),
-      r('eye_dryness', 'Dryness', 'expanded', { group: 'Comfort' }),
-      r('eye_glare', 'Glare / halos', 'expanded', { group: 'Comfort' }),
-      r('eye_floaters', 'Floaters', 'expanded', { group: 'Comfort' }),
       ...(['OD', 'OS'] as const).flatMap((eye) =>
         (['Glasses', 'Contacts'] as const).flatMap((kind) => {
           const p = `${kind === 'Glasses' ? 'gl' : 'cl'}_${eye.toLowerCase()}`;
@@ -236,7 +240,30 @@ export const SECTIONS: SectionDef[] = [
       n('rx_pd', 'Rx PD', 'core', { unit: 'mm', group: 'Glasses Rx' }),
       t('lens_material', 'Lens material / modality', 'expanded', { group: 'Lenses', placeholder: 'Polycarbonate · daily disposable' }),
       t('wear_schedule', 'Wear schedule', 'expanded', { group: 'Lenses', placeholder: '14 h/day' }),
-      t('last_exam', 'Last eye exam', 'expanded', { group: 'Lenses', placeholder: 'Mar 2026' }),
+      t('exam_notes', 'Exam notes', 'expanded', { group: 'Exam', placeholder: 'Dilated · retina clear' }),
+    ],
+  },
+  {
+    id: 'eyes',
+    title: 'Vision comfort',
+    icon: 'eye',
+    tint: 'indigo',
+    subtitle: 'Strain · Dryness · Glare · Clarity — not your Rx',
+    fields: [
+      {
+        key: 'eye_time',
+        label: 'Time of day',
+        type: 'select',
+        tier: 'core',
+        options: ['Morning', 'Midday', 'Evening', 'Night drive'],
+      },
+      r('eye_strain', 'Eye strain', 'core'),
+      r('eye_dryness', 'Dryness', 'core'),
+      r('eye_glare', 'Glare / halos', 'core'),
+      r('eye_clarity', 'Clarity (5 = sharp)', 'core'),
+      n('screen_time', 'Screen time', 'expanded', { unit: 'h' }),
+      r('eye_floaters', 'Floaters', 'expanded'),
+      t('eye_notes', 'Clarity notes', 'expanded', { placeholder: 'Blurry after 10 h on the road' }),
     ],
   },
   {
@@ -270,5 +297,15 @@ export const ALL_FIELDS: FieldDef[] = SECTIONS.flatMap((s) => s.fields);
 export function fieldByKey(key: string): FieldDef | undefined {
   return ALL_FIELDS.find((f) => f.key === key);
 }
+
+export const CADENCE_SECTIONS: Record<'daily' | 'periodic' | 'exams', SectionDef['id'][]> = {
+  daily: ['vitals', 'hydration', 'energy', 'eyes', 'training'],
+  periodic: ['body', 'apnea'],
+  exams: ['vision'],
+};
+
+export const sectionByID = (id: SectionDef['id']) => SECTIONS.find((x) => x.id === id);
+
+export const BODY_KEYS = new Set(SECTIONS.find((x) => x.id === 'body')?.fields.map((f) => f.key) ?? []);
 
 export const QUICK_TAGS = ['tired', 'stiff neck', 'low motivation', 'good appetite', 'bloating', 'reflux', 'headache', 'cramps'];
