@@ -1,13 +1,21 @@
 ---
 name: vital-ledger-scope
-description: What Vital Ledger is and its hard constraints (offline, no login, design source)
+description: "What Vital Baselines (formerly Vital Ledger) is and its hard constraints (offline, no login, manual entry, themes)"
 metadata:
+  node_type: memory
   type: project
+  originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
+  modified: 2026-12-05T17:20:15.134Z
 ---
 
-Vital Ledger is Michael's personal offline-first health app: Log, Nutrition, Trends, Labs & Meds, Export tabs. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), no login, no cloud, non-diagnostic disclaimer. Always dark; the picked design images in design/*.jpg are the visual source of truth.
+Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Log, Nutrition, Trends, Medical and Reports. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
 
-**Why:** He asked explicitly for no accounts or cloud and wants doctor-ready PDF exports.
-**How to apply:** Never add a backend or sign-in unless he asks; keep layouts compact so everything fits above the tab bar.
+**Why:** He asked explicitly for no accounts or cloud, and for liability guardrails: no diagnosis, medication advice, OAuth, OCR or clinical rules. Data is manual entry only, and range tags read Below/Within/Above Range.
+**How to apply:**
+- Never add a backend, sign-in or an import integration unless he asks. The Oura card was removed from Log under the manual-entry rule, and its stored data is kept.
+- The first-launch purpose setup filters which modules show.
+- Reports has visit presets.
+- Deferred: the "+ Add Node" builder and chart annotations.
+- The feedback mailto recipient is blank until he gives an address.
 
-Log is organized by tracking cadence (Michael's request, Dec 2026): Daily (vitals, hydration, energy, vision comfort, training, Oura card), Periodic (body measurements with Monthly/Bi-Annual badge, PAP summary with 30/90/365-day windows), Exams & Labs (Rx summary, Rx drawer, lab panels). Every view keeps Core/Expanded toggles. Oura comes in as an offline import of his unzipped Oura data export, not a live API.
+Log is organized by tracking cadence: Daily, Periodic and Exams & Labs. Every view keeps its Core/Expanded toggles. On Android, Settings is drawn in the main window, not in a Modal, so a theme switch also updates the status bar.

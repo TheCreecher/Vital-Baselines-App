@@ -1,1 +1,1 @@
-- [Vital Ledger scope](vital-ledger-scope.md): offline-only health ledger, no login, dark, design/*.jpg is the reference
+- [Vital Baselines scope](vital-ledger-scope.md): offline-only, manual-entry health baselines; no login; Light/Dark/System; guardrails
