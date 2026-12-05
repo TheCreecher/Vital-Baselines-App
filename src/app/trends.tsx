@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Card } from '@/components/card';
 import { Chevron } from '@/components/chevron';
@@ -27,7 +28,7 @@ export default function TrendsScreen() {
   const a = s.seriesA;
   const b = s.seriesB;
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
+    <KeyboardAwareScrollView bottomOffset={96} keyboardShouldPersistTaps="handled" className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
       <TopBar />
       <ScreenHeader icon="chart-bar" iconColor={Palette.lavender} title="Trends" subtitle="See how your health changes over time." art={require('../../assets/images/art/mascot-trends.png')} />
 
@@ -158,7 +159,7 @@ export default function TrendsScreen() {
       </Pressable>
 
       <MetricPickerSheet open={picker} onClose={() => setPicker(false)} metrics={s.metrics} metricA={s.metricA} metricB={s.metricB} onChangeA={s.setMetricA} onChangeB={s.setMetricB} />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

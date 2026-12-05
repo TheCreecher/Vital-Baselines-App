@@ -1,5 +1,14 @@
-import { useState } from "react";
-import { Keyboard, Modal, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  BackHandler,
+  Keyboard,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import {
   KeyboardAwareScrollView,
   KeyboardStickyView,
@@ -66,6 +75,34 @@ export function SetupScreen() {
   const visible = !onboarded || !hasProfile || setupOpen || metricsPending;
   const close = useUIStore((s) => s.closeSetup);
   const { theme } = useUniwind();
+  const inWindow = Platform.OS === "android";
+  useEffect(() => {
+    if (!inWindow || !visible) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (hasProfile) close();
+      return true;
+    });
+    const { remove: detach } = sub;
+    return () => detach.call(sub);
+  }, [inWindow, visible, hasProfile, close]);
+  // Android: drawn in the main window, because an Android Modal is its own window and the
+  // keyboard insets never reach it, so the keyboard covered the fields and the Save button.
+  if (inWindow) {
+    return visible ? (
+      <Animated.View
+        entering={fadeIn}
+        style={StyleSheet.absoluteFill}
+        className="bg-background"
+      >
+        <SetupBody
+          key={theme}
+          needsProfile={!hasProfile}
+          startOnMetrics={hasProfile && metricsPending}
+          onDone={close}
+        />
+      </Animated.View>
+    ) : null;
+  }
   return (
     <Modal
       visible={visible}

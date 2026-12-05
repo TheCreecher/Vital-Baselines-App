@@ -115,7 +115,7 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
             <View
               key={`p${m.id}`}
               className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : cn('border bg-ink', TONE_BORDER[m.tone]))}
-              style={{ top: lanes[i] * 13, left: Math.min(width - 96, Math.max(0, x(m.t) - 44)) }}>
+              style={pillPlacement(x(m.t), width, lanes[i] * 13)}>
               <Icon name={MARKER_ICON[m.kind]} size={11} color={m.tone === 'violet' ? Palette.white : markerColor(m.tone)} />
               <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : TONE_TEXT[m.tone])}>
                 {extra > 0 ? `${m.label} +${extra}` : m.label}
@@ -131,4 +131,10 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
       ) : null}
     </View>
   );
+}
+
+/** Pills on the right half grow leftwards from their marker, so a long label never runs off the card. */
+function pillPlacement(at: number, width: number, top: number) {
+  if (at > width / 2) return { top, right: Math.max(0, width - at - 44), maxWidth: width };
+  return { top, left: Math.max(0, at - 44), maxWidth: width };
 }

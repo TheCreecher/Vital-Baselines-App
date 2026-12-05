@@ -10,7 +10,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: 'On the new device',
-    body: 'Install the app and finish setup. Open Reports & Export, tap Restore from JSON Backup and pick the file. Check the schema version and record counts in the confirmation, then tap Restore. The app saves a safety copy of the new device’s data first.',
+    body: 'Install the app and finish setup. Open the Reports tab, tap Restore from JSON Backup and pick the file. Check the schema version and record counts in the confirmation, then tap Restore. The app saves a safety copy of the new device’s data first.',
   },
   {
     title: 'Why the file matters',

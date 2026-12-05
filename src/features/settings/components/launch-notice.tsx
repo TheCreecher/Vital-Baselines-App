@@ -16,7 +16,7 @@ const POINTS: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'backup-restore',
     title: 'No recovery without your own backup',
-    body: 'If this phone is lost, wiped or broken, your history is gone unless you saved a JSON backup yourself. Make one from Reports & Export and keep it somewhere safe.',
+    body: 'If this phone is lost, wiped or broken, your history is gone unless you saved a JSON backup yourself. Make one from the Reports tab and keep it somewhere safe.',
   },
   {
     icon: 'calculator-variant-outline',
