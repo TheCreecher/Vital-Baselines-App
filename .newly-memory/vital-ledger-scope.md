@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-05T23:16:31.604Z
+  modified: 2026-12-06T06:33:40.604Z
 ---
 
 Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Log, Nutrition, Trends, Medical and Reports. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
@@ -38,6 +38,11 @@ Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Se
     - The mental meds and therapy table, and Before the Visit.
     - Journal text and the matching CSV rows only when "Include journal text" is on.
   - Add no sample data for the mind module.
+- Built Dec 6 2026 (per-section save, day totals, Hydration report):
+  - Each expanded Log section card ends with "Save [Section]", which commits only that section's draft keys as an entry tagged `section`. Energy carries its tags. Sleep and fasting hours stay with the master "Save entry".
+  - Cards show running day totals. Catalog `combine` flags are sum, latest and average. Fluids are counted per entry as the total, or water + zero-sugar + coffee, so a total and its parts never count twice. The summary shows "+X unsaved", and the badge reads "Na:K ratio today".
+  - Hydration is its own report section and toggle. The Primary preset has it on. Custom presets saved earlier copy their Body setting into it once. The PDF shows averages over logged days, a daily totals table, custom metrics and notes. The CSV adds "Hydration (daily total)" rows.
+  - The launch notice waits about 500 ms after setup closes. Before this, iOS left it as an invisible Modal that blocked every touch after onboarding.
 - The feedback mailto recipient is blank until he gives an address.
 
 Log is organized by tracking cadence: Daily, Periodic and Exams & Labs. Every view keeps its Core/Expanded toggles. On Android, Settings is drawn in the main window, not in a Modal, so a theme switch also updates the status bar.
