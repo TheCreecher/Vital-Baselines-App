@@ -27,11 +27,15 @@ export function PillToggle<T extends string>({ values, labels, value, onChange, 
             onPress={() => onChange(v)}
             className={cn(
               'rounded-full items-center justify-center',
-              size === 'sm' ? 'px-2.5 py-1' : 'px-4 py-1.5',
+              size === 'sm' ? 'px-2.5 py-1' : fill ? 'px-2 py-1.5' : 'px-4 py-1.5',
               fill ? 'flex-1' : null,
               on ? 'bg-segment' : null,
             )}>
-            <Text className={cn(size === 'sm' ? 'text-xs' : 'text-sm', 'font-medium', on ? 'text-segment-foreground' : 'text-muted')}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              className={cn(size === 'sm' ? 'text-xs' : 'text-sm', 'font-medium', on ? 'text-segment-foreground' : 'text-muted')}>
               {labels?.[i] ?? v}
             </Text>
           </Pressable>

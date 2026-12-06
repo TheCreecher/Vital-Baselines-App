@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
@@ -94,10 +94,13 @@ export default function LogScreen() {
   const focusSection = useUIStore((s) => s.focusSection);
   const setFocusSection = useUIStore((s) => s.setFocusSection);
   const today = useToday();
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const scrollToFocus = useRef(false);
   // A Dashboard quick-log tile asks Log to open one section.
   useEffect(() => {
     if (!focusSection) return;
     setFocusSection(null);
+    scrollToFocus.current = true;
     const quick = MODES.find((m) => m.open === focusSection);
     const home = (Object.keys(CADENCE_SECTIONS) as Cadence[]).find((c) => (CADENCE_SECTIONS[c] as readonly SectionID[]).includes(focusSection));
     setCadence(quick?.cadence ?? home ?? 'daily');
@@ -111,8 +114,14 @@ export default function LogScreen() {
     if (!section) return null;
     const focused = mode?.open === id;
     return (
-      <SectionDrawer
+      <View
         key={`${profile.id}-${id}-${focused ? mode?.n : 0}`}
+        onLayout={(e) => {
+          if (!focused || !scrollToFocus.current) return;
+          scrollToFocus.current = false;
+          scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 72), animated: true });
+        }}>
+      <SectionDrawer
         section={section}
         draft={draft}
         entries={entries}
@@ -124,10 +133,12 @@ export default function LogScreen() {
         defaultOpen={focused}
         defaultTier={focused ? mode?.tier : 'core'}
       />
+      </View>
     );
   };
   return (
     <KeyboardAwareScrollView
+      ref={scrollRef}
       bottomOffset={96}
       className="flex-1 bg-background"
       contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5"

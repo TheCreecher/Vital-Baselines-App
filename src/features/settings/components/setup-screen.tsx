@@ -237,7 +237,7 @@ function PurposeStep({
     <Animated.View entering={fadeIn} className="flex-1 bg-background">
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
+        contentContainerClassName="px-5 pt-safe-offset-4 pb-12 gap-6"
       >
         <View className="flex-row items-center gap-3">
           <AppLogo className="size-12 rounded-2xl" />
@@ -308,7 +308,7 @@ function PurposeStep({
         </View>
         <Disclaimer />
       </ScrollView>
-      <View className="gap-2 border-t border-border px-5 pt-3 pb-safe-offset-4">
+      <View className="gap-2 border-t border-border bg-background px-5 pt-3 pb-safe-offset-4">
         <Pressable
           accessibilityRole="button"
           isDisabled={picked.length === 0}

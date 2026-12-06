@@ -1,4 +1,5 @@
 import type { ThemeChoice } from '@/components/theme-switch-host';
+import type { CustomRange, RangeID } from '@/features/dashboard/types/range';
 import type { SectionID } from '@/features/log/types/log';
 
 export type Purpose = 'health' | 'labs' | 'fitness' | 'tailoring' | 'mental';
@@ -42,7 +43,9 @@ export interface UIState {
   closeSetup: () => void;
   setUnlocked: (on: boolean) => void;
   chartsOpen: boolean;
-  openCharts: () => void;
+  /** The range Charts starts on, handed over by whoever opened it. */
+  chartsRange: { range: RangeID; custom: CustomRange } | null;
+  openCharts: (start?: { range: RangeID; custom: CustomRange }) => void;
   closeCharts: () => void;
   /** A Dashboard quick-log tile asks Log to open this section; Log clears it once applied. */
   focusSection: SectionID | null;

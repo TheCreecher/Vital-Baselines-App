@@ -81,6 +81,6 @@ export function useDashboardScreen() {
     labs,
     hasAnyLabs,
     doses,
-    openCharts,
+    openCharts: () => openCharts({ range, custom }),
   };
 }

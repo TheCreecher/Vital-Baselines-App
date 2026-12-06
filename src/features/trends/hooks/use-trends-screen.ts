@@ -10,6 +10,7 @@ import { defaultCustom, resolveRange } from '@/features/dashboard/utils/range';
 import type { ChartMarker, RangeID } from '@/features/trends/types/trends';
 import { METRICS, buildSeries, deltas, metricKey, inRange, perEntryChanges } from '@/features/trends/utils/metrics';
 import { useSelection } from '@/features/selection/store/selection-store';
+import { useUIStore } from '@/features/settings/store/settings-store';
 import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { examDateOf } from '@/features/exams/utils/rx';
@@ -29,8 +30,9 @@ export function useTrendsScreen() {
   const allNotes = useAnnotationsStore((s) => s.notes);
   const addNote = useAnnotationsStore((s) => s.addNote);
   const removeNote = useAnnotationsStore((s) => s.removeNote);
-  const [range, setRange] = useState<RangeID>('7D');
-  const [custom, setCustom] = useState<CustomRange>(() => defaultCustom(Date.now()));
+  // Charts mounts fresh each time it opens, so it starts on the range the opener handed over.
+  const [range, setRange] = useState<RangeID>(() => useUIStore.getState().chartsRange?.range ?? '7D');
+  const [custom, setCustom] = useState<CustomRange>(() => useUIStore.getState().chartsRange?.custom ?? defaultCustom(Date.now()));
   const [pickedA, setMetricA] = useState('weight');
   const [pickedB, setMetricB] = useState<string | null>('n_net');
   const sel = useSelection();

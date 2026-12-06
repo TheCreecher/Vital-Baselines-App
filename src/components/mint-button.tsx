@@ -34,7 +34,9 @@ export function MintButton({ label, sublabel, icon, onPress, variant = 'mint', d
       {icon ? <Icon name={icon} size={22} color={fg} /> : null}
       <View className="gap-0.5">
         <Text className={cn('text-base font-semibold', variant === 'mint' ? 'text-on-accent' : 'text-foreground')}>{label}</Text>
-        {sublabel ? <Text className={cn('text-xs', variant === 'mint' ? 'text-on-accent' : 'text-muted')}>{sublabel}</Text> : null}
+        {sublabel ? (
+          <Text className={cn('text-xs', variant === 'mint' ? 'text-on-accent' : variant === 'indigo' ? 'font-medium text-foreground' : 'text-muted')}>{sublabel}</Text>
+        ) : null}
       </View>
     </Pressable>
   );
