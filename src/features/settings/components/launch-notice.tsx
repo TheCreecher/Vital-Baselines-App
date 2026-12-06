@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Modal, ScrollView, Switch, Text, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 
@@ -5,7 +6,11 @@ import { Icon, type IconName } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
 import { pressHaptic } from '@/components/pressable';
 import { applyPalette, Palette } from '@/constants/theme';
+import { useProfileStore } from '@/features/profile/store/profile-store';
 import { displayName, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
+
+/** Wait after setup closes: iOS presents one Modal at a time, so opening the notice during setup's fade left an invisible Modal swallowing every touch. */
+const AFTER_SETUP_MS = 500;
 
 const POINTS: { icon: IconName; title: string; body: string }[] = [
   {
@@ -35,7 +40,21 @@ export function LaunchNotice() {
   const acked = useUIStore((s) => s.noticeAcked);
   const reopened = useUIStore((s) => s.noticeOpen);
   const ack = useUIStore((s) => s.ackNotice);
-  const visible = reopened || (!hide && !acked);
+  const onboarded = useSettingsStore((s) => s.onboarded);
+  const hasProfile = useProfileStore((s) => s.profiles.length > 0);
+  const setupOpen = useUIStore((s) => s.setupOpen);
+  const metricsPending = useSettingsStore((s) => s.metricsPending);
+  const setupVisible = !onboarded || !hasProfile || setupOpen || metricsPending;
+  const [clear, setClear] = useState(!setupVisible);
+  useEffect(() => {
+    if (setupVisible) {
+      setClear(false);
+      return;
+    }
+    const t = setTimeout(() => setClear(true), AFTER_SETUP_MS);
+    return () => clearTimeout(t);
+  }, [setupVisible]);
+  const visible = clear && !setupVisible && (reopened || (!hide && !acked));
   if (!visible) return null;
 
   return (
