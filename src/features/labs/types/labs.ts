@@ -2,6 +2,12 @@ import type { UnitKind } from '@/features/profile/types/profile';
 
 export type PanelID = 'cmp' | 'lipid' | 'a1c' | 'cbc' | 'thyroid' | 'metabolic' | 'vitamins' | 'hormones' | 'custom';
 
+/** Reference groupings a lab report may name. Display only: a marker's values always live in its home panelID. */
+export type CommonPanelID = 'cmp' | 'bmp' | 'hepatic' | 'renal' | 'lipid' | 'cbc' | 'cbc_diff' | 'a1c' | 'iron' | 'thyroid';
+
+/** Subheadings inside a long panel (CBC). */
+export type MarkerGroup = 'Counts' | 'Indices' | 'Differential %' | 'Differential absolute' | 'Other cells';
+
 export interface MarkerDef {
   key: string;
   label: string;
@@ -12,6 +18,11 @@ export interface MarkerDef {
   digits?: number;
   unitKind?: UnitKind;
   panelID: PanelID;
+  /** Other names a lab report may print. Optional: custom markers saved earlier have none. */
+  aliases?: string[];
+  /** Common panels this marker is part of, for "Included in" chips. */
+  panels?: CommonPanelID[];
+  group?: MarkerGroup;
 }
 
 export interface PanelDef {
@@ -29,6 +40,8 @@ export interface LabResult {
   date: string;
   fastingHours?: number;
   values: Record<string, number>;
+  /** The range printed on this report, per marker, in canonical units. Older results have none. */
+  refs?: Record<string, RefRange>;
 }
 
 export interface CustomMarker extends MarkerDef {
@@ -38,7 +51,14 @@ export interface CustomMarker extends MarkerDef {
 export interface Range {
   low?: number;
   high?: number;
+  /** Missing means inclusive, which is how every range behaved before these flags existed. */
+  lowInclusive?: boolean;
+  highInclusive?: boolean;
+  /** The printed range, verbatim, when it has no numbers ("Negative") or to show as written. */
+  text?: string;
 }
+
+export type RefRange = Range;
 
 export type MedKind = 'medication' | 'supplement' | 'treatment' | 'therapy';
 

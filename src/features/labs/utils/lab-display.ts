@@ -1,4 +1,4 @@
-import { effectiveRange, statusOf, type RangeStatus } from '@/features/labs/store/labs-store';
+import { resolveRange, statusOf, type RangeStatus } from '@/features/labs/store/labs-store';
 import type { LabResult, MarkerDef, Range } from '@/features/labs/types/labs';
 import type { Units } from '@/features/profile/types/profile';
 import { trimNumber, unitSpec, type UnitSpec } from '@/lib/units';
@@ -14,8 +14,10 @@ export function fmtValue(v: number | undefined, spec: UnitSpec): string {
 
 export function fmtRange(r: Range, spec: UnitSpec): string {
   if (r.low !== undefined && r.high !== undefined) return `${fmtValue(r.low, spec)} – ${fmtValue(r.high, spec)}`;
-  if (r.low !== undefined) return `≥ ${fmtValue(r.low, spec)}`;
-  if (r.high !== undefined) return `≤ ${fmtValue(r.high, spec)}`;
+  if (r.low !== undefined) return `${r.lowInclusive === false ? '>' : '≥'} ${fmtValue(r.low, spec)}`;
+  if (r.high !== undefined) return `${r.highInclusive === false ? '<' : '≤'} ${fmtValue(r.high, spec)}`;
+  const text = (r.text ?? '').trim();
+  if (text !== '') return text;
   return 'No range';
 }
 
@@ -49,6 +51,8 @@ export interface MarkerReading {
   pct?: number;
   tone: 'mint' | 'rose' | 'muted';
   vsRange: string;
+  /** The range came from the latest report rather than the profile or catalog. */
+  fromReport?: boolean;
 }
 
 /** Whether a move is worth flagging: away from the middle of the range while near or past a bound. */
@@ -68,14 +72,14 @@ function toneFor(value: number, prior: number | undefined, r: Range, status: Ran
 
 export function readMarker(marker: MarkerDef, latest: LabResult | undefined, prior: LabResult | undefined, overrides: Record<string, Range> | undefined, units: Units): MarkerReading {
   const spec = markerSpec(marker, units);
-  const range = effectiveRange(marker, overrides);
+  const { fromReport, ...range } = resolveRange(marker, latest, overrides);
   const value = latest?.values[marker.key];
   const before = prior?.values[marker.key];
-  if (value === undefined) return { marker, spec, range, tone: 'muted', vsRange: '' };
+  if (value === undefined) return { marker, spec, range, tone: 'muted', vsRange: '', fromReport };
   const status = statusOf(value, range);
   const pct = before !== undefined && before !== 0 ? ((value - before) / before) * 100 : undefined;
   let vsRange = 'Within range';
   if (status === 'Above Range' && range.high !== undefined) vsRange = `${fmtValue(value - range.high, spec)} above high`;
   if (status === 'Below Range' && range.low !== undefined) vsRange = `${fmtValue(range.low - value, spec)} below low`;
-  return { marker, spec, range, value, prior: before, status, pct, tone: toneFor(value, before, range, status), vsRange };
+  return { marker, spec, range, value, prior: before, status, pct, tone: toneFor(value, before, range, status), vsRange, fromReport };
 }

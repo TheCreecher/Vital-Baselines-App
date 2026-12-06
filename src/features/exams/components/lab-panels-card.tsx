@@ -7,6 +7,7 @@ import { Icon, IconBadge } from '@/components/icon-badge';
 import { PillToggle } from '@/components/pill-toggle';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
+import { CommonPanelsSheet } from '@/features/labs/components/common-panels-sheet';
 import { PanelRow } from '@/features/labs/components/panel-row';
 import { PanelSheet } from '@/features/labs/components/panel-sheet';
 import { ResultSheet } from '@/features/labs/components/result-sheet';
@@ -20,6 +21,7 @@ export function LabPanelsCard() {
   const [tier, setTier] = useState<Tier>('core');
   const [panel, setPanel] = useState<PanelID | null>(null);
   const [adding, setAdding] = useState<PanelID | null>(null);
+  const [common, setCommon] = useState(false);
   const rows = s.views.filter((v) => tier === 'expanded' || v.panel.tier === 'core');
 
   return (
@@ -38,6 +40,10 @@ export function LabPanelsCard() {
             <PanelRow view={v} trends={false} onPress={() => setPanel(v.panel.id)} />
           </View>
         ))}
+        <Pressable accessibilityRole="button" onPress={() => setCommon(true)} className="flex-row items-center justify-center gap-1.5 border-t border-border pt-2">
+          <Text className="text-xs font-semibold text-lavender">Common panels</Text>
+          <Icon name="information-outline" size={14} color={Palette.lavender} />
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.navigate('/labs')} className="flex-row items-center justify-center gap-1.5 border-t border-border pt-2">
           <Text className="text-xs font-semibold text-lavender">Medications, conditions & all panels</Text>
           <Icon name="arrow-right" size={14} color={Palette.lavender} />
@@ -52,6 +58,7 @@ export function LabPanelsCard() {
         }}
       />
       <ResultSheet panelID={adding} onClose={() => setAdding(null)} />
+      <CommonPanelsSheet open={common} onClose={() => setCommon(false)} />
     </>
   );
 }

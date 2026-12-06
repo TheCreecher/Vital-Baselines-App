@@ -5,11 +5,14 @@ import { FieldInput } from '@/components/field-input';
 import { Pressable } from '@/components/pressable';
 import { MintButton } from '@/components/mint-button';
 import { Sheet } from '@/components/sheet';
+import { CommonPanelsList } from '@/features/labs/components/common-panels-list';
 import { DeltaPill } from '@/features/labs/components/delta-pill';
 import { RangeBar } from '@/features/labs/components/range-bar';
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
-import type { MarkerDef, PanelID } from '@/features/labs/types/labs';
-import { panelByID } from '@/features/labs/utils/lab-catalog';
+import type { LabResult, MarkerDef, PanelID, Range } from '@/features/labs/types/labs';
+import { commonPanelByID } from '@/features/labs/utils/common-panels';
+import { GROUP_ORDER, MARKERS, panelByID } from '@/features/labs/utils/lab-catalog';
+import { derivedLines } from '@/features/labs/utils/lab-derived';
 import { fmtRange, fmtValue, markerSpec, readMarker } from '@/features/labs/utils/lab-display';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
@@ -29,6 +32,7 @@ export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
   const deleteResult = useLabsStore((s) => s.deleteResult);
   const removeCustomMarker = useLabsStore((s) => s.removeCustomMarker);
   const [editing, setEditing] = useState<string | null>(null);
+  const [showCommon, setShowCommon] = useState(false);
   const id = panelID ?? 'cmp';
   const panel = panelByID(id);
   const list = panelResults(results, profile.id, id);
@@ -40,47 +44,37 @@ export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
       open={panelID !== null}
       onClose={() => {
         setEditing(null);
+        setShowCommon(false);
         onClose();
       }}
       title={panel.title}
       subtitle={latest ? `Latest test ${fmtDate(latest.date)}${list[1] ? ` · compared with ${fmtDate(list[1].date)}` : ''}` : 'No results yet'}
       footer={<MintButton label="Add results" icon="plus" onPress={() => onAddResult(id)} disabled={markers.length === 0} />}>
       <View className="gap-3">
-        {markers.map((mk) => {
-          const r = readMarker(mk, latest, list[1], overrides, units);
-          return (
-            <View key={mk.key} className="gap-1.5 rounded-2xl bg-inset p-3">
-              <View className="flex-row items-center gap-2">
-                <View className="flex-1">
-                  <Text className="text-sm font-semibold text-foreground">{mk.label}</Text>
-                  <Text className="text-xs text-muted">{r.value !== undefined ? r.vsRange : 'Not in latest test'}</Text>
-                </View>
-                <Text className="text-lg font-bold text-foreground">{fmtValue(r.value, r.spec)}</Text>
-                <Text className="text-xs text-muted">{r.spec.label}</Text>
-              </View>
-              {r.value !== undefined ? <RangeBar value={r.value} range={r.range} status={r.status} /> : null}
-              <View className="flex-row items-center gap-2">
-                <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${mk.label} range`} onPress={() => setEditing(editing === mk.key ? null : mk.key)} className="flex-1">
-                  <Text className="text-xs text-lavender">Range {fmtRange(r.range, r.spec)} · Edit</Text>
-                </Pressable>
-                {r.status ? <Text className={cn('text-xs font-semibold', r.status === 'Within Range' ? 'text-mint' : 'text-rose')}>{r.status}</Text> : null}
-                {r.value !== undefined ? <DeltaPill pct={r.pct} tone={r.tone} /> : null}
-              </View>
-              {r.prior !== undefined && r.value !== undefined ? (
-                <Text className="text-xs text-muted">
-                  {fmtValue(r.prior, r.spec)} → {fmtValue(r.value, r.spec)} {r.spec.label} since prior test
-                </Text>
-              ) : null}
-              {editing === mk.key ? <RangeEditor marker={mk} onDone={() => setEditing(null)} /> : null}
-              {id === 'custom' ? (
-                <Pressable accessibilityRole="button" onPress={() => confirmDelete({ title: `Remove ${mk.label}?`, message: 'Its past values stay in your results.', confirmLabel: 'Remove', onConfirm: () => removeCustomMarker(mk.key) })}>
-                  <Text className="text-xs text-rose">Remove biomarker</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          );
-        })}
+        {groupsFor(markers).map((g) => (
+          <View key={g.title || 'all'} className="gap-3">
+            {g.title ? <Text className="text-xs uppercase text-muted">{g.title}</Text> : null}
+            {g.markers.map((mk) => (
+              <MarkerCard
+                key={mk.key}
+                marker={mk}
+                latest={latest}
+                prior={list[1]}
+                overrides={overrides}
+                editing={editing === mk.key}
+                onToggleEdit={() => setEditing(editing === mk.key ? null : mk.key)}
+                onDoneEdit={() => setEditing(null)}
+                onRemove={id === 'custom' ? () => confirmDelete({ title: `Remove ${mk.label}?`, message: 'Its past values stay in your results.', confirmLabel: 'Remove', onConfirm: () => removeCustomMarker(mk.key) }) : undefined}
+              />
+            ))}
+          </View>
+        ))}
+        <DerivedList result={latest} />
         {id === 'custom' ? <CustomMarkerForm /> : null}
+        <Pressable accessibilityRole="button" onPress={() => setShowCommon(!showCommon)}>
+          <Text className="text-xs text-lavender">{showCommon ? 'Hide common panels' : 'Common panels: what a CMP, BMP or CBC includes'}</Text>
+        </Pressable>
+        {showCommon ? <CommonPanelsList /> : null}
         {list.length > 0 ? (
           <View className="gap-1.5">
             <Text className="text-xs uppercase text-muted">Test history</Text>
@@ -100,6 +94,102 @@ export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
         ) : null}
       </View>
     </Sheet>
+  );
+}
+
+interface MarkerGroupView {
+  title: string;
+  markers: MarkerDef[];
+}
+
+function groupsFor(markers: MarkerDef[]): MarkerGroupView[] {
+  if (!markers.some((mk) => mk.group)) return [{ title: '', markers }];
+  const out: MarkerGroupView[] = GROUP_ORDER.map((g) => ({ title: g, markers: markers.filter((mk) => mk.group === g) }));
+  const rest = markers.filter((mk) => !mk.group);
+  if (rest.length > 0) out.push({ title: 'Other', markers: rest });
+  return out.filter((g) => g.markers.length > 0);
+}
+
+type MarkerCardProps = {
+  marker: MarkerDef;
+  latest?: LabResult;
+  prior?: LabResult;
+  overrides?: Record<string, Range>;
+  editing: boolean;
+  onToggleEdit: () => void;
+  onDoneEdit: () => void;
+  onRemove?: () => void;
+};
+
+function MarkerCard({ marker: mk, latest, prior, overrides, editing, onToggleEdit, onDoneEdit, onRemove }: MarkerCardProps) {
+  const units = useUnits();
+  const r = readMarker(mk, latest, prior, overrides, units);
+  const included = (mk.panels ?? []).map((p) => commonPanelByID(p)?.short).filter((x) => x !== undefined);
+  return (
+    <View className="gap-1.5 rounded-2xl bg-inset p-3">
+      <View className="flex-row items-center gap-2">
+        <View className="flex-1">
+          <Text className="text-sm font-semibold text-foreground">{mk.label}</Text>
+          <Text className="text-xs text-muted">{r.value !== undefined ? r.vsRange : 'Not in latest test'}</Text>
+        </View>
+        <Text className="text-lg font-bold text-foreground">{fmtValue(r.value, r.spec)}</Text>
+        <Text className="text-xs text-muted">{r.spec.label}</Text>
+      </View>
+      {r.value !== undefined ? <RangeBar value={r.value} range={r.range} status={r.status} /> : null}
+      <View className="flex-row items-center gap-2">
+        <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${mk.label} range`} onPress={onToggleEdit} className="flex-1">
+          <Text className="text-xs text-lavender">
+            Range {fmtRange(r.range, r.spec)}
+            {r.fromReport ? ' (from this report)' : ''} · Edit
+          </Text>
+        </Pressable>
+        {r.status ? <Text className={cn('text-xs font-semibold', r.status === 'Within Range' ? 'text-mint' : 'text-rose')}>{r.status}</Text> : null}
+        {r.value !== undefined ? <DeltaPill pct={r.pct} tone={r.tone} /> : null}
+      </View>
+      {r.prior !== undefined && r.value !== undefined ? (
+        <Text className="text-xs text-muted">
+          {fmtValue(r.prior, r.spec)} → {fmtValue(r.value, r.spec)} {r.spec.label} since prior test
+        </Text>
+      ) : null}
+      {included.length > 0 ? (
+        <View className="flex-row flex-wrap items-center gap-1">
+          <Text className="text-xs text-muted">Included in:</Text>
+          {included.map((name) => (
+            <View key={name} className="rounded-full border border-border px-2 py-0.5">
+              <Text className="text-xs text-muted">{name}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {editing ? <RangeEditor marker={mk} onDone={onDoneEdit} /> : null}
+      {onRemove ? (
+        <Pressable accessibilityRole="button" onPress={onRemove}>
+          <Text className="text-xs text-rose">Remove biomarker</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Arithmetic from the latest report's own entries. Shown, never saved. */
+function DerivedList({ result }: { result?: LabResult }) {
+  const units = useUnits();
+  const lines = derivedLines(result);
+  if (lines.length === 0) return null;
+  return (
+    <View className="gap-1 rounded-2xl border border-border p-3">
+      <Text className="text-xs uppercase text-muted">Calculated from your entries</Text>
+      {lines.map((d) => {
+        const mk = MARKERS.find((x) => x.key === d.key);
+        const spec = mk ? markerSpec(mk, units) : undefined;
+        const shown = spec ? `${fmtValue(d.value, spec)} ${spec.label}` : `${trimNumber(d.value, d.digits)} ${d.unit}`;
+        return (
+          <Text key={d.key} className="text-xs text-foreground">
+            {d.label}: {shown.trim()} <Text className="text-muted">({d.formula}, not saved)</Text>
+          </Text>
+        );
+      })}
+    </View>
   );
 }
 

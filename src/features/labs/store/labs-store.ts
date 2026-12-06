@@ -65,6 +65,20 @@ export function effectiveRange(marker: MarkerDef, overrides: Record<string, Rang
   return { low: o?.low ?? marker.low, high: o?.high ?? marker.high };
 }
 
+function hasRange(r: Range | undefined): r is Range {
+  return r !== undefined && (r.low !== undefined || r.high !== undefined || (r.text ?? '').trim() !== '');
+}
+
+/**
+ * The range a result is judged against. A range printed on that report wins as written, one-sided
+ * ranges included; otherwise each bound falls back to the person's override, then the catalog.
+ */
+export function resolveRange(marker: MarkerDef, result: LabResult | undefined, overrides: Record<string, Range> | undefined): Range & { fromReport?: boolean } {
+  const ref = result?.refs?.[marker.key];
+  if (hasRange(ref)) return { ...ref, fromReport: true };
+  return effectiveRange(marker, overrides);
+}
+
 export function panelResults(results: LabResult[], profileID: string, panelID: PanelID): LabResult[] {
   return results
     .filter((r) => r.profileID === profileID && r.panelID === panelID)
@@ -74,7 +88,7 @@ export function panelResults(results: LabResult[], profileID: string, panelID: P
 export type RangeStatus = 'Below Range' | 'Within Range' | 'Above Range';
 
 export function statusOf(value: number, range: Range): RangeStatus {
-  if (range.low !== undefined && value < range.low) return 'Below Range';
-  if (range.high !== undefined && value > range.high) return 'Above Range';
+  if (range.low !== undefined && (range.lowInclusive === false ? value <= range.low : value < range.low)) return 'Below Range';
+  if (range.high !== undefined && (range.highInclusive === false ? value >= range.high : value > range.high)) return 'Above Range';
   return 'Within Range';
 }
