@@ -22,6 +22,7 @@ import { MedRow } from '@/features/labs/components/med-row';
 import { MedSheet } from '@/features/labs/components/med-sheet';
 import { PanelRow } from '@/features/labs/components/panel-row';
 import { PanelSheet } from '@/features/labs/components/panel-sheet';
+import { ReviewImportSheet } from '@/features/labs/components/review-import-sheet';
 import { ResultSheet } from '@/features/labs/components/result-sheet';
 import { TopicsSheet } from '@/features/labs/components/topics-sheet';
 import { useLabsScreen } from '@/features/labs/hooks/use-labs-screen';
@@ -37,10 +38,10 @@ function CardHeader({ icon, title, children }: { icon: IconName; title: string; 
   );
 }
 
-function AddLink({ label, onPress }: { label: string; onPress: () => void }) {
+function AddLink({ label, icon = 'plus', onPress }: { label: string; icon?: IconName; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} className="flex-row items-center justify-center gap-1.5 rounded-xl border border-border py-2">
-      <Icon name="plus" size={16} color={Palette.mint} />
+      <Icon name={icon} size={16} color={Palette.mint} />
       <Text className="text-sm font-semibold text-mint">{label}</Text>
     </Pressable>
   );
@@ -93,6 +94,7 @@ export default function LabsScreen() {
               </Pressable>
             ) : null}
           </View>
+          <AddLink label="Import lab report" icon="file-import-outline" onPress={() => s.setImportOpen(true)} />
         </Card>
 
         <Card compact>
@@ -157,6 +159,7 @@ export default function LabsScreen() {
       <MedSheet target={med} onClose={() => setMed(null)} />
       <ConditionSheet target={cond} onClose={() => setCond(null)} />
       <TopicsSheet open={topicsOpen} onClose={() => setTopicsOpen(false)} />
+      <ReviewImportSheet open={s.importOpen} onClose={() => s.setImportOpen(false)} />
     </>
   );
 }

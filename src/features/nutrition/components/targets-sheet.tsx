@@ -5,60 +5,24 @@ import { Chip } from '@/components/chip';
 import { FieldInput } from '@/components/field-input';
 import { MintButton } from '@/components/mint-button';
 import { PillToggle } from '@/components/pill-toggle';
+import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
-import { CalorieCalculator, type MetabolicForm } from '@/features/nutrition/components/calorie-calculator';
+import { CalorieCalculator } from '@/features/nutrition/components/calorie-calculator';
 import { CustomMacroTable } from '@/features/nutrition/components/custom-macro-table';
 import { useMicros } from '@/features/nutrition/hooks/use-micros';
 import { DEFAULT_TARGETS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
-import type { MetabolicInputs, NutritionPlan, Targets } from '@/features/nutrition/types/nutrition';
+import { latestEntryWith, useLogStore } from '@/features/log/store/log-store';
+import type { MetabolicForm, NutritionPlan, Targets } from '@/features/nutrition/types/nutrition';
+import { fromForm, imperialOf, lbToDisplay, toForm } from '@/features/nutrition/utils/metabolic-form';
 import { DEFAULT_METABOLIC, PRESETS, leanMassKg, macroKcal, macrosFor, planFromPreset, presetByID } from '@/features/nutrition/utils/plan';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { useSelection } from '@/features/selection/store/selection-store';
+import { fmtShort } from '@/lib/dates';
 import { formatNumber, parseNumber, trimNumber } from '@/lib/units';
-
-const LB = 0.45359237;
-const IN = 2.54;
 
 export function TargetsSheet({ open, onClose, profileID, targets }: { open: boolean; onClose: () => void; profileID: string; targets: Targets }) {
   if (!open) return null;
   return <Body onClose={onClose} profileID={profileID} targets={targets} />;
-}
-
-function toForm(m: MetabolicInputs, imperial: { w: boolean; h: boolean }): MetabolicForm {
-  const w = (kg?: number) => (kg === undefined ? '' : trimNumber(imperial.w ? kg / LB : kg, 1));
-  return {
-    height: m.heightCm === undefined ? '' : trimNumber(imperial.h ? m.heightCm / IN : m.heightCm, 1),
-    weight: w(m.weightKg),
-    goalWeight: w(m.goalWeightKg),
-    age: m.age === undefined ? '' : String(m.age),
-    bodyFat: m.bodyFatPct === undefined ? '' : trimNumber(m.bodyFatPct, 1),
-    offset: String(m.offset),
-    profile: m.profile,
-    activity: m.activity,
-    formula: m.formula,
-    goal: m.goal,
-  };
-}
-
-function fromForm(f: MetabolicForm, imperial: { w: boolean; h: boolean }): MetabolicInputs {
-  const kg = (s: string) => {
-    const v = parseNumber(s);
-    if (v === undefined) return undefined;
-    return imperial.w ? v * LB : v;
-  };
-  const h = parseNumber(f.height);
-  return {
-    heightCm: h === undefined ? undefined : imperial.h ? h * IN : h,
-    weightKg: kg(f.weight),
-    goalWeightKg: kg(f.goalWeight),
-    age: parseNumber(f.age),
-    bodyFatPct: parseNumber(f.bodyFat),
-    offset: parseNumber(f.offset) ?? 0,
-    profile: f.profile,
-    activity: f.activity,
-    formula: f.formula,
-    goal: f.goal,
-  };
 }
 
 function Body({ onClose, profileID, targets }: { onClose: () => void; profileID: string; targets: Targets }) {
@@ -67,7 +31,10 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
   const units = useActiveProfile().units;
   const sel = useSelection();
   const micros = useMicros().filter((m) => sel.isOn(`micro:${m.key}`));
-  const imperial = { w: units.weight === 'lb', h: units.length === 'in' };
+  const imperial = imperialOf(units);
+  const weightEntry = latestEntryWith(useLogStore((s) => s.entries), profileID, 'weight');
+  const loggedLb = weightEntry ? Number(weightEntry.values.weight) : NaN;
+  const logWeight = weightEntry && Number.isFinite(loggedLb) && loggedLb > 0 ? { text: lbToDisplay(loggedLb, imperial), date: fmtShort(weightEntry.measuredAt) } : undefined;
   const [met, setMet] = useState<MetabolicForm>(() => toForm(targets.metabolic ?? DEFAULT_METABOLIC, imperial));
   const [plan, setPlan] = useState<NutritionPlan>(() => targets.plan ?? planFromPreset(presetByID('custom') ?? PRESETS[0]));
   const [calories, setCalories] = useState(trimNumber(targets.calories, 0));
@@ -150,9 +117,21 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
         form={met}
         metabolic={metabolic}
         units={units}
+        profileID={profileID}
         onChange={(patch) => setMet((m) => ({ ...m, ...patch }))}
         onUseEstimate={(kcal) => setCalories(String(kcal))}
       />
+      {logWeight ? (
+        met.weight === logWeight.text ? (
+          <Text className="text-xs text-muted">Current weight from Log, {logWeight.date}</Text>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => setMet((m) => ({ ...m, weight: logWeight.text }))} className="py-0.5">
+            <Text className="text-xs font-semibold text-lavender">
+              Use latest logged weight · {logWeight.text} {units.weight}, {logWeight.date}
+            </Text>
+          </Pressable>
+        )
+      ) : null}
       <View className="flex-row flex-wrap gap-y-3">
         <View className="w-1/2 pr-2">
           <FieldInput label="Calorie target" unit="kcal" numeric value={calories} onChangeText={setCalories} />

@@ -132,3 +132,31 @@ export interface NutritionState {
   addCustomMicro: (profileID: string, label: string, unit: string) => string;
   removeCustomMicro: (key: string) => void;
 }
+
+/** The metabolic inputs as editable strings, in the profile's own units. */
+export interface MetabolicForm {
+  height: string;
+  weight: string;
+  goalWeight: string;
+  age: string;
+  bodyFat: string;
+  offset: string;
+  profile: BodyProfile;
+  activity: number;
+  formula: BMRFormula;
+  goal: GoalOffset;
+}
+
+/** Which of the profile's units are imperial: weight in lb, length in inches. */
+export interface Imperial {
+  w: boolean;
+  h: boolean;
+}
+
+/** Daily-target choices made while creating a profile; turned into Targets when the profile is saved. */
+export interface TargetsDraft {
+  goal: GoalOffset;
+  formula: BMRFormula;
+  bodyFatPct?: number;
+  presetID: string;
+}

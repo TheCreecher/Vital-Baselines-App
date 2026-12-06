@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-06T17:50:18.376Z
+  modified: 2026-12-06T18:29:40.058Z
 ---
 
 Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Log, Nutrition, Trends, Medical and Reports. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
@@ -51,6 +51,11 @@ Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Se
   - Result entry has an optional "Printed range" field (parsed by `lab-import/parse-range.ts`). The panel sheet shows "(from this report)", "Included in" chips, an inline Common panels list and unsaved "Calculated from your entries" lines (`lab-derived.ts`, never eCrCl).
   - `lab-import/normalize.ts` (foldName, matchMarker, normalizeUnit, unitsCompatible) is ready for a later import phase.
   - Known and left alone: the Exams & Labs card's Expanded toggle only lists panels that are turned on in the tracking selection. "1 values" in test history and the duplicate "Within range" text predate this phase.
+- Built Dec 6 2026 (v0.4 Phase 2, import + targets + body fat):
+  - Labs "Import lab report" (on Labs and the Exams & Labs card): paste, clipboard or file (text, or text-layer FlateDecode PDF via `pdf-inflate.ts`/`pdf-text.ts`, 10 MB cap, no OCR). `parse-text.ts` reads rows; the review sheet edits each row, maps markers, warns on units, blocks duplicates and saves only on "Save N results".
+  - `nutrition/utils/metabolic-form.ts` holds toForm/fromForm/buildMetabolic/targetsFrom, shared by the Daily targets sheet and setup. The sheet has "Use latest logged weight".
+  - Setup Step 2 has an optional collapsed "Daily targets · optional" card (goal, formula, body fat, preset, live preview); targets are saved only if the card is open.
+  - Body fat estimator (`body-fat-estimate.ts`: U.S. Navy and Deurenberg, 2–70%) opens inline under the Body fat field in the calculator and setup; prefills tape lengths from Log.
 - The feedback mailto recipient is blank until he gives an address.
 
 Log is organized by tracking cadence: Daily, Periodic and Exams & Labs. Every view keeps its Core/Expanded toggles. On Android, Settings is drawn in the main window, not in a Modal, so a theme switch also updates the status bar.

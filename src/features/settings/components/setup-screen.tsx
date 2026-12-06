@@ -48,7 +48,10 @@ import {
   DEFAULT_TARGETS,
   useNutritionStore,
 } from "@/features/nutrition/store/nutrition-store";
-import { ACTIVITY, DEFAULT_METABOLIC } from "@/features/nutrition/utils/plan";
+import { SetupTargetsCard } from "@/features/nutrition/components/setup-targets-card";
+import type { BMRFormula, GoalOffset, MetabolicInputs, TargetsDraft } from "@/features/nutrition/types/nutrition";
+import { IN_CM, LB_KG, buildMetabolic, targetsFrom } from "@/features/nutrition/utils/metabolic-form";
+import { ACTIVITY, DEFAULT_METABOLIC, GOAL_OFFSET } from "@/features/nutrition/utils/plan";
 import { parseNumber } from "@/lib/units";
 import type { SectionID } from "@/features/log/types/log";
 import { MetricPicker } from "@/features/selection/components/metric-picker";
@@ -157,21 +160,11 @@ function SetupBody({
     onDone();
   };
 
-  const saveProfile = (name: string, sex: Sex, units: Units, body: BodyBasics) => {
+  const saveProfile = (name: string, sex: Sex, units: Units, body: BodyBasics, draft?: TargetsDraft) => {
     const id = addProfile(name, sex, units);
-    if (hasBasics(body)) {
-      useNutritionStore.getState().setTargets(id, {
-        ...DEFAULT_TARGETS,
-        metabolic: {
-          ...DEFAULT_METABOLIC,
-          profile: sex,
-          heightCm: body.heightCm,
-          weightKg: body.weightKg,
-          age: body.age,
-          activity: body.activity ?? DEFAULT_METABOLIC.activity,
-        },
-      });
-    }
+    const metabolic = setupMetabolic(sex, body, draft);
+    if (draft) useNutritionStore.getState().setTargets(id, targetsFrom(metabolic, draft.presetID).targets);
+    if (!draft && hasBasics(body)) useNutritionStore.getState().setTargets(id, { ...DEFAULT_TARGETS, metabolic });
     useSelectionStore.getState().setKeys(id, defaultKeys(picked));
     setMetricsPending(true);
     finish(picked);
@@ -352,7 +345,7 @@ function ProfileStep({
   onSave,
 }: {
   onBack: () => void;
-  onSave: (name: string, sex: Sex, units: Units, body: BodyBasics) => void;
+  onSave: (name: string, sex: Sex, units: Units, body: BodyBasics, draft?: TargetsDraft) => void;
 }) {
   const [name, setName] = useState("");
   const [height, setHeight] = useState("");
@@ -361,6 +354,11 @@ function ProfileStep({
   const [activity, setActivity] = useState(DEFAULT_METABOLIC.activity);
   const [sex, setSex] = useState<Sex>("custom");
   const [units, setUnits] = useState<Units>(DEFAULT_UNITS);
+  const [targetsOpen, setTargetsOpen] = useState(false);
+  const [goal, setGoal] = useState<GoalOffset>("maintain");
+  const [formula, setFormula] = useState<BMRFormula>("mifflin");
+  const [bodyFat, setBodyFat] = useState("");
+  const [presetID, setPresetID] = useState("balanced");
   const set =
     <K extends keyof Units>(k: K) =>
     (v: Units[K]) => {
@@ -383,6 +381,11 @@ function ProfileStep({
       age: a === undefined ? undefined : Math.round(a),
       activity: anything || activity !== DEFAULT_METABOLIC.activity ? activity : undefined,
     };
+  };
+  const draft = (): TargetsDraft | undefined => {
+    if (!targetsOpen) return undefined;
+    const bf = parseNumber(bodyFat);
+    return { goal, formula, presetID, bodyFatPct: bf !== undefined && bf > 0 && bf < 100 ? bf : undefined };
   };
 
   return (
@@ -537,13 +540,30 @@ function ProfileStep({
             </View>
           </View>
         </Card>
+
+        <SetupTargetsCard
+          open={targetsOpen}
+          onToggle={() => setTargetsOpen(!targetsOpen)}
+          basics={{ height, weight, age }}
+          profile={sex}
+          units={units}
+          metabolic={setupMetabolic(sex, { ...body(), activity }, draft() ?? { goal, formula, presetID })}
+          goal={goal}
+          onGoal={setGoal}
+          formula={formula}
+          onFormula={setFormula}
+          bodyFat={bodyFat}
+          onBodyFat={setBodyFat}
+          presetID={presetID}
+          onPreset={setPresetID}
+        />
       </KeyboardAwareScrollView>
       <KeyboardStickyView>
         <View className="gap-2 border-t border-border bg-background px-5 pt-3 pb-safe-offset-4">
           <Pressable
             accessibilityRole="button"
             isDisabled={!trimmed}
-            onPress={() => onSave(trimmed, sex, units, body())}
+            onPress={() => onSave(trimmed, sex, units, body(), draft())}
             className={cn(
               "items-center rounded-full bg-accent py-4",
               trimmed ? null : "opacity-50",
@@ -555,7 +575,7 @@ function ProfileStep({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => onSave(DEFAULT_PROFILE_NAME, sex, units, body())}
+            onPress={() => onSave(DEFAULT_PROFILE_NAME, sex, units, body(), draft())}
             className="items-center rounded-full py-3"
           >
             <Text className="text-base font-medium text-muted">
@@ -633,8 +653,16 @@ function UnitRow({
   );
 }
 
-const IN_CM = 2.54;
-const LB_KG = 0.45359237;
+function setupMetabolic(sex: Sex, body: BodyBasics, draft?: TargetsDraft): MetabolicInputs {
+  return buildMetabolic({
+    profile: sex,
+    heightCm: body.heightCm,
+    weightKg: body.weightKg,
+    age: body.age,
+    activity: body.activity,
+    ...(draft ? { goal: draft.goal, offset: GOAL_OFFSET[draft.goal], formula: draft.formula, bodyFatPct: draft.bodyFatPct } : {}),
+  });
+}
 
 function hasBasics(b: BodyBasics): boolean {
   return Object.values(b).some((v) => v !== undefined);

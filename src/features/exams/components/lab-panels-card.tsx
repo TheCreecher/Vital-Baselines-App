@@ -11,6 +11,7 @@ import { CommonPanelsSheet } from '@/features/labs/components/common-panels-shee
 import { PanelRow } from '@/features/labs/components/panel-row';
 import { PanelSheet } from '@/features/labs/components/panel-sheet';
 import { ResultSheet } from '@/features/labs/components/result-sheet';
+import { ReviewImportSheet } from '@/features/labs/components/review-import-sheet';
 import { useLabsScreen } from '@/features/labs/hooks/use-labs-screen';
 import type { PanelID } from '@/features/labs/types/labs';
 import type { Tier } from '@/features/log/types/log';
@@ -40,6 +41,10 @@ export function LabPanelsCard() {
             <PanelRow view={v} trends={false} onPress={() => setPanel(v.panel.id)} />
           </View>
         ))}
+        <Pressable accessibilityRole="button" onPress={() => s.setImportOpen(true)} className="flex-row items-center justify-center gap-1.5 border-t border-border pt-2">
+          <Icon name="file-import-outline" size={14} color={Palette.mint} />
+          <Text className="text-xs font-semibold text-mint">Import lab report</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => setCommon(true)} className="flex-row items-center justify-center gap-1.5 border-t border-border pt-2">
           <Text className="text-xs font-semibold text-lavender">Common panels</Text>
           <Icon name="information-outline" size={14} color={Palette.lavender} />
@@ -59,6 +64,7 @@ export function LabPanelsCard() {
       />
       <ResultSheet panelID={adding} onClose={() => setAdding(null)} />
       <CommonPanelsSheet open={common} onClose={() => setCommon(false)} />
+      <ReviewImportSheet open={s.importOpen} onClose={() => s.setImportOpen(false)} />
     </>
   );
 }

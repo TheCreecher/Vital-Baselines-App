@@ -1,36 +1,27 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { FieldInput } from '@/components/field-input';
 import { MintButton } from '@/components/mint-button';
 import { PillToggle } from '@/components/pill-toggle';
-import type { BMRFormula, BodyProfile, GoalOffset, MetabolicInputs } from '@/features/nutrition/types/nutrition';
+import { BodyFatSheet } from '@/features/nutrition/components/body-fat-sheet';
+import type { MetabolicForm, MetabolicInputs } from '@/features/nutrition/types/nutrition';
 import { ACTIVITY, GOAL_OFFSET, bmr, calorieEstimate, tdee } from '@/features/nutrition/utils/plan';
 import type { Units } from '@/features/profile/types/profile';
 import { formatNumber } from '@/lib/units';
-
-export interface MetabolicForm {
-  height: string;
-  weight: string;
-  goalWeight: string;
-  age: string;
-  bodyFat: string;
-  offset: string;
-  profile: BodyProfile;
-  activity: number;
-  formula: BMRFormula;
-  goal: GoalOffset;
-}
 
 interface Props {
   form: MetabolicForm;
   metabolic: MetabolicInputs;
   units: Units;
+  profileID: string;
   onChange: (patch: Partial<MetabolicForm>) => void;
   onUseEstimate: (kcal: number) => void;
 }
 
-export function CalorieCalculator({ form, metabolic, units, onChange, onUseEstimate }: Props) {
+export function CalorieCalculator({ form, metabolic, units, profileID, onChange, onUseEstimate }: Props) {
+  const [estimating, setEstimating] = useState(false);
   const b = bmr(metabolic);
   const t = tdee(metabolic);
   const est = calorieEstimate(metabolic);
@@ -57,7 +48,19 @@ export function CalorieCalculator({ form, metabolic, units, onChange, onUseEstim
         <View className="w-1/2 pr-2">
           <FieldInput label="Body fat" unit="%" numeric value={form.bodyFat} onChangeText={(bodyFat) => onChange({ bodyFat })} />
         </View>
+        <View className="w-1/2 justify-end pr-2">
+          <MintButton label="Estimate (rough)" variant="ghost" icon="tape-measure" onPress={() => setEstimating(!estimating)} />
+        </View>
       </View>
+      <BodyFatSheet
+        open={estimating}
+        form={form}
+        profile={form.profile}
+        units={units}
+        profileID={profileID}
+        onUse={(pct) => onChange({ bodyFat: String(pct) })}
+        onClose={() => setEstimating(false)}
+      />
       <Text className="text-xs text-muted">Profile type</Text>
       <PillToggle values={['male', 'female', 'custom'] as const} labels={['Male', 'Female', 'Custom']} value={form.profile} onChange={(profile) => onChange({ profile })} size="md" fill />
       <Text className="text-xs text-muted">Formula</Text>
