@@ -18,6 +18,7 @@ import { MetricPickerSheet } from '@/features/selection/components/metric-picker
 import { LaunchNotice } from '@/features/settings/components/launch-notice';
 import { LockGate } from '@/features/settings/components/lock-gate';
 import { SettingsScreen } from '@/features/settings/components/settings-screen';
+import { ChartsScreen } from '@/features/trends/components/charts-screen';
 import { SetupScreen } from '@/features/settings/components/setup-screen';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
 import { migrateStorage } from '@/lib/db';
@@ -96,6 +97,7 @@ function ThemedApp() {
           <View pointerEvents="none" className="absolute left-0 right-0 top-0 pt-safe bg-background" />
         </View>
         <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+        <ChartsScreen />
         <SettingsScreen />
         <SetupScreen />
         <MetricPickerSheet />

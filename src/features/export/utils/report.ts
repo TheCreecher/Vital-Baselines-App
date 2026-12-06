@@ -1,5 +1,7 @@
 import { PrintPalette as C } from '@/constants/theme';
 import type { ReportInput } from '@/features/export/types/export';
+import { scheduledSlots, tallyDoses, tallyLine } from '@/features/doses/utils/cycle';
+import type { Med } from '@/features/labs/types/labs';
 import { isActiveCondition, isActiveMed } from '@/features/labs/hooks/use-labs-screen';
 import { markersFor, panelResults } from '@/features/labs/store/labs-store';
 import { fmtRange, fmtValue, readMarker } from '@/features/labs/utils/lab-display';
@@ -427,6 +429,13 @@ export function buildReportHTML(input: ReportInput): string {
             .join('')}</tbody></table>`
         : '<p class="muted">None recorded.</p>',
     );
+    const tallies = doseTallies(input, meds);
+    if (tallies.length)
+      parts.push(
+        `<h3>Dose marks in this period</h3><p class="muted">Counted from the dots marked in the app; days outside each item's start and stop dates are not counted.</p><table><thead><tr><th>Name</th><th>Daily slots</th><th>Marks</th></tr></thead><tbody>${tallies
+          .map((t) => `<tr><td><b>${esc(t.med.name)}</b></td><td>${esc(scheduledSlots(t.med).join(', '))}</td><td>${esc(t.line)}</td></tr>`)
+          .join('')}</tbody></table>`,
+      );
     if (conds.length)
       parts.push(
         `<h3>Conditions</h3><table><thead><tr><th>Condition</th><th>Diagnosed</th><th>Status</th></tr></thead><tbody>${conds
@@ -492,6 +501,15 @@ const csvCell = (v: string | number) => {
 };
 
 /** Long ("tidy") format: one row per measurement, so it drops straight into a spreadsheet pivot. */
+/** Per-med dose tallies over the report range, for meds that have a daily schedule. */
+function doseTallies(input: ReportInput, meds: Med[]): { med: Med; line: string }[] {
+  const first = dayKey(input.start);
+  const last = dayKey(input.end);
+  const today = dayKey(new Date());
+  const marks = input.doses ?? [];
+  return meds.filter((m) => scheduledSlots(m).length > 0).map((m) => ({ med: m, line: tallyLine(tallyDoses(m, marks, first, last, today)) }));
+}
+
 export function buildCSV(input: ReportInput): string {
   const { entries, meals } = sliceInput(input);
   const u = input.profile.units;
@@ -569,6 +587,10 @@ export function buildCSV(input: ReportInput): string {
       if (d.calcium !== undefined) rows.push([d.day, D, 'Calcium', trimNumber(d.calcium, 0), 'mg']);
       if (d.nak !== undefined) rows.push([d.day, D, 'Na:K', trimNumber(d.nak, 2), '']);
     }
+  }
+  if (on.meds) {
+    const meds = input.labs.meds.filter((m) => m.profileID === input.profile.id);
+    for (const t of doseTallies(input, meds)) rows.push([dayKey(input.start), 'Dose marks', t.med.name, t.line, '']);
   }
   if (on.mental) {
     const pid = input.profile.id;

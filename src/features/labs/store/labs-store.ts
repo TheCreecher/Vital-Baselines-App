@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { CustomMarker, LabResult, LabsState, MarkerDef, PanelID, Range } from '@/features/labs/types/labs';
 import { MARKERS } from '@/features/labs/utils/lab-catalog';
+import { useDosesStore } from '@/features/doses/store/doses-store';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
@@ -37,7 +38,10 @@ export const useLabsStore = create<LabsState>()(
         }
         set({ meds: [...get().meds, { ...med, id: uid('med') }] });
       },
-      deleteMed: (id) => set({ meds: get().meds.filter((x) => x.id !== id) }),
+      deleteMed: (id) => {
+        set({ meds: get().meds.filter((x) => x.id !== id) });
+        useDosesStore.getState().clearMed(id);
+      },
       upsertCondition: (c) => {
         if (c.id) {
           set({ conditions: get().conditions.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) });

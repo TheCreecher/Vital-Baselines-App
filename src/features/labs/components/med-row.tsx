@@ -6,6 +6,9 @@ import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
 import { isActiveMed } from '@/features/labs/hooks/use-labs-screen';
 import type { Med } from '@/features/labs/types/labs';
+import { DoseDots } from '@/features/doses/components/dose-dots';
+import { medOnDay, scheduledSlots } from '@/features/doses/utils/cycle';
+import { useToday } from '@/hooks/use-today';
 
 const ICON: Record<Med['kind'], { name: IconName; color: string }> = {
   medication: { name: 'pill', color: Palette.rose },
@@ -17,6 +20,8 @@ const ICON: Record<Med['kind'], { name: IconName; color: string }> = {
 export function MedRow({ med, onPress }: { med: Med; onPress: () => void }) {
   const icon = med.name.toLowerCase().includes('statin') ? { name: 'pill' as IconName, color: Palette.amber } : ICON[med.kind];
   const active = isActiveMed(med);
+  const today = useToday();
+  const dots = scheduledSlots(med).length > 0 && medOnDay(med, today);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${med.name}, ${med.dose}`} onPress={onPress} className="flex-row items-center gap-2.5 py-2">
       <Icon name={icon.name} size={20} color={icon.color} />
@@ -24,6 +29,7 @@ export function MedRow({ med, onPress }: { med: Med; onPress: () => void }) {
         <Text className={active ? 'text-sm font-semibold text-foreground' : 'text-sm font-semibold text-muted line-through'}>
           {med.name}
         </Text>
+        {dots ? <DoseDots med={med} day={today} labels={false} /> : null}
         <Text className="text-xs text-lavender">{[active ? med.purpose : 'Stopped', med.category === 'mental' ? 'Mental health' : null, med.prescriber || null].filter(Boolean).join(' · ')}</Text>
       </View>
       <View className="w-20">

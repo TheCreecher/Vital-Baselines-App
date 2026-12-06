@@ -1,4 +1,5 @@
 import type { ThemeChoice } from '@/components/theme-switch-host';
+import type { SectionID } from '@/features/log/types/log';
 
 export type Purpose = 'health' | 'labs' | 'fitness' | 'tailoring' | 'mental';
 
@@ -40,6 +41,15 @@ export interface UIState {
   openSetup: () => void;
   closeSetup: () => void;
   setUnlocked: (on: boolean) => void;
+  chartsOpen: boolean;
+  openCharts: () => void;
+  closeCharts: () => void;
+  /** A Dashboard quick-log tile asks Log to open this section; Log clears it once applied. */
+  focusSection: SectionID | null;
+  setFocusSection: (id: SectionID | null) => void;
+  /** Dashboard "Show all" for metrics with no recent activity. Session only, never persisted. */
+  showAllMetrics: boolean;
+  setShowAllMetrics: (on: boolean) => void;
 }
 
 /** Optional Step 2 inputs for the calorie estimate, stored metric. */

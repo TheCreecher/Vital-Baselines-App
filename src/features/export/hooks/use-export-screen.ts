@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
+import { useDosesStore } from '@/features/doses/store/doses-store';
 import type { RangePreset, ReportInput } from '@/features/export/types/export';
 import { avg, buildCSV, buildReportHTML, dailyHydration, hydrationAvg, journalInRange, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
 import { isActiveMed } from '@/features/labs/hooks/use-labs-screen';
@@ -108,6 +109,7 @@ export function useExportScreen() {
   const journal = useMindStore((s) => s.entries);
   const customFields = useLogStore((s) => s.customFields);
   const activeTags = useMindStore((s) => s.activeTags);
+  const doseMarks = useDosesStore((s) => s.marks);
   const input: ReportInput = {
     profile,
     appName: displayName(appName),
@@ -125,6 +127,7 @@ export function useExportScreen() {
     },
     prep: { checkedTopics: labs.checkedTopics, prepNotes: labs.prepNotes },
     includeJournalText,
+    doses: doseMarks,
   };
   const slice = sliceInput(input);
   const days = Math.max(0, daysBetween(startDate, endDate) + 1);
@@ -282,6 +285,7 @@ export function useExportScreen() {
             useSelectionStore.persist.rehydrate(),
             useAnnotationsStore.persist.rehydrate(),
             useMindStore.persist.rehydrate(),
+            useDosesStore.persist.rehydrate(),
           ]).then(() => {
             Presets.System.notificationSuccess();
             Alert.alert('Backup restored', 'Your data has been restored from the backup.');

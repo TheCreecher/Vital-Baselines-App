@@ -67,7 +67,7 @@ export default function ExportScreen() {
           {s.available.mental ? <SectionToggleRow icon="head-heart-outline" color={Palette.violet} title="Mental health & behavior" subtitle="Your own 1–5 ratings, episodes and visit prep" summary={s.summaries.mental} value={s.sections.mental} onToggle={() => s.toggleSection('mental')} /> : null}
           {s.available.mental && s.sections.mental ? <JournalTextRow value={s.includeJournalText} onChange={s.setIncludeJournalText} /> : null}
           {s.available.labs ? <SectionToggleRow icon="flask-outline" color={Palette.lavender} title="Labs & health markers" subtitle="Latest lab results and trends" summary={s.summaries.labs} value={s.sections.labs} onToggle={() => s.toggleSection('labs')} /> : null}
-          {s.available.notes ? <SectionToggleRow icon="note-text-outline" color={Palette.sky} title="Chart notes" subtitle="Notes you pinned to dates on Trends" summary={s.summaries.notes} value={s.sections.notes} onToggle={() => s.toggleSection('notes')} /> : null}
+          {s.available.notes ? <SectionToggleRow icon="note-text-outline" color={Palette.sky} title="Chart notes" subtitle="Notes you pinned to dates in Charts" summary={s.summaries.notes} value={s.sections.notes} onToggle={() => s.toggleSection('notes')} /> : null}
         </View>
       </Card>
 

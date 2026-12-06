@@ -32,7 +32,7 @@ export function LabPanelsCard() {
           <IconBadge icon="flask-outline" tint="violet" />
           <View className="flex-1 gap-0.5">
             <Text className="text-sm font-semibold text-foreground">Lab panels</Text>
-            <Text className="text-xs text-muted">Annual or as needed · shows on Trends</Text>
+            <Text className="text-xs text-muted">Annual or as needed · charted in View charts</Text>
           </View>
           <PillToggle values={['core', 'expanded'] as const} labels={['Core', 'Expanded']} value={tier} onChange={setTier} />
         </View>

@@ -6,12 +6,10 @@ import { netCarbs } from '@/features/nutrition/store/nutrition-store';
 import type { Meal } from '@/features/nutrition/types/nutrition';
 import type { Units } from '@/features/profile/types/profile';
 import type { OuraDay } from '@/features/wearables/types/wearables';
-import type { MetricDef, Point, RangeID, Series } from '@/features/trends/types/trends';
+import type { ResolvedRange } from '@/features/dashboard/types/range';
+import type { MetricDef, Point, Series } from '@/features/trends/types/trends';
 import { MS, dayKey, startOfDay } from '@/lib/dates';
 import { unitSpec } from '@/lib/units';
-
-export const RANGES: RangeID[] = ['7D', '30D', '90D', '6M', '1Y', 'All'];
-const RANGE_DAYS: Record<RangeID, number> = { '7D': 7, '30D': 30, '90D': 90, '6M': 182, '1Y': 365, All: Infinity };
 
 export const METRICS: MetricDef[] = [
   { id: 'weight', label: 'Weight', group: 'Body', icon: 'scale-bathroom' },
@@ -151,13 +149,9 @@ export function buildSeries(id: string, entries: LogEntry[], meals: Meal[], prof
   return { metric, unit: spec.label, digits: spec.digits, points };
 }
 
-export function rangeStart(range: RangeID, now: number): number {
-  const days = RANGE_DAYS[range];
-  return Number.isFinite(days) ? startOfDay(now - days * MS.day).getTime() : -Infinity;
-}
-
-export function inRange(points: Point[], start: number): Point[] {
-  return points.filter((p) => p.t >= start);
+/** Points inside a resolved range, both bounds inclusive. */
+export function inRange(points: Point[], r: Pick<ResolvedRange, 'start' | 'end'>): Point[] {
+  return points.filter((p) => p.t >= r.start && p.t <= r.end);
 }
 
 export interface Deltas {

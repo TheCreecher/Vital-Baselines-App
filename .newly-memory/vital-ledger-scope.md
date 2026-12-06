@@ -8,7 +8,7 @@ metadata:
   modified: 2026-12-06T18:29:40.058Z
 ---
 
-Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Log, Nutrition, Trends, Medical and Reports. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
+Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Dashboard (startup), Log, Nutrition, Medical and Reports; Charts (the old Trends screen) opens from "View charts" as a full-screen overlay. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
 
 **Why:** He asked explicitly for no accounts or cloud, and for liability guardrails: no diagnosis, medication advice, OAuth, OCR or clinical rules. Data is manual entry only, and range tags read Below/Within/Above Range.
 **How to apply:**
@@ -56,6 +56,11 @@ Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Se
   - `nutrition/utils/metabolic-form.ts` holds toForm/fromForm/buildMetabolic/targetsFrom, shared by the Daily targets sheet and setup. The sheet has "Use latest logged weight".
   - Setup Step 2 has an optional collapsed "Daily targets · optional" card (goal, formula, body fat, preset, live preview); targets are saved only if the card is open.
   - Body fat estimator (`body-fat-estimate.ts`: U.S. Navy and Deurenberg, 2–70%) opens inline under the Body fat field in the calculator and setup; prefills tape lengths from Log.
+- Built Dec 6 2026 (v0.4 Phase 3, Dashboard + doses):
+  - Shared ranges Today/7D/30D/90D/6M/1Y/All/Custom (`dashboard/utils/range.ts`, equal-length prior period) drive Dashboard and Charts.
+  - Dashboard: today's dose card, range dose tally, per-group summaries (Today value or average of logged days, factual "+X unit vs the previous N days" wording only), metrics hidden unless logged in the last 7 days with a session-only "Show all", lab status (latest per marker in range, Below/Within/Above Range, text-only ranges not tagged), quick-log tiles that open Log on a section via UI store `focusSection`.
+  - Meds have optional daily slot schedules (1×, 2× AM/PM, 3×, custom names; none for therapy) and "Allow combined dose". Dots cycle unmarked → taken → combined (if allowed) → missed. Store 'vl-doses' in backups, restore count "Dose marks", schema still v3; cleared with the med or profile. Reports print "Taken N of M scheduled doses (X combined, Y missed, Z unmarked)" in PDF and CSV.
+  - Limits: daily slots only (no weekly schedules); Charts nutrition still skips today, the Dashboard counts it.
 - The feedback mailto recipient is blank until he gives an address.
 
 Log is organized by tracking cadence: Daily, Periodic and Exams & Labs. Every view keeps its Core/Expanded toggles. On Android, Settings is drawn in the main window, not in a Modal, so a theme switch also updates the status bar.

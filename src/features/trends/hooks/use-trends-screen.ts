@@ -5,8 +5,10 @@ import type { LogEntry } from '@/features/log/types/log';
 import { profileEntries, useLogStore } from '@/features/log/store/log-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
+import type { CustomRange } from '@/features/dashboard/types/range';
+import { defaultCustom, resolveRange } from '@/features/dashboard/utils/range';
 import type { ChartMarker, RangeID } from '@/features/trends/types/trends';
-import { METRICS, buildSeries, deltas, metricKey, inRange, perEntryChanges, rangeStart } from '@/features/trends/utils/metrics';
+import { METRICS, buildSeries, deltas, metricKey, inRange, perEntryChanges } from '@/features/trends/utils/metrics';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
@@ -28,6 +30,7 @@ export function useTrendsScreen() {
   const addNote = useAnnotationsStore((s) => s.addNote);
   const removeNote = useAnnotationsStore((s) => s.removeNote);
   const [range, setRange] = useState<RangeID>('7D');
+  const [custom, setCustom] = useState<CustomRange>(() => defaultCustom(Date.now()));
   const [pickedA, setMetricA] = useState('weight');
   const [pickedB, setMetricB] = useState<string | null>('n_net');
   const sel = useSelection();
@@ -42,13 +45,18 @@ export function useTrendsScreen() {
 
   const now = Date.now();
   const entries = profileEntries(allEntries, profile.id);
-  const start = rangeStart(range, now);
+  const resolved = resolveRange(range, now, custom);
+  const start = resolved.start;
+  const end = resolved.end;
   const ctx = { labs: results, oura: ouraDays };
   const seriesA = buildSeries(metricA, entries, meals, profile.id, units, ctx);
   const seriesB = metricB ? buildSeries(metricB, entries, meals, profile.id, units, ctx) : null;
-  const visibleA = inRange(seriesA.points, start);
-  const visibleB = seriesB ? inRange(seriesB.points, start) : [];
+  const visibleA = inRange(seriesA.points, resolved);
+  const visibleB = seriesB ? inRange(seriesB.points, resolved) : [];
   const chartStart = Number.isFinite(start) ? start : (seriesA.points[0]?.t ?? now - 86400000);
+  const chartEnd = Math.min(end, Math.max(now, start));
+  // A custom range that ends in the past compares against what was known by its last day.
+  const upToEnd = (pts: typeof seriesA.points) => pts.filter((p) => p.t <= end);
 
   const notes = allNotes.filter((n) => n.profileID === profile.id).sort((x, y) => y.date.localeCompare(x.date));
   const allMarkers: ChartMarker[] = [
@@ -69,14 +77,14 @@ export function useTrendsScreen() {
     ...labMarkers(results, profile.id),
     ...notes.map((n) => ({ id: `note-${n.id}`, t: localTime(n.date), label: n.label, detail: 'Note', tone: 'amber' as const, kind: 'note' as const })),
   ].sort((a, b) => a.t - b.t);
-  const markers = allMarkers.filter((m) => m.t >= startOfDay(chartStart).getTime() && m.t <= endOfDay(now).getTime());
+  const markers = allMarkers.filter((m) => m.t >= startOfDay(chartStart).getTime() && m.t <= endOfDay(chartEnd).getTime());
   const isMed = (m: ChartMarker) => m.kind === 'medication' || m.kind === 'supplement' || m.kind === 'treatment' || m.kind === 'therapy';
   const medEvents = (markers.some(isMed) ? markers : allMarkers).filter(isMed).slice(-4).reverse();
   const isExam = (m: ChartMarker) => m.kind === 'exam' || m.kind === 'lab';
   const examEvents = allMarkers.filter(isExam).slice(-4).reverse();
 
-  const dA = deltas(seriesA.points, visibleA);
-  const dB = seriesB ? deltas(seriesB.points, visibleB) : null;
+  const dA = deltas(upToEnd(seriesA.points), visibleA);
+  const dB = seriesB ? deltas(upToEnd(seriesB.points), visibleB) : null;
   const changes = perEntryChanges(visibleA);
 
   const insight = buildInsight(seriesA.metric.label, seriesA.unit, seriesA.digits, dA, seriesB?.metric.label, dB);
@@ -86,6 +94,9 @@ export function useTrendsScreen() {
     nothingSelected,
     range,
     setRange,
+    custom,
+    setCustom,
+    rangeLabel: resolved.label,
     metricA,
     metricB,
     setMetricA,
@@ -95,7 +106,7 @@ export function useTrendsScreen() {
     visibleA,
     visibleB,
     chartStart,
-    now,
+    now: chartEnd,
     markers,
     medEvents,
     examEvents,
@@ -106,7 +117,7 @@ export function useTrendsScreen() {
     dB,
     changes,
     insight,
-    animateKey: `${range}-${metricA}-${metricB ?? ''}-${visibleA.length}`,
+    animateKey: `${range}-${range === 'Custom' ? `${custom.from}${custom.to}` : ''}-${metricA}-${metricB ?? ''}-${visibleA.length}`,
   };
 }
 

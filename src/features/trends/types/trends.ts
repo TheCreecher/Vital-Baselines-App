@@ -1,6 +1,7 @@
 import type { IconName } from '@/components/icon-badge';
 
-export type RangeID = '7D' | '30D' | '90D' | '6M' | '1Y' | 'All';
+/** Shared with Dashboard: Today, 7D, 30D, 90D, 6M, 1Y, All and Custom. */
+export type { RangeID } from '@/features/dashboard/types/range';
 
 export interface Point {
   t: number;

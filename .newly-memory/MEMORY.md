@@ -1,1 +1,1 @@
-- [Vital Baselines scope](vital-ledger-scope.md): offline-only, manual-entry health baselines; no login; Light/Dark/System; guardrails
+- [Vital Baselines scope](vital-ledger-scope.md): offline-only, manual-entry health baselines; no login; Light/Dark/System; guardrails; tabs Dashboard/Log/Nutrition/Medical/Reports

@@ -58,6 +58,13 @@ export const useUIStore = create<UIState>()((set) => ({
   openSetup: () => set({ setupOpen: true }),
   closeSetup: () => set({ setupOpen: false }),
   setUnlocked: (unlocked) => set({ unlocked }),
+  chartsOpen: false,
+  openCharts: () => set({ chartsOpen: true }),
+  closeCharts: () => set({ chartsOpen: false }),
+  focusSection: null,
+  setFocusSection: (focusSection) => set({ focusSection }),
+  showAllMetrics: false,
+  setShowAllMetrics: (showAllMetrics) => set({ showAllMetrics }),
 }));
 
 export function useHasPurpose(p: Purpose): boolean {

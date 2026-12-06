@@ -81,6 +81,10 @@ export interface Med {
   prescriber?: string;
   /** Free-text adherence notes ("missed 2 doses this week"). */
   adherence?: string;
+  /** Daily dose slots shown as tappable dots ("AM", "PM"). None means no dose marking. Never set on Therapy. */
+  schedule?: { slots: string[] };
+  /** Adds a "combined" state to the dots, for a dose taken together with another slot's. */
+  allowCombined?: boolean;
 }
 
 export interface Condition {

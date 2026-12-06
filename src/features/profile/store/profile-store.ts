@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { useDosesStore } from '@/features/doses/store/doses-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Profile, ProfilesState, Units } from '@/features/profile/types/profile';
 import { sqliteStorage } from '@/lib/db';
@@ -41,6 +42,7 @@ export const useProfileStore = create<ProfilesState>()(
         if (rest.length === 0) return;
         const active = get().activeProfileID === id ? rest[0].id : get().activeProfileID;
         set({ profiles: rest, activeProfileID: active });
+        useDosesStore.getState().clearProfile(id);
       },
       setUnit: (key, value) => {
         const id = get().activeProfileID;

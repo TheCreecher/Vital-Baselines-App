@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
 import { Chevron } from '@/components/chevron';
@@ -8,7 +9,6 @@ import { Icon, IconBadge } from '@/components/icon-badge';
 import { Image } from '@/components/image';
 import { Pressable } from '@/components/pressable';
 import { ScreenHeader } from '@/components/screen-header';
-import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
 import { ChartNotesCard } from '@/features/trends/components/chart-notes-card';
 import { ChangeBars } from '@/features/trends/components/change-bars';
@@ -18,39 +18,74 @@ import { MintButton } from '@/components/mint-button';
 import { useUIStore } from '@/features/settings/store/settings-store';
 import { TrendChart } from '@/features/trends/components/trend-chart';
 import { useTrendsScreen } from '@/features/trends/hooks/use-trends-screen';
-import { RANGES } from '@/features/trends/utils/metrics';
+import { RangePicker } from '@/features/dashboard/components/range-picker';
 import { cn } from '@/lib/cn';
 import { fmtDate } from '@/lib/dates';
+import { durations, easings } from '@/lib/motion';
 
-export default function TrendsScreen() {
+const slideIn = SlideInDown.duration(durations.gentle).easing(easings.enter);
+const slideOut = SlideOutDown.duration(durations.base).easing(easings.exit);
+
+/**
+ * Full-screen charts, opened from "View charts" on the Dashboard. iOS presents a full-screen Modal;
+ * Android draws it in the main window (like Settings) so the status bar keeps the current theme.
+ */
+export function ChartsScreen() {
+  const open = useUIStore((u) => u.chartsOpen);
+  const close = useUIStore((u) => u.closeCharts);
+  useEffect(() => {
+    if (!open || Platform.OS === 'ios') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      close();
+      return true;
+    });
+    const { remove: detach } = sub;
+    return () => detach.call(sub);
+  }, [open, close]);
+  if (Platform.OS === 'ios')
+    return (
+      <Modal visible={open} animationType="slide" presentationStyle="fullScreen" onRequestClose={close}>
+        {open ? <ChartsBody onClose={close} /> : null}
+      </Modal>
+    );
+  return open ? (
+    <Animated.View entering={slideIn} exiting={slideOut} style={StyleSheet.absoluteFill}>
+      <ChartsBody onClose={close} />
+    </Animated.View>
+  ) : null;
+}
+
+function ChartsBody({ onClose }: { onClose: () => void }) {
   const s = useTrendsScreen();
   const [picker, setPicker] = useState(false);
   const a = s.seriesA;
   const b = s.seriesB;
+  const chooseMetrics = () => {
+    // The tracked-metrics picker lives under this screen, so close Charts before opening it.
+    onClose();
+    useUIStore.getState().openMetricPicker();
+  };
   return (
-    <KeyboardAwareScrollView bottomOffset={96} keyboardShouldPersistTaps="handled" className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
-      <TopBar />
-      <ScreenHeader icon="chart-bar" iconColor={Palette.lavender} title="Trends" subtitle="See how your health changes over time." art={require('../../assets/images/art/mascot-trends.png')} />
-
-      <View className="flex-row gap-1.5">
-        {RANGES.map((r) => (
-          <Pressable
-            key={r}
-            accessibilityRole="button"
-            accessibilityState={{ selected: s.range === r }}
-            onPress={() => s.setRange(r)}
-            className={cn('flex-1 items-center rounded-full py-2', s.range === r ? 'bg-indigo' : 'bg-surface')}>
-            <Text className={cn('text-sm font-semibold', s.range === r ? 'text-white' : 'text-lavender')}>{r}</Text>
-          </Pressable>
-        ))}
+    <View className="flex-1 bg-background">
+    <KeyboardAwareScrollView bottomOffset={96} keyboardShouldPersistTaps="handled" className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-4 gap-2.5">
+      <View className="flex-row items-center gap-3 px-1">
+        <Pressable accessibilityRole="button" accessibilityLabel="Close charts" onPress={onClose} className="size-11 items-center justify-center rounded-full border border-border bg-surface">
+          <Icon name="close" size={20} color={Palette.text} />
+        </Pressable>
+        <Text accessibilityRole="header" className="flex-1 text-2xl font-bold text-foreground">
+          Charts
+        </Text>
       </View>
+      <ScreenHeader icon="chart-bar" iconColor={Palette.lavender} title="Your trends" subtitle="See how your logged values change over time." art={require('../../../../assets/images/art/mascot-trends.png')} />
+
+      <RangePicker value={s.range} onChange={s.setRange} custom={s.custom} onCustomChange={s.setCustom} caption={s.rangeLabel} />
 
       {s.nothingSelected ? (
         <Card compact>
           <View className="gap-2">
             <Text className="text-sm font-semibold text-foreground">No chartable metrics selected</Text>
             <Text className="text-xs text-muted">Pick the metrics you log and they appear here as charts. Nothing you logged before is removed.</Text>
-            <MintButton label="Choose metrics" variant="ghost" icon="tune-variant" onPress={() => useUIStore.getState().openMetricPicker()} />
+            <MintButton label="Choose metrics" variant="ghost" icon="tune-variant" onPress={chooseMetrics} />
           </View>
         </Card>
       ) : null}
@@ -87,7 +122,7 @@ export default function TrendsScreen() {
             <Text className="text-sm font-semibold text-foreground">Insight</Text>
             <Text className="text-sm text-lavender">{s.insight}</Text>
           </View>
-          <Image source={require('../../assets/images/art/mascot-insight.png')} className="h-16 w-16" contentFit="contain" />
+          <Image source={require('../../../../assets/images/art/mascot-insight.png')} className="h-16 w-16" contentFit="contain" />
         </View>
       </Card>
 
@@ -160,6 +195,7 @@ export default function TrendsScreen() {
 
       <MetricPickerSheet open={picker} onClose={() => setPicker(false)} metrics={s.metrics} metricA={s.metricA} metricB={s.metricB} onChangeA={s.setMetricA} onChangeB={s.setMetricB} />
     </KeyboardAwareScrollView>
+    </View>
   );
 }
 

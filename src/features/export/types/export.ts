@@ -1,3 +1,4 @@
+import type { DoseMark } from '@/features/doses/types/doses';
 import type { LabsState } from '@/features/labs/types/labs';
 import type { CustomField, LogEntry } from '@/features/log/types/log';
 import type { Meal } from '@/features/nutrition/types/nutrition';
@@ -26,6 +27,8 @@ export interface ReportInput {
   prep?: { checkedTopics: Record<string, boolean>; prepNotes: Record<string, string> };
   /** Print journal entry text in the mental section, not just counts. */
   includeJournalText?: boolean;
+  /** Dose dot marks, all profiles; tallies are filtered per med. */
+  doses?: DoseMark[];
 }
 
 export interface MindJournalLine {
