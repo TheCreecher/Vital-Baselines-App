@@ -19,7 +19,7 @@ export function useReportAvailability(): Record<ReportSection, boolean> {
   const mentalPurpose = useSettingsStore((s) => s.purposes.includes('mental'));
   const hasJournal = useMindStore((s) => s.entries.some((e) => e.profileID === profile.id));
   const mental = mindOn || (mentalPurpose && hasJournal);
-  if (!sel.active) return { body: true, sleep: true, fasting: true, meds: true, vision: true, labs: true, notes, mental };
+  if (!sel.active) return { body: true, sleep: true, fasting: true, meds: true, vision: true, labs: true, notes, mental, hydration: true };
   const any = (ids: SectionID[]) => ids.some((id) => sectionKeys(id, profile.id, customFields).some((k) => sel.isOn(k)));
   const keys = sel.keys;
   return {
@@ -31,5 +31,6 @@ export function useReportAvailability(): Record<ReportSection, boolean> {
     labs: keys.some((k) => k === 'lab:quick' || k.startsWith('panel:')),
     notes,
     mental,
+    hydration: any(['hydration']),
   };
 }

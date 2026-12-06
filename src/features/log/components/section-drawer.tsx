@@ -11,6 +11,7 @@ import { PillToggle } from '@/components/pill-toggle';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
 import { FieldRow } from '@/features/log/components/field-row';
+import { SaveEntryButton } from '@/features/log/components/save-entry-button';
 import { SectionSummary } from '@/features/log/components/section-summary';
 import { latestEntryWith, useLogStore } from '@/features/log/store/log-store';
 import { AddCustomMetric } from '@/features/log/components/add-custom-metric';
@@ -18,6 +19,7 @@ import type { CustomField, Draft, FieldDef, LogEntry, NodeCadence, SectionDef, T
 import { useSelection } from '@/features/selection/store/selection-store';
 import { useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import { BODY_GROUPS, QUICK_TAGS } from '@/features/log/utils/catalog';
+import { dayNaK, dayTotals, draftDay } from '@/features/log/utils/day-totals';
 import type { Units } from '@/features/profile/types/profile';
 import { confirmDelete } from '@/lib/confirm';
 import { cn } from '@/lib/cn';
@@ -30,6 +32,10 @@ type Props = {
   entries: LogEntry[];
   profileID: string;
   units: Units;
+  /** The screen's clock, so the running day totals roll over at midnight. */
+  now: number;
+  onSave: () => boolean;
+  canSave: boolean;
   defaultOpen?: boolean;
   defaultTier?: Tier;
 };
@@ -47,7 +53,7 @@ const DEFAULT_CADENCE: Record<SectionDef['id'], NodeCadence> = {
   vision: 'Annually',
 };
 
-export function SectionDrawer({ section, draft, entries, profileID, units, defaultOpen = false, defaultTier = 'core' }: Props) {
+export function SectionDrawer({ section, draft, entries, profileID, units, now, onSave, canSave, defaultOpen = false, defaultTier = 'core' }: Props) {
   const [open, setOpen] = useState(defaultOpen);
   const [tier, setTier] = useState<Tier>(defaultTier);
   const setDraftValue = useLogStore((s) => s.setDraftValue);
@@ -66,6 +72,7 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
     return (tier === 'expanded' || f.tier === 'core') && (f.optIn !== 'steps' || showSteps);
   });
   const hasSummary = (section.summary?.length ?? 0) > 0;
+  const totals = dayTotals(entries, draft.values, profileID, [...section.fields, ...custom], draftDay(draft.measuredAt, now));
   const tintColor = section.tint === 'mint' ? 'text-mint' : 'text-foreground';
 
   return (
@@ -99,7 +106,7 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
         </Pressable>
       </View>
 
-      {hasSummary && !open ? <SectionSummary section={section} values={draft.values} entries={entries} profileID={profileID} units={units} /> : null}
+      {hasSummary && !open ? <SectionSummary section={section} totals={totals} entries={entries} profileID={profileID} units={units} /> : null}
 
       {section.id === 'energy' ? <TagChips draft={draft} profileID={profileID} /> : null}
 
@@ -123,7 +130,7 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
               </Pressable>
             ) : null}
           </View>
-          {section.id === 'hydration' ? <SodiumPotassium draft={draft} /> : null}
+          {section.id === 'hydration' ? <SodiumPotassium ratio={dayNaK(totals)} /> : null}
           {section.id === 'vitals' ? <WaistHip draft={draft} /> : null}
           {section.id === 'body' || section.id === 'vision' ? (
             <GroupedFields fields={visible} section={section} draft={draft} entries={entries} profileID={profileID} units={units} onChange={(k, v) => setDraftValue(profileID, k, v)} />
@@ -136,13 +143,14 @@ export function SectionDrawer({ section, draft, entries, profileID, units, defau
             ))
           )}
           <AddCustomMetric profileID={profileID} section={section.id} defaultCadence={DEFAULT_CADENCE[section.id]} />
+          <SaveEntryButton onSave={onSave} disabled={!canSave} label={`Save ${section.title}`} savedLabel="Saved" accessibilityLabel={`Save ${section.title} section`} />
         </Animated.View>
       ) : null}
     </Card>
   );
 }
 
-type GroupedProps = Props & { fields: FieldDef[]; onChange: (key: string, v: number | string | undefined) => void };
+type GroupedProps = Omit<Props, 'now' | 'onSave' | 'canSave'> & { fields: FieldDef[]; onChange: (key: string, v: number | string | undefined) => void };
 
 function GroupedFields({ fields, draft, entries, profileID, units, onChange }: GroupedProps) {
   const groups = Array.from(new Set(fields.map((f) => f.group ?? 'Other')));
@@ -185,17 +193,14 @@ function Symmetry({ pair, draft, units }: { pair: string; draft: Draft; units: U
   );
 }
 
-function SodiumPotassium({ draft }: { draft: Draft }) {
-  const na = draft.values.sodium;
-  const k = draft.values.potassium;
-  if (typeof na !== 'number' || typeof k !== 'number' || k === 0) return null;
-  const ratio = na / k;
+function SodiumPotassium({ ratio }: { ratio: number | undefined }) {
+  if (ratio === undefined) return null;
   return (
     <View className="flex-row items-center gap-2 rounded-xl bg-inset px-3 py-2.5">
       <Icon name="scale-balance" size={16} color={ratio <= 1 ? Palette.mint : Palette.amber} />
       <View className="flex-1">
-        <Text className="text-sm text-foreground">Na:K ratio {trimNumber(ratio, 2)}</Text>
-        <Text className="text-xs text-muted">Sodium to potassium by weight. Many guidelines aim for 1.0 or lower.</Text>
+        <Text className="text-sm text-foreground">Na:K ratio today {trimNumber(ratio, 2)}</Text>
+        <Text className="text-xs text-muted">Sodium to potassium by weight, from today's saved and unsaved totals. Many guidelines aim for 1.0 or lower.</Text>
       </View>
     </View>
   );

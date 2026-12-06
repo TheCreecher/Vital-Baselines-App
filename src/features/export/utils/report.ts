@@ -6,6 +6,7 @@ import { fmtRange, fmtValue, readMarker } from '@/features/labs/utils/lab-displa
 import { PANELS } from '@/features/labs/utils/lab-catalog';
 import type { FieldDef, LogEntry, SectionID } from '@/features/log/types/log';
 import { SECTIONS } from '@/features/log/utils/catalog';
+import { entryFluid } from '@/features/log/utils/day-totals';
 import { netCarbs, sumNutrients } from '@/features/nutrition/store/nutrition-store';
 import type { Meal } from '@/features/nutrition/types/nutrition';
 import { dayKey, fmtDate, fmtHoursMinutes, fmtTime, localTime } from '@/lib/dates';
@@ -130,6 +131,106 @@ function mindFields(input: ReportInput): FieldDef[] {
     .filter((c) => c.profileID === input.profile.id && c.section === 'mind')
     .map((c): FieldDef => ({ key: c.id, label: c.label, type: c.type ?? 'number', tier: c.tier ?? 'core', unit: c.unit, group: c.group }));
   return [...sectionFields(['mind']), ...custom];
+}
+
+const HYDRATION_KEYS = ['fluid_total', 'fluid_water', 'fluid_zero', 'fluid_coffee', 'sodium', 'potassium', 'magnesium', 'calcium', 'urine_color', 'hydration_notes'];
+
+export interface HydrationDay {
+  day: string;
+  fluids?: number;
+  sodium?: number;
+  potassium?: number;
+  magnesium?: number;
+  calcium?: number;
+  nak?: number;
+  urine?: number;
+}
+
+const sumOf = (entries: LogEntry[], key: string): number | undefined => {
+  const v = numbersFor(entries, key);
+  return v.length ? v.reduce((a, b) => a + b, 0) : undefined;
+};
+
+/** Hydration added up per calendar day: each entry's fluids (its total, or the sum of its parts), summed electrolytes, the day's Na:K and its latest urine color. Only days with a hydration value are returned. */
+export function dailyHydration(entries: LogEntry[]): HydrationDay[] {
+  const byDay = new Map<string, LogEntry[]>();
+  for (const e of entries) {
+    if (!HYDRATION_KEYS.some((k) => e.values[k] !== undefined && e.values[k] !== '')) continue;
+    byDay.set(dayKey(e.measuredAt), [...(byDay.get(dayKey(e.measuredAt)) ?? []), e]);
+  }
+  return [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, es]) => {
+      const fluidVals = es.map((e) => entryFluid(e.values)).filter((v): v is number => v !== undefined);
+      const sodium = sumOf(es, 'sodium');
+      const potassium = sumOf(es, 'potassium');
+      const urines = numbersFor(es, 'urine_color');
+      return {
+        day,
+        fluids: fluidVals.length ? fluidVals.reduce((a, b) => a + b, 0) : undefined,
+        sodium,
+        potassium,
+        magnesium: sumOf(es, 'magnesium'),
+        calcium: sumOf(es, 'calcium'),
+        nak: sodium !== undefined && potassium !== undefined && sodium > 0 && potassium > 0 ? sodium / potassium : undefined,
+        urine: urines.length ? urines[urines.length - 1] : undefined,
+      };
+    });
+}
+
+/** Average of one daily value over the days that logged it. */
+export function hydrationAvg(days: HydrationDay[], pick: (d: HydrationDay) => number | undefined): { value?: number; n: number } {
+  const v = days.map(pick).filter((x): x is number => x !== undefined);
+  return { value: avg(v), n: v.length };
+}
+
+function hydrationCustom(input: ReportInput): FieldDef[] {
+  return (input.customFields ?? [])
+    .filter((c) => c.profileID === input.profile.id && c.section === 'hydration')
+    .map((c): FieldDef => ({ key: c.id, label: c.label, type: c.type ?? 'number', tier: c.tier ?? 'core', unit: c.unit, group: c.group }));
+}
+
+function hydrationSection(input: ReportInput, entries: LogEntry[]): string {
+  const u = input.profile.units;
+  const fl = unitSpec('fluid', undefined, u);
+  const days = dailyHydration(entries);
+  const custom = hydrationCustom(input);
+  const textKeys = ['hydration_notes', ...custom.filter((c) => c.type === 'text').map((c) => c.key)];
+  const notes = entries.flatMap((e) =>
+    textKeys
+      .filter((k) => typeof e.values[k] === 'string' && String(e.values[k]).trim() !== '')
+      .map((k) => ({ at: e.measuredAt, label: k === 'hydration_notes' ? 'Note' : (custom.find((c) => c.key === k)?.label ?? 'Note'), text: String(e.values[k]) })),
+  );
+  const customNumbers = custom.filter((c) => c.type !== 'text');
+  const customRows = fieldRows(customNumbers, entries, input).filter((r) => r.n > 0);
+  const out: string[] = ['<h2>Hydration &amp; electrolytes</h2>'];
+  if (days.length === 0 && customRows.length === 0 && notes.length === 0) {
+    out.push('<p class="muted">No hydration entries in this period.</p>');
+    return out.join('');
+  }
+  const mg = (v: number | undefined) => (v === undefined ? '—' : `${trimNumber(v, 0)} mg`);
+  if (days.length > 0) {
+    const f = hydrationAvg(days, (d) => d.fluids);
+    const na = hydrationAvg(days, (d) => d.sodium);
+    const k = hydrationAvg(days, (d) => d.potassium);
+    const r = hydrationAvg(days, (d) => d.nak);
+    out.push(
+      `<div class="kpis">${kpi('Avg fluids / day', f.value === undefined ? '—' : `${trimNumber(fl.toDisplay(f.value), fl.digits)} ${fl.label}`)}${kpi('Avg sodium / day', mg(na.value))}${kpi('Avg potassium / day', mg(k.value))}${kpi('Avg Na:K', r.value === undefined ? '—' : trimNumber(r.value, 2))}${kpi('Days logged', String(days.length))}</div>`,
+    );
+    out.push(`<p class="muted">Averages count only days with that value logged (fluids: ${plural(f.n, 'day')}, sodium: ${plural(na.n, 'day')}, potassium: ${plural(k.n, 'day')}). Na:K is sodium divided by potassium by weight.</p>`);
+    const rows = days
+      .map(
+        (d) =>
+          `<tr><td>${esc(fmtDate(d.day))}</td><td>${d.fluids === undefined ? '—' : `${trimNumber(fl.toDisplay(d.fluids), fl.digits)} ${fl.label}`}</td><td>${mg(d.sodium)}</td><td>${mg(d.potassium)}</td><td>${mg(d.magnesium)}</td><td>${mg(d.calcium)}</td><td>${d.nak === undefined ? '—' : trimNumber(d.nak, 2)}</td><td>${d.urine === undefined ? '—' : trimNumber(d.urine, 0)}</td></tr>`,
+      )
+      .join('');
+    out.push(`<h3>Daily totals</h3><table><thead><tr><th>Date</th><th>Fluids</th><th>Na</th><th>K</th><th>Mg</th><th>Ca</th><th>Na:K</th><th>Urine color</th></tr></thead><tbody>${rows}</tbody></table>`);
+  }
+  if (customRows.length > 0) out.push(fieldTable('Custom hydration metrics', customRows));
+  if (notes.length > 0) {
+    out.push(`<h3>Notes</h3><table><thead><tr><th>Date</th><th>Metric</th><th>Note</th></tr></thead><tbody>${notes.map((x) => `<tr><td>${esc(fmtDate(x.at))} ${esc(fmtTime(x.at))}</td><td>${esc(x.label)}</td><td>${esc(x.text)}</td></tr>`).join('')}</tbody></table>`);
+  }
+  return out.join('');
 }
 
 const isPrivateText = (f: FieldDef) => f.type === 'text' || PRIVATE_TEXT.has(f.key);
@@ -266,10 +367,11 @@ export function buildReportHTML(input: ReportInput): string {
     );
     parts.push(fieldTable('Vitals', fieldRows(sectionFields(['vitals']), entries, input)));
     parts.push(fieldTable('Body composition & tailor measurements', fieldRows(sectionFields(['body']), entries, input)));
-    parts.push(fieldTable('Hydration & electrolytes', fieldRows(sectionFields(['hydration']), entries, input)));
     parts.push(fieldTable('Energy & symptoms (1–5)', fieldRows(sectionFields(['energy']), entries, input)));
     parts.push(fieldTable('Training', fieldRows(sectionFields(['training']), entries, input)));
   }
+
+  if (sections.hydration) parts.push(hydrationSection(input, entries));
 
   if (sections.mental) parts.push(mentalSection(input, entries));
 
@@ -400,7 +502,7 @@ export function buildCSV(input: ReportInput): string {
     body: on.body,
     training: on.body,
     energy: on.body,
-    hydration: on.fasting,
+    hydration: on.hydration,
     apnea: on.sleep,
     wearable: on.sleep,
     vision: on.vision,
@@ -449,6 +551,25 @@ export function buildCSV(input: ReportInput): string {
     }
   }
   for (const n of on.notes ? notesInRange(input) : []) rows.push([n.date, 'Chart note', 'Note', n.label, '']);
+  if (on.hydration) {
+    for (const c of hydrationCustom(input)) {
+      for (const e of entries) {
+        const v = e.values[c.key];
+        if (v === undefined) continue;
+        rows.push([e.measuredAt, 'Hydration & electrolytes', c.label, v, c.unit ?? '']);
+      }
+    }
+    const fl = unitSpec('fluid', undefined, u);
+    const D = 'Hydration (daily total)';
+    for (const d of dailyHydration(entries)) {
+      if (d.fluids !== undefined) rows.push([d.day, D, 'Fluids', trimNumber(fl.toDisplay(d.fluids), fl.digits), fl.label]);
+      if (d.sodium !== undefined) rows.push([d.day, D, 'Sodium', trimNumber(d.sodium, 0), 'mg']);
+      if (d.potassium !== undefined) rows.push([d.day, D, 'Potassium', trimNumber(d.potassium, 0), 'mg']);
+      if (d.magnesium !== undefined) rows.push([d.day, D, 'Magnesium', trimNumber(d.magnesium, 0), 'mg']);
+      if (d.calcium !== undefined) rows.push([d.day, D, 'Calcium', trimNumber(d.calcium, 0), 'mg']);
+      if (d.nak !== undefined) rows.push([d.day, D, 'Na:K', trimNumber(d.nak, 2), '']);
+    }
+  }
   if (on.mental) {
     const pid = input.profile.id;
     for (const c of (input.customFields ?? []).filter((x) => x.profileID === pid && x.section === 'mind')) {

@@ -88,6 +88,31 @@ export const useLogStore = create<LogState>()(
         set({ entries: [...get().entries, entry], drafts });
         return entry;
       },
+      saveSection: (profileID, sectionID, keys) => {
+        const d = draftOf(get().drafts, profileID);
+        const picked = keys.filter((k) => d.values[k] !== undefined && d.values[k] !== '');
+        const withTags = sectionID === 'energy' && d.tags.length > 0;
+        if (picked.length === 0 && !withTags) return null;
+        const values = Object.fromEntries(picked.map((k) => [k, d.values[k]]));
+        // Sleep and fasting hours belong to the session, so they stay for the master save instead of repeating per section.
+        const entry: LogEntry = {
+          id: uid('e'),
+          profileID,
+          measuredAt: d.measuredAt ?? new Date().toISOString(),
+          values,
+          tags: withTags ? d.tags : [],
+          section: sectionID,
+        };
+        const rest = { ...d.values };
+        for (const k of picked) delete rest[k];
+        const left: Draft = { ...d, values: rest, tags: withTags ? [] : d.tags };
+        const drafts = { ...get().drafts };
+        const empty = Object.keys(left.values).length === 0 && left.tags.length === 0 && left.sleepHours === undefined;
+        if (empty) delete drafts[profileID];
+        if (!empty) drafts[profileID] = left;
+        set({ entries: [...get().entries, entry], drafts });
+        return entry;
+      },
       deleteEntry: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
       addCustomField: (profileID, input) => {
         const id = `custom_${uid('f')}`;

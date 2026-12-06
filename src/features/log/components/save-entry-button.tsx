@@ -12,7 +12,15 @@ import { timing } from '@/lib/motion';
  * The app's signature moment: a fill sweeps across the button, the icon turns into a check
  * and the label reads "Entry saved", with a success haptic.
  */
-export function SaveEntryButton({ onSave, disabled }: { onSave: () => boolean; disabled?: boolean }) {
+type Props = {
+  onSave: () => boolean;
+  disabled?: boolean;
+  label?: string;
+  savedLabel?: string;
+  accessibilityLabel?: string;
+};
+
+export function SaveEntryButton({ onSave, disabled, label = 'Save entry', savedLabel = 'Entry saved', accessibilityLabel }: Props) {
   const progress = useSharedValue(0);
   const [saved, setSaved] = useState(false);
 
@@ -27,9 +35,11 @@ export function SaveEntryButton({ onSave, disabled }: { onSave: () => boolean; d
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Save entry"
-      isDisabled={disabled || saved}
+      accessibilityLabel={saved ? savedLabel : (accessibilityLabel ?? label)}
+      // While "saved" shows, the button keeps full strength even though the draft it saved is now empty.
+      isDisabled={saved ? false : disabled}
       onPress={() => {
+        if (saved) return;
         if (!onSave()) return;
         progress.set(0);
         progress.set(withSequence(withTiming(1, timing.draw), withDelay(900, withTiming(0, timing.exit))));
@@ -40,7 +50,7 @@ export function SaveEntryButton({ onSave, disabled }: { onSave: () => boolean; d
       <Animated.View className="absolute bottom-0 left-0 top-0 bg-white/30" style={sweep} />
       <View className="flex-row items-center justify-center gap-2 py-3">
         <Icon name={saved ? 'check-circle' : 'content-save'} size={20} color={Palette.onAccent} />
-        <Text className="text-base font-semibold text-on-accent">{saved ? 'Entry saved' : 'Save entry'}</Text>
+        <Text className="text-base font-semibold text-on-accent">{saved ? savedLabel : label}</Text>
       </View>
     </Pressable>
   );

@@ -24,7 +24,11 @@ export interface FieldDef {
   min?: number;
   max?: number;
   cadence?: NodeCadence;
+  /** How several saves on one day add up in the running summary. Missing means latest. */
+  combine?: Combine;
 }
+
+export type Combine = 'sum' | 'latest' | 'average';
 
 export type NodeCadence = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Bi-Annual' | 'Annually' | 'As-Needed';
 export type CustomType = 'number' | 'text' | 'rating' | 'toggle';
@@ -65,6 +69,8 @@ export interface LogEntry {
   fastingHours?: number;
   values: Record<string, FieldValue>;
   tags: string[];
+  /** Set when one section card saved this entry on its own; master saves leave it out. */
+  section?: SectionID;
 }
 
 export interface Draft {
@@ -113,6 +119,8 @@ export interface LogState {
   toggleTag: (profileID: string, tag: string) => void;
   copyPrevious: (profileID: string, keys: string[]) => void;
   saveDraft: (profileID: string, lastMealFallback?: string) => LogEntry | null;
+  /** Saves only `keys` from the draft as their own entry; the rest of the draft stays unsaved. */
+  saveSection: (profileID: string, sectionID: SectionID, keys: string[], lastMealFallback?: string) => LogEntry | null;
   deleteEntry: (id: string) => void;
   addCustomField: (profileID: string, input: CustomFieldInput) => string;
   removeCustomField: (id: string) => void;

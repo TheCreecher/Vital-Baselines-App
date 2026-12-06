@@ -8,7 +8,7 @@ import { Alert } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import type { RangePreset, ReportInput } from '@/features/export/types/export';
-import { avg, buildCSV, buildReportHTML, journalInRange, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
+import { avg, buildCSV, buildReportHTML, dailyHydration, hydrationAvg, journalInRange, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
 import { isActiveMed } from '@/features/labs/hooks/use-labs-screen';
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
 import { PANELS } from '@/features/labs/utils/lab-catalog';
@@ -147,6 +147,9 @@ export function useExportScreen() {
   const mood = avg(numbersFor(slice.entries, 'mh_mood'));
   const mindDays = new Set(slice.entries.filter((e) => Object.keys(e.values).some((k) => k.startsWith('mh_'))).map((e) => dayKey(e.measuredAt))).size;
   const journalCount = journalInRange(input).length;
+  const hydrationDays = dailyHydration(slice.entries);
+  const avgFluid = hydrationAvg(hydrationDays, (d) => d.fluids).value;
+  const fl = unitSpec('fluid', undefined, profile.units);
 
   const summaries = {
     body: [weights.length ? `${trimNumber(w.toDisplay(weights[weights.length - 1]), 1)} ${w.label}` : '—', bf.length ? `${trimNumber(bf[bf.length - 1], 1)}% BF` : 'no BF'],
@@ -156,6 +159,7 @@ export function useExportScreen() {
     vision: ['Screen time', screen !== undefined ? `~${trimNumber(screen, 0)} h/day` : '—'],
     labs: [`${markerCount} markers`, 'tracked'],
     notes: [noteCount === 1 ? '1 note' : `${noteCount} notes`, 'in range'],
+    hydration: [avgFluid !== undefined ? `${trimNumber(fl.toDisplay(avgFluid), fl.digits)} ${fl.label}/day` : '—', `${hydrationDays.length} ${hydrationDays.length === 1 ? 'day' : 'days'} logged`],
     mental: [mood !== undefined ? `Mood ${trimNumber(mood, 1)}` : '—', `${mindDays} ${mindDays === 1 ? 'day' : 'days'} rated · ${journalCount} journal`],
   };
 

@@ -54,7 +54,7 @@ const MODES: QuickMode[] = [
 ];
 
 export default function LogScreen() {
-  const { profile, entries, draft, now, lastMeal, hasData, save, celebrate, dismissCelebrate } = useLogScreen();
+  const { profile, entries, draft, now, lastMeal, hasData, save, saveSection, sectionHasData, celebrate, dismissCelebrate } = useLogScreen();
   const purposes = useSettingsStore((s) => s.purposes);
   const sel = useSelection();
   const mindVisible = useSectionVisible('mind');
@@ -103,6 +103,9 @@ export default function LogScreen() {
         entries={entries}
         profileID={profile.id}
         units={profile.units}
+        now={now}
+        onSave={() => saveSection(id)}
+        canSave={sectionHasData(id)}
         defaultOpen={focused}
         defaultTier={focused ? mode?.tier : 'core'}
       />

@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { sqliteStorage } from '@/lib/db';
 
-export type ReportSection = 'body' | 'sleep' | 'fasting' | 'meds' | 'vision' | 'labs' | 'notes' | 'mental';
+export type ReportSection = 'body' | 'sleep' | 'fasting' | 'meds' | 'vision' | 'labs' | 'notes' | 'mental' | 'hydration';
 
 export interface VisitPreset {
   id: string;
@@ -40,9 +40,10 @@ const S = (on: ReportSection[]): Record<ReportSection, boolean> => ({
   labs: on.includes('labs'),
   notes: on.includes('notes'),
   mental: on.includes('mental'),
+  hydration: on.includes('hydration'),
 });
 
-const ALL_ON = S(['body', 'sleep', 'fasting', 'meds', 'vision', 'labs', 'notes', 'mental']);
+const ALL_ON = S(['body', 'sleep', 'fasting', 'meds', 'vision', 'labs', 'notes', 'mental', 'hydration']);
 /** Presets that existed before seededPresetIDs was tracked. */
 const LEGACY_SEEDED = ['primary', 'sleep', 'vision', 'labs'];
 
@@ -55,7 +56,7 @@ const fill = (saved: Partial<Record<ReportSection, boolean>> | undefined, base: 
 };
 
 export const DEFAULT_PRESETS: VisitPreset[] = [
-  { id: 'primary', name: 'Primary Care', sections: S(['body', 'sleep', 'fasting', 'meds', 'labs']) },
+  { id: 'primary', name: 'Primary Care', sections: S(['body', 'sleep', 'fasting', 'meds', 'labs', 'hydration']) },
   { id: 'sleep', name: 'Sleep / PAP', sections: S(['sleep', 'body', 'meds']) },
   { id: 'vision', name: 'Vision', sections: S(['vision', 'meds']) },
   { id: 'labs', name: 'Labs', sections: S(['labs', 'fasting', 'meds']) },
@@ -104,7 +105,10 @@ export const usePrefsStore = create<PrefsState>()(
         const seeded = p.seededPresetIDs ?? LEGACY_SEEDED;
         const kept = p.presets.map((x) => {
           const def = DEFAULT_PRESETS.find((d) => d.id === x.id);
-          return { ...x, sections: fill(x.sections, def?.sections ?? S([])) };
+          const sections = fill(x.sections, def?.sections ?? S([]));
+          // Hydration used to print inside Body, so a custom preset saved before the Hydration toggle keeps that output.
+          if (!def && typeof x.sections?.hydration !== 'boolean') sections.hydration = sections.body;
+          return { ...x, sections };
         });
         const added = DEFAULT_PRESETS.filter((d) => !seeded.includes(d.id) && !kept.some((x) => x.id === d.id));
         return {
