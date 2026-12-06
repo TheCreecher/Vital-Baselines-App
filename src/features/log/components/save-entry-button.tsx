@@ -6,6 +6,7 @@ import { Presets } from 'react-native-pulsar';
 import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
+import { cn } from '@/lib/cn';
 import { timing } from '@/lib/motion';
 
 /**
@@ -30,6 +31,7 @@ export function SaveEntryButton({ onSave, disabled, label = 'Save entry', savedL
     return () => clearTimeout(id);
   }, [saved]);
 
+  const off = !saved && Boolean(disabled);
   const sweep = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%`, opacity: progress.get() > 0 ? 1 : 0 }));
 
   return (
@@ -37,7 +39,8 @@ export function SaveEntryButton({ onSave, disabled, label = 'Save entry', savedL
       accessibilityRole="button"
       accessibilityLabel={saved ? savedLabel : (accessibilityLabel ?? label)}
       // While "saved" shows, the button keeps full strength even though the draft it saved is now empty.
-      isDisabled={saved ? false : disabled}
+      isDisabled={off}
+      accessibilityState={{ disabled: off }}
       onPress={() => {
         if (saved) return;
         if (!onSave()) return;
@@ -46,7 +49,7 @@ export function SaveEntryButton({ onSave, disabled, label = 'Save entry', savedL
         Presets.System.notificationSuccess();
         setSaved(true);
       }}
-      className="overflow-hidden rounded-full bg-accent">
+      className={cn('overflow-hidden rounded-full bg-accent', off ? 'opacity-40' : null)}>
       <Animated.View className="absolute bottom-0 left-0 top-0 bg-white/30" style={sweep} />
       <View className="flex-row items-center justify-center gap-2 py-3">
         <Icon name={saved ? 'check-circle' : 'content-save'} size={20} color={Palette.onAccent} />
