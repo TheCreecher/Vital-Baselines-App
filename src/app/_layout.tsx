@@ -25,6 +25,9 @@ import { migrateStorage } from '@/lib/db';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 import generatedAnalytics from '@/lib/newly-analytics.json';
 
+// Dashboard sits in the middle of the tab bar but is still the screen the app opens on.
+export const unstable_settings = { initialRouteName: 'index' };
+
 type NewlyAnalyticsExtra = {
   newlyAnalyticsEnabled?: unknown;
   newlyAnalyticsSamplingRate?: unknown;

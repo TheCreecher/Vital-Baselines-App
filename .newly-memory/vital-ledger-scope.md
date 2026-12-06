@@ -5,10 +5,10 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-06T20:22:28.903Z
+  modified: 2026-12-06T20:37:41.642Z
 ---
 
-Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tabs are Dashboard (startup), Log, Nutrition, Medical and Reports; Charts (the old Trends screen) opens from "View charts" as a full-screen overlay. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
+Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Settings) is Michael's personal offline-only health baseline app. Its tab bar order is Log, Nutrition, Dashboard (middle, still the startup screen via `unstable_settings.initialRouteName = 'index'`), Medical, Reports; Charts (the old Trends screen) opens from "View charts" as a full-screen overlay. Data lives in local SQLite (zustand persisted via expo-sqlite kv-store), with no login, no cloud and a prominent non-diagnostic disclaimer. It has an optional device lock. Themes are Light, Dark and System: the dark accent is cyan #22D3EE with #04131A text on it, and the light accent is crimson #BE123C with white text on it.
 
 **Why:** He asked explicitly for no accounts or cloud, and for liability guardrails: no diagnosis, medication advice, OAuth, OCR or clinical rules. Data is manual entry only, and range tags read Below/Within/Above Range.
 **How to apply:**

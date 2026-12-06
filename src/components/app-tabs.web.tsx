@@ -14,14 +14,14 @@ export default function AppTabs() {
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="index" href="/" asChild>
-            <TabButton>Dashboard</TabButton>
-          </TabTrigger>
           <TabTrigger name="log" href="/log" asChild>
             <TabButton>Log</TabButton>
           </TabTrigger>
           <TabTrigger name="nutrition" href="/nutrition" asChild>
             <TabButton>Nutrition</TabButton>
+          </TabTrigger>
+          <TabTrigger name="index" href="/" asChild>
+            <TabButton>Dashboard</TabButton>
           </TabTrigger>
           <TabTrigger name="labs" href="/labs" asChild>
             <TabButton>Medical</TabButton>
