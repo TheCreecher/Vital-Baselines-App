@@ -62,6 +62,6 @@ Vital Baselines (renamed from Vital Ledger, Dec 2026; the name is editable in Se
   - Meds have optional daily slot schedules (1×, 2× AM/PM, 3×, custom names; none for therapy) and "Allow combined dose". Dots cycle unmarked → taken → combined (if allowed) → missed. Store 'vl-doses' in backups, restore count "Dose marks", schema still v3; cleared with the med or profile. Reports print "Taken N of M scheduled doses (X combined, Y missed, Z unmarked)" in PDF and CSV.
   - Limits: daily slots only (no weekly schedules); Charts nutrition still skips today, the Dashboard counts it.
   - Polish pass: Charts opens on the Dashboard's range (UI store `chartsRange` via `openCharts({range, custom})`); a quick-log tile scrolls Log to the expanded section (72 px top offset).
-- The feedback mailto recipient is blank until he gives an address.
+- Support and feedback email is support@vitalbaselines.com (app Settings › Feedback and the website Support and Privacy pages).
 
 Log is organized by tracking cadence: Daily, Periodic and Exams & Labs. Every view keeps its Core/Expanded toggles. On Android, Settings is drawn in the main window, not in a Modal, so a theme switch also updates the status bar.
