@@ -16,7 +16,7 @@ import type { MetabolicForm, NutritionPlan, Targets } from '@/features/nutrition
 import { fromForm, imperialOf, lbToDisplay, toForm } from '@/features/nutrition/utils/metabolic-form';
 import { DEFAULT_METABOLIC, PRESETS, leanMassKg, macroKcal, macrosFor, planFromPreset, presetByID } from '@/features/nutrition/utils/plan';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
-import { useSelection } from '@/features/selection/store/selection-store';
+import { useSelection, useSelectionStore } from '@/features/selection/store/selection-store';
 import { fmtShort } from '@/lib/dates';
 import { formatNumber, parseNumber, trimNumber } from '@/lib/units';
 
@@ -102,6 +102,7 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
     const label = newMicro.label.trim();
     if (!label) return;
     const key = addCustomMicro(profileID, label, newMicro.unit.trim() || 'mg');
+    useSelectionStore.getState().enable(profileID, [`micro:${key}`]);
     setMicro((f) => ({ ...f, [key]: '0', [`${key}_up`]: '' }));
     setNewMicro({ label: '', unit: 'mg' });
   };

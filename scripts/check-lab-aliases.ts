@@ -79,6 +79,12 @@ const EXPECT: [string, string, string][] = [
   ['LDLC/HDL risk ratio', '', 'ldl_hdl'],
   ['non-HDL cholesterol', 'mg/dL', 'non_hdl'],
   ['Non HDL Cholesterol', 'mg/dL', 'non_hdl'],
+  // Names after the word-healing pass (PDF glyph runs split "potas ium", "cel s")
+  ['potassium', 'mmol/L', 'potassium'],
+  ['nucleated red blood cells', '/100 WBC', 'nrbc_per100'],
+  ['Hemoglobin A1C', '%', 'a1c'],
+  ['250H, vitamin D', 'NG/mL', 'vitd'],
+  ['Carbon Dioxide', 'mmol/L', 'co2'],
 ];
 
 /** Names deliberately shared by a percent and an absolute marker; the unit, or the person, decides. */

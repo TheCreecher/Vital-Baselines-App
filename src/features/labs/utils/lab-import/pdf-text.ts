@@ -327,6 +327,17 @@ interface FontInfo {
 
 const FALLBACK_WIDTH = 500;
 
+/** Rough Helvetica advances for fonts with no width table, so per-glyph runs don't read as word breaks. */
+function approxWidth(ch: string): number {
+  if (ch === ' ') return 278;
+  if (/[iljI.,:;'!|]/.test(ch)) return 240;
+  if (/[ftr()[\]\-/]/.test(ch)) return 333;
+  if (/[mwMW%@]/.test(ch)) return 833;
+  if (/[A-Z]/.test(ch)) return 667;
+  if (/\d/.test(ch)) return 556;
+  return FALLBACK_WIDTH;
+}
+
 function simpleWidths(doc: PdfDoc, font: Map<string, PVal>): ((code: number) => number) | undefined {
   const widths = doc.arr(font.get('Widths'));
   if (!widths) return undefined;
@@ -613,7 +624,7 @@ class Interpreter {
       let adv = 0;
       for (const g of decodeCodes(raw, gs.font)) {
         text += g.text;
-        const w = (gs.font?.width(g.code) ?? FALLBACK_WIDTH) / 1000;
+        const w = (gs.font && !gs.font.estimated ? gs.font.width(g.code) : approxWidth(g.text)) / 1000;
         const isSpace = (gs.font?.bytes ?? 1) === 1 && g.code === 32;
         adv += (w * gs.fontSize + gs.tc + (isSpace ? gs.tw : 0)) * gs.th;
       }
@@ -757,9 +768,104 @@ class Interpreter {
 
 /* ------------------------------------------------------------------ line assembly */
 
-function assembleLines(runs: Run[]): string {
+export type TextRun = Run;
+
+interface RunLine {
+  y: number;
+  size: number;
+  runs: Run[];
+}
+
+/** Join one line's runs left to right, adding a space only where the gap is a real word break. */
+function joinRuns(runs: Run[]): string {
+  const rs = [...runs].sort((a, b) => a.x - b.x || a.order - b.order);
+  let text = '';
+  let prev: Run | undefined;
+  for (const r of rs) {
+    // Faux bold draws the same text again a hair to the right. A doubled letter drawn glyph by glyph
+    // ("ss" in potassium) starts a whole glyph later, so only a near-identical start is a duplicate.
+    const width = prev ? Math.max(prev.end - prev.x, 0.1) : 0;
+    if (prev && r.text === prev.text && Math.abs(r.x - prev.x) < Math.min(0.3 * width, 0.15 * r.size) + 0.05) continue;
+    if (prev) {
+      const size = Math.max(r.size, prev.size);
+      const gap = r.x - prev.end;
+      const wide = gap > 0.2 * size;
+      const guessed = (prev.estimated || r.estimated) && r.positioned && gap > 0.12 * size;
+      if ((wide || guessed) && !/\s$/.test(text) && !/^\s/.test(r.text)) text += ' ';
+    }
+    text += r.text;
+    prev = r;
+  }
+  return text;
+}
+
+const COLUMN_WORD = /^[A-Z]?[a-z]{2,}[,:]?$/;
+const NOT_COLUMN_WORD = /^(high|low|normal|abnormal|final|critical|positive|negative|reactive|nonreactive|detected|ratio|index|units?|seconds|sec)[,:]?$/i;
+
+function median(ns: number[]): number {
+  const s = [...ns].sort((a, b) => a - b);
+  return s.length === 0 ? 10 : s[Math.floor(s.length / 2)];
+}
+
+/**
+ * Find the gutter of a two-column page: an x position that many lines have a wide gap across, where the
+ * left side carries results (digits) and the right side starts with words. That is an Epic or MyChart
+ * two-column result grid, or a note box beside the results. A plain table's name, value, unit and range
+ * columns don't pass: the column to the right of each of their gaps starts with a number or a unit.
+ */
+function findGutter(lines: RunLine[], size: number): number | undefined {
+  const minGap = Math.max(1.5 * size, 10);
+  let left = Infinity;
+  let right = -Infinity;
+  for (const l of lines) {
+    for (const r of l.runs) {
+      left = Math.min(left, r.x);
+      right = Math.max(right, r.end);
+    }
+  }
+  const span = right - left;
+  if (!Number.isFinite(span) || span < 20 * size) return undefined;
+  const candidates = new Set<number>();
+  for (const l of lines) {
+    const rs = [...l.runs].sort((a, b) => a.x - b.x);
+    for (let i = 1; i < rs.length; i++) {
+      const prevEnd = Math.max(...rs.slice(0, i).map((r) => r.end));
+      if (rs[i].x - prevEnd >= minGap) candidates.add(Math.round((rs[i].x - 0.5 * size) / 2) * 2);
+    }
+  }
+  let best: { x: number; split: number } | undefined;
+  for (const x of candidates) {
+    if (x < left + 0.2 * span || x > left + 0.85 * span) continue;
+    let split = 0;
+    let digitsLeft = 0;
+    let wordsRight = 0;
+    for (const l of lines) {
+      if (l.runs.some((r) => r.x < x - 0.5 && r.end > x + 0.5)) continue;
+      const ls = l.runs.filter((r) => r.end <= x + 0.5);
+      const rs = l.runs.filter((r) => r.x >= x - 0.5);
+      if (ls.length === 0 || rs.length === 0) continue;
+      const gapStart = Math.max(...ls.map((r) => r.end));
+      const gapEnd = Math.min(...rs.map((r) => r.x));
+      if (gapEnd - gapStart < minGap) continue;
+      split++;
+      if (/\d/.test(joinRuns(ls))) digitsLeft++;
+      const first = joinRuns(rs).trim().split(/\s+/)[0] ?? '';
+      if (COLUMN_WORD.test(first) && !NOT_COLUMN_WORD.test(first)) wordsRight++;
+    }
+    if (split < 3 || digitsLeft < 0.25 * split || wordsRight < 0.5 * split) continue;
+    if (!best || split > best.split) best = { x, split };
+  }
+  return best?.x;
+}
+
+/**
+ * Group runs into lines top to bottom. On a two-column page the columns are read one after the other
+ * (left top to bottom, then right), so a value never lands beside the next column's value or note text.
+ * A line that crosses the gutter (a title, a full-width sentence) ends the column block above it.
+ */
+export function assembleLines(runs: Run[]): string {
   const sorted = [...runs].sort((a, b) => b.y - a.y || a.order - b.order);
-  const lines: { y: number; size: number; runs: Run[] }[] = [];
+  const lines: RunLine[] = [];
   for (const r of sorted) {
     const line = lines[lines.length - 1];
     if (line && Math.abs(line.y - r.y) <= 0.45 * Math.max(line.size, r.size)) {
@@ -768,24 +874,28 @@ function assembleLines(runs: Run[]): string {
     }
     lines.push({ y: r.y, size: r.size, runs: [r] });
   }
+  const gutter = findGutter(lines, median(runs.map((r) => r.size)));
+  if (gutter === undefined) return lines.map((l) => joinRuns(l.runs)).join('\n');
   const out: string[] = [];
-  for (const line of lines) {
-    const rs = line.runs.sort((a, b) => a.x - b.x || a.order - b.order);
-    let text = '';
-    let prev: Run | undefined;
-    for (const r of rs) {
-      if (prev && r.text === prev.text && Math.abs(r.x - prev.x) < 0.5 * r.size) continue;
-      if (prev) {
-        const gap = r.x - prev.end;
-        const wide = gap > 0.2 * Math.max(r.size, prev.size);
-        const guessed = (prev.estimated || r.estimated) && r.positioned;
-        if ((wide || guessed) && !/\s$/.test(text) && !/^\s/.test(r.text)) text += ' ';
-      }
-      text += r.text;
-      prev = r;
+  let leftCol: string[] = [];
+  let rightCol: string[] = [];
+  const flush = () => {
+    out.push(...leftCol, ...rightCol);
+    leftCol = [];
+    rightCol = [];
+  };
+  for (const l of lines) {
+    if (l.runs.some((r) => r.x < gutter - 0.5 && r.end > gutter + 0.5)) {
+      flush();
+      out.push(joinRuns(l.runs));
+      continue;
     }
-    out.push(text);
+    const ls = l.runs.filter((r) => r.end <= gutter + 0.5);
+    const rs = l.runs.filter((r) => r.end > gutter + 0.5);
+    if (ls.length > 0) leftCol.push(joinRuns(ls));
+    if (rs.length > 0) rightCol.push(joinRuns(rs));
   }
+  flush();
   return out.join('\n');
 }
 

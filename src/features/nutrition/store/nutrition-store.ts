@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Meal, MicroDef, Nutrients, NutritionState, Targets } from '@/features/nutrition/types/nutrition';
-import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
@@ -95,7 +94,6 @@ export const useNutritionStore = create<NutritionState>()(
       addCustomMicro: (profileID, label, unit) => {
         const key = `cmic_${uid('n')}`;
         set({ customMicros: [...get().customMicros, { key, label, unit, profileID }] });
-        useSelectionStore.getState().enable(profileID, [`micro:${key}`]);
         return key;
       },
       removeCustomMicro: (key) => set({ customMicros: get().customMicros.filter((m) => m.key !== key) }),

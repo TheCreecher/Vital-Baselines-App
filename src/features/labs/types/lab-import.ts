@@ -25,7 +25,7 @@ export interface ParsedLabReport {
   labName?: string;
 }
 
-export type SkipReason = 'heading' | 'legend' | 'grid' | 'label' | 'echo' | 'unreadable';
+export type SkipReason = 'heading' | 'legend' | 'grid' | 'label' | 'echo' | 'unreadable' | 'boilerplate' | 'date';
 
 export interface SkippedLine {
   line: string;

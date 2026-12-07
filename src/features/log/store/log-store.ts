@@ -126,6 +126,15 @@ export const useLogStore = create<LogState>()(
         set({ entries: [...get().entries, entry], drafts });
         return entry;
       },
+      updateEntry: (id, values) => {
+        const kept = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== ''));
+        const next = get().entries.flatMap((e) => {
+          if (e.id !== id) return [e];
+          if (Object.keys(kept).length === 0 && e.tags.length === 0) return [];
+          return [{ ...e, values: kept }];
+        });
+        set({ entries: next });
+      },
       deleteEntry: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
       addCustomField: (profileID, input) => {
         const id = `custom_${uid('f')}`;

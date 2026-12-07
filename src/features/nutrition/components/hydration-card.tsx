@@ -6,15 +6,19 @@ import { IconBadge } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
 import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
+import { ListRow } from '@/components/list-row';
 import { FieldRow } from '@/features/log/components/field-row';
 import { SaveEntryButton } from '@/features/log/components/save-entry-button';
 import { latestEntryWith, profileEntries, useDraft, useLogStore } from '@/features/log/store/log-store';
-import type { FieldDef } from '@/features/log/types/log';
+import type { FieldDef, LogEntry } from '@/features/log/types/log';
 import { sectionByID } from '@/features/log/utils/catalog';
-import { dayNaK, dayTotals, FLUIDS_KEY } from '@/features/log/utils/day-totals';
+import { dayNaK, dayTotals, entryFluid, FLUIDS_KEY } from '@/features/log/utils/day-totals';
+import { HydrationEditSheet } from '@/features/nutrition/components/hydration-edit-sheet';
+import { HydrationWarning } from '@/features/nutrition/components/hydration-warning';
 import { latestMealAt, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { useToday } from '@/hooks/use-today';
+import { dayKey, fmtTime } from '@/lib/dates';
 import { trimNumber, unitSpec } from '@/lib/units';
 
 const FIELDS: FieldDef[] = sectionByID('hydration')?.fields ?? [];
@@ -26,6 +30,7 @@ export function HydrationCard() {
   const allEntries = useLogStore((s) => s.entries);
   const today = useToday();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<LogEntry | null>(null);
   const entries = profileEntries(allEntries, profile.id);
   // Saved values only: anything still being typed shows once it is saved.
   const totals = dayTotals(entries, {}, profile.id, FIELDS, today);
@@ -33,6 +38,10 @@ export function HydrationCard() {
   const fluid = totals.combined[FLUIDS_KEY];
   const naK = dayNaK(totals);
   const shown = ELECTROLYTES.filter((k) => typeof totals.combined[k] === 'number');
+  const keys = FIELDS.map((f) => f.key);
+  const todays = entries
+    .filter((e) => dayKey(e.measuredAt) === today && keys.some((k) => e.values[k] !== undefined))
+    .sort((a, b) => b.measuredAt.localeCompare(a.measuredAt));
 
   return (
     <Card compact className="gap-3 px-3">
@@ -67,10 +76,33 @@ export function HydrationCard() {
           </View>
         ) : null}
       </View>
+      {todays.length > 0 ? (
+        <View className="gap-0.5">
+          <Text className="text-xs font-semibold uppercase tracking-wider text-lavender">Today's entries</Text>
+          {todays.map((e) => (
+            <ListRow key={e.id} title={entrySummary(e, fluidSpec)} subtitle={`${fmtTime(e.measuredAt)} · Tap to edit`} onPress={() => setEditing(e)} />
+          ))}
+        </View>
+      ) : null}
       <MintButton label="Log hydration" icon="cup-water" variant="indigo" onPress={() => setOpen(true)} />
       {open ? <HydrationSheet onClose={() => setOpen(false)} /> : null}
+      {editing ? <HydrationEditSheet entry={editing} onClose={() => setEditing(null)} /> : null}
     </Card>
   );
+}
+
+/** "16 oz fluids · Sodium 300 mg" for one saved entry. */
+function entrySummary(e: LogEntry, fluidSpec: ReturnType<typeof unitSpec>): string {
+  const parts: string[] = [];
+  const fluid = entryFluid(e.values);
+  if (fluid !== undefined) parts.push(`${trimNumber(fluidSpec.toDisplay(fluid), fluidSpec.digits)} ${fluidSpec.label} fluids`);
+  for (const k of ELECTROLYTES) {
+    const v = e.values[k];
+    if (typeof v !== 'number') continue;
+    parts.push(`${FIELDS.find((f) => f.key === k)?.label ?? k} ${trimNumber(v, 0)} mg`);
+  }
+  if (parts.length === 0) return 'Hydration entry';
+  return parts.join(' · ');
 }
 
 function HydrationSheet({ onClose }: { onClose: () => void }) {
@@ -121,6 +153,7 @@ function HydrationSheet({ onClose }: { onClose: () => void }) {
           onChange={(v) => setDraftValue(profile.id, f.key, v)}
         />
       ))}
+      <HydrationWarning values={draft.values} units={profile.units} />
       {extra.length > 0 ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} className="self-start py-1">
           <Text className="text-xs font-semibold text-lavender">{more ? 'Show fewer fields' : `More fields (${extra.length})`}</Text>

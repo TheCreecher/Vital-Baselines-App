@@ -19,6 +19,8 @@ const REASON: Record<SkipReason, string> = {
   label: 'Label with nothing to attach',
   echo: 'Repeated range number',
   unreadable: 'Could not read',
+  boilerplate: 'Report text, not a result',
+  date: 'Date',
 };
 
 /** Import a lab report from pasted text, a text file or a text-based PDF. Nothing is saved until "Save N results". */

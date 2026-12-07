@@ -59,7 +59,7 @@ function CategoryCard({ cat, keys, profileID }: { cat: PickCategory; keys: strin
     if (cat.add === 'field' && cat.section) {
       addCustomField(profileID, { label: name, group: 'Custom', section: cat.section, type: 'number', unit: unit.trim() || undefined, tier: 'core' });
     }
-    if (cat.add === 'micro') addCustomMicro(profileID, name, unit.trim() || 'mg');
+    if (cat.add === 'micro') useSelectionStore.getState().enable(profileID, [`micro:${addCustomMicro(profileID, name, unit.trim() || 'mg')}`]);
     if (cat.add === 'marker') addCustomMarker({ profileID, label: name, unit: unit.trim() });
     setLabel('');
     setUnit('');

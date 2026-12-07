@@ -133,6 +133,8 @@ export interface LogState {
   saveDraft: (profileID: string, opts?: SaveDraftOptions) => LogEntry | null;
   /** Saves only `keys` from the draft as their own entry; the rest of the draft stays unsaved. */
   saveSection: (profileID: string, sectionID: SectionID, keys: string[], lastMealFallback?: string) => LogEntry | null;
+  /** Replaces a saved entry's values in place (blank values are dropped); an entry left with nothing is removed. */
+  updateEntry: (id: string, values: Record<string, FieldValue>) => void;
   deleteEntry: (id: string) => void;
   addCustomField: (profileID: string, input: CustomFieldInput) => string;
   removeCustomField: (id: string) => void;

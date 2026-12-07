@@ -60,7 +60,7 @@ function QuickLogForm({ form, onClose, onSave, onAddNode, onEditDailyForm }: Pro
     .map((b) => ({ ...b, fields: b.fields.filter(keep), more: b.more.filter(keep) }))
     .filter((b) => b.fields.length + b.more.length > 0);
   const keys = blocks.flatMap((b) => [...b.fields, ...b.more].map((f) => f.key));
-  const hasValues = keys.some((k) => draft.values[k] !== undefined) || (def.tags && draft.tags.length > 0);
+  const hasValues = keys.some((k) => draft.values[k] !== undefined && draft.values[k] !== '') || (def.tags && draft.tags.length > 0);
 
   return (
     <Sheet

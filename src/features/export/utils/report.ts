@@ -103,7 +103,7 @@ function sectionFields(ids: SectionID[]): FieldDef[] {
 function fieldTable(title: string, rows: FieldRow[]): string {
   if (rows.length === 0) return `<h3>${esc(title)}</h3><p class="muted">No entries in this period.</p>`;
   const body = rows
-    .map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.first)}</td><td><b>${esc(r.latest)}</b></td><td>${esc(r.change)}</td><td>${esc(r.range)}</td><td>${esc(r.unit)}</td><td>${r.n}</td></tr>`)
+    .map((r) => `<tr><td>${esc(r.label)}</td><td class="nw">${esc(r.first)}</td><td><b>${esc(r.latest)}</b></td><td class="nw">${esc(r.change)}</td><td class="nw">${esc(r.range)}</td><td class="nw">${esc(r.unit)}</td><td class="nw">${r.n}</td></tr>`)
     .join('');
   return `<h3>${esc(title)}</h3><table><thead><tr><th>Metric</th><th>First</th><th>Latest</th><th>Change</th><th>Min–max</th><th>Unit</th><th>n</th></tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -115,14 +115,21 @@ function dailyNutrition(meals: Meal[]) {
 }
 
 const CSS = `
-body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:${C.text};font-size:11px;margin:28px}
-h1{font-size:22px;margin:0;color:${C.heading}}h2{font-size:15px;color:${C.accent};border-bottom:2px solid ${C.rule};padding-bottom:4px;margin-top:22px}
-h3{font-size:12px;margin:12px 0 4px}table{width:100%;border-collapse:collapse;margin-bottom:6px}
-th{text-align:left;background:${C.head};font-weight:600;color:${C.headText}}th,td{padding:4px 6px;border-bottom:1px solid ${C.line}}
-.muted{color:${C.muted}}.pill{display:inline-block;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:600}
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:${C.text};font-size:11px;line-height:1.4;margin:28px}
+h1{font-size:22px;margin:0;color:${C.heading}}
+h2{font-size:15px;color:${C.accent};border-bottom:2px solid ${C.rule};padding-bottom:4px;margin-top:22px;clear:both;page-break-after:avoid;break-after:avoid}
+h3{font-size:12px;margin:12px 0 4px;clear:both;page-break-after:avoid;break-after:avoid}
+section{display:block;clear:both}
+table{width:100%;border-collapse:collapse;margin-bottom:6px;clear:both}thead{display:table-header-group}
+tr{page-break-inside:avoid;break-inside:avoid}
+th{text-align:left;background:${C.head};font-weight:600;color:${C.headText};white-space:nowrap}
+th,td{padding:4px 6px;border-bottom:1px solid ${C.line};vertical-align:top}td{overflow-wrap:break-word;word-break:normal}
+.nw{white-space:nowrap}.muted{color:${C.muted}}.pill{display:inline-block;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:600;white-space:nowrap}
 .Normal{background:${C.okBg};color:${C.ok}}.High,.Low{background:${C.badBg};color:${C.bad}}
-.kpis{display:flex;gap:8px;flex-wrap:wrap}.kpi{flex:1;min-width:110px;background:${C.tile};border-radius:8px;padding:8px}
-.kpi b{display:block;font-size:15px;color:${C.heading}}.disclaimer{margin-top:24px;padding:10px;background:${C.noteBg};border-radius:8px;color:${C.note}}
+.kpis{display:block;clear:both;margin-bottom:6px}
+.kpi{display:inline-block;vertical-align:top;box-sizing:border-box;width:31%;min-width:110px;margin:0 8px 8px 0;background:${C.tile};border-radius:8px;padding:8px 8px 9px;page-break-inside:avoid;break-inside:avoid}
+.kpi span{display:block;line-height:1.5;padding-bottom:1px;white-space:nowrap}
+.kpi b{display:block;font-size:15px;line-height:1.35;color:${C.heading}}.disclaimer{margin-top:24px;padding:10px;background:${C.noteBg};border-radius:8px;color:${C.note}}
 `;
 
 const kpi = (label: string, value: string) => `<div class="kpi"><span class="muted">${esc(label)}</span><b>${esc(value)}</b></div>`;
@@ -249,7 +256,7 @@ function yesDays(entries: LogEntry[], key: string): { yes: number; logged: numbe
   return { yes: [...byDay.values()].filter(Boolean).length, logged: byDay.size };
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 function tally(items: string[]): [string, number][] {
   const m = new Map<string, number>();
@@ -278,7 +285,7 @@ function mentalSection(input: ReportInput, entries: LogEntry[]): string {
 
   const numeric = fields.filter((f) => f.type === 'rating' || f.type === 'number');
   const rows = fieldRows(numeric, entries, input).map(
-    (r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.first)}</td><td><b>${esc(r.latest)}</b></td><td>${esc(r.change)}</td><td>${esc(r.range)}</td><td>${esc(r.unit)}</td><td>${r.n}</td></tr>`,
+    (r) => `<tr><td>${esc(r.label)}</td><td class="nw">${esc(r.first)}</td><td><b>${esc(r.latest)}</b></td><td class="nw">${esc(r.change)}</td><td class="nw">${esc(r.range)}</td><td class="nw">${esc(r.unit)}</td><td class="nw">${r.n}</td></tr>`,
   );
   for (const f of fields.filter((x) => x.type === 'toggle')) {
     const d = yesDays(entries, f.key);
@@ -341,11 +348,18 @@ function mentalSection(input: ReportInput, entries: LogEntry[]): string {
   const lines = [...noted, ...journal.map((j) => ({ date: j.date, slot: j.slot, tags: j.tags.join(', '), text: j.text }))].sort((x, y) => x.date.localeCompare(y.date));
   out.push(
     lines.length
-      ? `<h3>Journal &amp; notes</h3><table><thead><tr><th>Date</th><th>Time of day</th><th>Tags</th><th>Entry</th></tr></thead><tbody>${lines.map((l) => `<tr><td>${fmtDate(localTime(l.date))}</td><td>${esc(l.slot)}</td><td>${esc(l.tags)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>`
+      ? `<h3>Journal &amp; notes</h3><table><thead><tr><th>Date</th><th>Time of day</th><th>Tags</th><th>Entry</th></tr></thead><tbody>${lines.map((l) => `<tr><td class="nw">${fmtDate(localTime(l.date))}</td><td>${esc(l.slot)}</td><td>${esc(l.tags)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table>`
       : '<h3>Journal &amp; notes</h3><p class="muted">No written entries in this period.</p>',
   );
   return out.join('');
 }
+
+/** Each h2 block goes in its own section, so a long table above can't run into the next section's heading when printed. */
+const wrapSections = (html: string) =>
+  html
+    .split(/(?=<h2)/)
+    .map((chunk) => `<section>${chunk}</section>`)
+    .join('');
 
 export function buildReportHTML(input: ReportInput): string {
   const { entries, meals } = sliceInput(input);
@@ -353,7 +367,7 @@ export function buildReportHTML(input: ReportInput): string {
   const u = profile.units;
   const parts: string[] = [];
   parts.push(
-    `<h1>${esc(input.appName ?? 'Vital Baselines')} · Health report</h1><p class="muted">Personal records only. Not a diagnosis or medical advice.</p><p class="muted">${esc(profile.name)} · ${fmtDate(input.start)} – ${fmtDate(input.end)} · ${entries.length} log entries, ${meals.length} meals · Generated ${fmtDate(new Date())} ${fmtTime(new Date())}</p>`,
+    `<h1>${esc(input.appName ?? 'Vital Baselines')} · Health report</h1><p class="muted">Personal records only. Not a diagnosis or medical advice.</p><p class="muted">${esc(profile.name)} · <span class="nw">${fmtDate(input.start)} – ${fmtDate(input.end)}</span> · <span class="nw">${plural(entries.length, 'log entry', 'log entries')}</span> · <span class="nw">${plural(meals.length, 'meal')}</span> · <span class="nw">Generated ${fmtDate(new Date())} ${fmtTime(new Date())}</span></p>`,
   );
 
   if (sections.body) {
@@ -468,11 +482,11 @@ export function buildReportHTML(input: ReportInput): string {
         .filter((r) => r.value !== undefined)
         .map(
           (r) =>
-            `<tr><td>${esc(r.marker.label)}</td><td><b>${fmtValue(r.value, r.spec)}</b> ${esc(r.spec.label)}</td><td>${r.prior !== undefined ? fmtValue(r.prior, r.spec) : '—'}</td><td>${esc(fmtRange(r.range, r.spec))}</td><td><span class="pill ${r.status ?? ''}">${r.status ?? ''}</span></td><td>${esc(r.vsRange)}</td></tr>`,
+            `<tr><td>${esc(r.marker.label)}</td><td class="nw"><b>${fmtValue(r.value, r.spec)}</b> ${esc(r.spec.label)}</td><td class="nw">${r.prior !== undefined ? fmtValue(r.prior, r.spec) : '—'}</td><td class="nw">${esc(fmtRange(r.range, r.spec))}</td><td class="nw"><span class="pill ${r.status ?? ''}">${r.status ?? ''}</span></td><td class="nw">${esc(r.vsRange)}</td></tr>`,
         )
         .join('');
       parts.push(
-        `<h3>${esc(panel.title)} · ${fmtDate(res[0].date)}${res[1] ? ` <span class="muted">(prior ${fmtDate(res[1].date)})</span>` : ''}</h3><table><thead><tr><th>Marker</th><th>Latest</th><th>Prior</th><th>Range</th><th>Status</th><th>vs range</th></tr></thead><tbody>${rows}</tbody></table>`,
+        `<h3>${esc(panel.title)} · <span class="nw">${fmtDate(res[0].date)}</span>${res[1] ? ` <span class="muted nw">(prior ${fmtDate(res[1].date)})</span>` : ''}</h3><table><thead><tr><th>Marker</th><th>Latest</th><th>Prior</th><th>Range</th><th>Status</th><th>vs range</th></tr></thead><tbody>${rows}</tbody></table>`,
       );
     }
     const topics = input.labs.topics.filter((t) => t.profileID === profile.id);
@@ -492,7 +506,7 @@ export function buildReportHTML(input: ReportInput): string {
   parts.push(
     '<div class="disclaimer"><b>Not a diagnosis.</b> This report is a personal log the user recorded themselves. It is not medical advice and is not reviewed by a clinician. Reference ranges vary by lab.</div>',
   );
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>${parts.join('')}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>${wrapSections(parts.join(''))}</body></html>`;
 }
 
 const csvCell = (v: string | number) => {

@@ -62,7 +62,7 @@ function boundsText(field: FieldDef): string {
   return [field.min !== undefined ? `min ${field.min}` : null, field.max !== undefined ? `max ${field.max}` : null].filter(Boolean).join(', ');
 }
 
-function displayOf(v: FieldValue, field: FieldDef, toDisplay: (n: number) => number, digits: number): string {
+export function displayOf(v: FieldValue, field: FieldDef, toDisplay: (n: number) => number, digits: number): string {
   if (typeof v === 'string') return field.type === 'date' ? fmtDate(v) : v;
   if (field.type === 'rating') return `${v}/5`;
   if (field.type === 'toggle') return v ? 'Yes' : 'No';

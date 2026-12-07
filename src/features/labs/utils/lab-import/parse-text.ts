@@ -93,6 +93,8 @@ function isFlag(tok: string): boolean {
 function isUnit(tok: string): boolean {
   const t = tok.trim();
   if (t === '' || t.length > 20) return false;
+  // "58mg/dL" is a reading, not a unit. Scientific spellings ("10^3/uL", "10(3)/uL", "10E3/uL") start with 10.
+  if (/^[<>≤≥=]*\d/.test(t) && !/^10(\^|\(|\*|[eE]\d)/.test(t)) return false;
   if (UNIT_WORDS.has(t.toLowerCase())) return true;
   if (normalizeUnit(t) !== t) return true;
   return /[a-zA-Zµμ]/.test(t) && /\//.test(t) && !/^\d+\/\d+\/\d+$/.test(t);
@@ -124,7 +126,9 @@ export function splitGlued(tokens: string[]): string[] {
 }
 
 function tokenize(line: string): string[] {
-  return splitGlued(line.split(/\s+/).filter((t) => t !== ''));
+  // "/100 WBC" is one unit printed with a space.
+  const joined = line.replace(/\/\s*100\s+(WBCs?|leukocytes)\b/gi, '/100$1');
+  return splitGlued(joined.split(/\s+/).filter((t) => t !== ''));
 }
 
 const RANGE_RE = /(?:(?:<=|>=|<|>|≤|≥)\s*\d[\d.,]*)|(?:\d[\d.,]*\s*(?:-|–|—|to)\s*\d[\d.,]*)/i;
@@ -174,13 +178,14 @@ function nameOk(name: string): boolean {
   if (!/[a-zA-Z]{2,}/.test(name) && !/^[a-zA-Z]\d/.test(name)) return false;
   if (SKIP.test(name) || HEADER.test(name)) return false;
   if (LABEL.test(name) && LABEL.exec(name)?.[2] === '') return false;
-  if (isFlag(name) || isCategoryLine(name)) return false;
+  if (isFlag(name) || isCategoryLine(name) || isBoilerplate(name)) return false;
+  if (DATE_FRAGMENT.test(name) || new RegExp(String.raw`^${MONTH_RE}\.?$`, 'i').test(name)) return false;
   return true;
 }
 
 type Row = Omit<ParsedLabRow, 'id'>;
 
-function parseLine(line: string): (Row & { leftover: number }) | undefined {
+function parseLine(line: string, sliders = false): (Row & { leftover: number }) | undefined {
   const toks = tokenize(line);
   for (let i = 1; i < toks.length; i++) {
     // LabCorp prints a two-digit lab code ("01") between the name and the value.
@@ -200,6 +205,21 @@ function parseLine(line: string): (Row & { leftover: number }) | undefined {
       flag = flagOf(restToks[0]);
       restToks.shift();
     }
+    const reading = laterReading(r.v, toks.slice(i, i + r.used).join(''), restToks, sliders);
+    if (reading) {
+      const rest = splitRest(reading.rest.join(' '));
+      return {
+        name,
+        value: reading.v.value,
+        valueText: reading.v.text,
+        comparator: undefined,
+        flag: flag ?? reading.v.flag ?? rest.flag,
+        unit: normalizeUnit(reading.unit),
+        rangeText: rest.range !== '' ? rest.range : reading.cutoff,
+        line,
+        leftover: rest.leftover,
+      };
+    }
     const rest = splitRest(restToks.join(' '));
     return {
       name,
@@ -212,6 +232,29 @@ function parseLine(line: string): (Row & { leftover: number }) | undefined {
       line,
       leftover: rest.leftover,
     };
+  }
+  return undefined;
+}
+
+/**
+ * Privia prints a slider under each result: a lone cutoff ("<200", ">=40") or the bar's end labels
+ * ("21 100"), with the reading and its unit after. When the first number has no unit but a later number
+ * does, the later one is the reading. A cutoff becomes the range; slider end labels are dropped.
+ */
+function laterReading(first: ValueToken, firstRaw: string, rest: string[], sliders: boolean): { v: ValueToken; unit: string; rest: string[]; cutoff: string } | undefined {
+  if (rest[0] !== undefined && isUnit(rest[0])) return undefined;
+  const cutoff = first.comparator !== undefined;
+  // Outside slider reports, "137 136 145 mmol/L" is value, low, high: the first number stays the reading.
+  const bareNext = sliders && rest[0] !== undefined && NUMBER.test(rest[0]);
+  if (!cutoff && !bareNext) return undefined;
+  for (let j = 0; j < rest.length - 1; j++) {
+    const r = readValue(rest[j], undefined);
+    if (!r || r.v.comparator !== undefined || !isUnit(rest[j + 1])) continue;
+    const between = rest.slice(0, j);
+    if (!between.every((t) => NUMBER.test(t) || /^(<=|>=|<|>|≤|≥)?\d/.test(t))) return undefined;
+    const others = [...rest.slice(0, j), ...rest.slice(j + 2)].filter((t) => !NUMBER.test(t));
+    const raw = cutoff ? firstRaw : '';
+    return { v: r.v, unit: rest[j + 1], rest: others, cutoff: raw };
   }
   return undefined;
 }
@@ -289,6 +332,7 @@ const LAB_NAMES: [RegExp, string][] = [
   [/\blabcorp\b|\blaboratory\s+corporation\s+of\s+america\b/i, 'Labcorp'],
   [/\bcarilion\b/i, 'Carilion Clinic'],
   [/\bcentra\s?care\b/i, 'CentraCare'],
+  [/\bprivia medical group\b/i, 'Privia Medical Group'],
   [/\bprivia\b/i, 'Privia Health'],
   [/\bmayo\s+clinic\b/i, 'Mayo Clinic Laboratories'],
   [/\bbio-?reference\b/i, 'BioReference'],
@@ -332,10 +376,10 @@ export function findDate(line: string): Date | undefined {
     const y = fullYear(Number(sl[3]));
     return a > 12 ? valid(y, b, a) : valid(y, a, b);
   }
-  const mdy = /\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b/.exec(line);
-  if (mdy) {
+  for (const mdy of line.matchAll(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b/g)) {
     const mo = MONTHS.indexOf(mdy[1].slice(0, 3).toLowerCase());
-    if (mo >= 0) return valid(Number(mdy[3]), mo + 1, Number(mdy[2]));
+    const d = mo >= 0 ? valid(Number(mdy[3]), mo + 1, Number(mdy[2])) : undefined;
+    if (d) return d;
   }
   const dmy = /\b(\d{1,2})[\s-]([A-Za-z]{3,9})[\s-,]+(\d{2,4})\b/.exec(line);
   if (dmy) {
@@ -351,7 +395,13 @@ const NOT_COLLECTION = /\b(dob|birth|born)\b/i;
 function detectDate(lines: string[]): Date | undefined {
   for (let i = 0; i < lines.length; i++) {
     if (!COLLECTED.test(lines[i]) || NOT_COLLECTION.test(lines[i])) continue;
-    const d = findDate(lines[i]) ?? (lines[i + 1] ? findDate(lines[i + 1]) : undefined);
+    const d = findDate(lines[i]) ?? (lines[i + 1] ? findDate(lines[i + 1]) : undefined) ?? (lines[i + 2] && !/\d/.test(lines[i]) ? findDate(lines[i + 2]) : undefined);
+    if (d) return d;
+  }
+  // A date printed on its own line ("June 27, 2022") is the report's date in Privia and MyChart exports.
+  for (const l of lines) {
+    if (!DATE_ONLY.test(l)) continue;
+    const d = findDate(l);
     if (d) return d;
   }
   for (const l of lines) {
@@ -362,10 +412,116 @@ function detectDate(lines: string[]): Date | undefined {
   return undefined;
 }
 
+/**
+ * Words that PDF text layers break where a doubled letter was lost ("potas ium", "cel s", "Col ected",
+ * "bet er ac uracy"). Healing only ever rebuilds a word on this list, so real two-word names stay apart.
+ */
+const HEAL_WORDS = new Set(
+  (
+    'potassium cell cells cellular collected collect collection collections seen see seeing better accuracy accurate accurately ' +
+    'all will well call called calling follow following followed followup full fully small smaller still fill filled ' +
+    'immature immunoglobulin immunoassay mmol differential different difference difficult occult assay assays essential ' +
+    'essentially process processed pressure possible possibly address access assess assessment less unless pass passed ' +
+    'need needed needs feel free three agree keep sleep week weeks too good blood food soon look looks looked room ' +
+    'letter matter little attention office effect effects affect staff connect correct corrected correction correctly ' +
+    'current currently error errors summary recommend recommended recommendation recommendations comment comments common ' +
+    'commonly annual annually planned necessary occasional occasionally account according really usually generally ' +
+    'especially actually finally normally typically clinically medically physically chemically totally additional ' +
+    'additionally appointment appointments approximately apply applied support suggest suggests occurred allergy ' +
+    'allergies illness stress message messages billing spell tell skill upper supplement supplements happen coffee ' +
+    'committee successful excellent discuss discussed discussion issue issues tissue mass glass class cross across miss ' +
+    'missed ferritin suppressed aggregation approved commercial hemoccult bottle'
+  ).split(' '),
+);
+
+function healable(word: string): boolean {
+  const w = word.toLowerCase().replace(/[^a-z]/g, '');
+  return HEAL_WORDS.has(w) || /^[a-z]{3,}(al|ful)ly$/.test(w);
+}
+
+/** Rebuild words split by a lost doubled letter or a stray gap. Runs before any name matching. */
+export function healWords(line: string): string {
+  const toks = line.split(' ');
+  const out: string[] = [];
+  for (const tok of toks) {
+    const prev = out[out.length - 1];
+    if (prev !== undefined && /[A-Za-z]$/.test(prev) && /^[a-z]/.test(tok)) {
+      const core = /^([a-z]+)(.*)$/.exec(tok);
+      const head = core?.[1] ?? tok;
+      const tail = core?.[2] ?? '';
+      const doubled = prev + prev.slice(-1).toLowerCase() + head;
+      if (healable(doubled)) {
+        out[out.length - 1] = doubled + tail;
+        continue;
+      }
+      if (prev.length >= 2 && healable(prev + head) && !healable(prev) && !healable(head)) {
+        out[out.length - 1] = prev + head + tail;
+        continue;
+      }
+    }
+    out.push(tok);
+  }
+  return out.join(' ');
+}
+
+const MONTH_RE = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`;
+/** "June 27," with its year on another line. */
+const DATE_FRAGMENT = new RegExp(String.raw`^${MONTH_RE}\.?\s+\d{1,2},?$`, 'i');
+/** A line that is only a date, optionally with a time: the report date most portals print on its own. */
+const DATE_ONLY = new RegExp(
+  String.raw`^(?:${MONTH_RE}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{1,2}-\d{1,2})(?:\s+(?:at\s+)?\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?(?:\s+[a-z]{2,4})?)?$`,
+  'i',
+);
+
+const BOILERPLATE = [
+  /\bmychart\b|\bepic\s+systems\b|\blicensed\s+from\b|©|®|\bcopyright\b|\ball\s+rights\s+reserved\b/i,
+  /^(result\s+status|result\s+date|resulted|authorizing\s+provider|ordering\s+provider|specimens?|resulting\s+(lab|agency)|performing\s+(lab|site)|lab\s+status|reviewed\s+by|clia\b)/i,
+  /\bclia\s*#/i,
+  // Street lines and "City ST 12345" lines.
+  /^\d{1,6}\s+(?:[NSEW]\.?\s+)?[A-Za-z0-9.']+(?:\s+[A-Za-z0-9.']+){0,4}\s+(st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|way|ct|court|pkwy|parkway|hwy|highway|cir|circle|pl|place|ter|suite|ste)\b\.?/i,
+  /^[A-Z][A-Za-z.' ]{1,40},?\s+(?:AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\s+\d{5}(?:-\d{4})?$/,
+];
+/** Words that only appear in sentences written to the patient, never in a test name. */
+const PROSE = /\b(you|your|yours|we|our|please|appointment|questions?|treating|treatment|recommend\w*|discuss\w*|contact|message)\b/i;
+
+function isBoilerplate(line: string): boolean {
+  if (BOILERPLATE.some((re) => re.test(line))) return true;
+  return PROSE.test(line) && line.split(' ').length >= 3;
+}
+
+/** A line of two bare numbers: the end labels under a slider bar ("21 100", "3.66 10.6"). */
+function isSliderEnds(line: string): boolean {
+  return /^\d[\d,]*(?:\.\d+)?\s+\d[\d,]*(?:\.\d+)?$/.test(line.trim());
+}
+
+/** Join "June 27," with a year on the next line so the date reads whole; a fragment with no year is dropped. */
+function joinDateFragments(lines: string[], skip: (line: string, reason: SkipReason) => void): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (!DATE_FRAGMENT.test(l)) {
+      out.push(l);
+      continue;
+    }
+    const next = lines[i + 1];
+    const year = next === undefined ? undefined : /^(\d{4})\b(.*)$/.exec(next);
+    if (year && Number(year[1]) >= 1900 && Number(year[1]) <= 2200) {
+      out.push(`${l.replace(/,?$/, ',')} ${year[1]}`);
+      if (year[2].trim() !== '') out.push(year[2].trim());
+      i++;
+      continue;
+    }
+    skip(l, 'date');
+  }
+  return out;
+}
+
 interface Block {
   name: string;
   lines: string[];
   value?: ValueToken;
+  /** The value came from a bare number or a lone cutoff, so a later reading with a unit replaces it. */
+  provisional?: string;
   range: string;
   unit: string;
   flag?: ParsedLabRow['flag'];
@@ -378,23 +534,25 @@ export interface ParseOptions {
 
 /** Turn report text into candidate rows plus the collection date, if one is printed. */
 export function parseLabText(text: string, now: Date = new Date(), options: ParseOptions = {}): ParsedLabReport {
-  const lines = text
+  const rows: ParsedLabRow[] = [];
+  const skipped: SkippedLine[] = [];
+  const skip = (line: string, reason: SkipReason) => {
+    if (skipped.length < 200) skipped.push({ line, reason });
+  };
+  const cleaned = text
     .replace(/\r\n?/g, '\n')
     .replace(/\t/g, ' ')
     .split('\n')
-    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .map((l) => healWords(l.replace(/\s+/g, ' ').trim()))
     .filter((l) => l !== '');
-  const rows: ParsedLabRow[] = [];
-  const skipped: SkippedLine[] = [];
+  const lines = joinDateFragments(cleaned, skip);
+  const sliders = /\bprivia\b/i.test(text);
   const seen = new Set<string>();
   let lastRow: ParsedLabRow | undefined;
   let lastRowLine = -1;
   let block: Block | undefined;
   let legend = 0;
 
-  const skip = (line: string, reason: SkipReason) => {
-    if (skipped.length < 200) skipped.push({ line, reason });
-  };
   const push = (r: Row) => {
     const key = `${foldName(r.name)}|${r.comparator ?? ''}${r.value}|${r.unit.toLowerCase()}`;
     if (seen.has(key)) return;
@@ -428,7 +586,7 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
         if (label[2] !== '' && strictValue(label[2]) && !rangeOnly(label[2])) return true;
         continue;
       }
-      if (unitOnly(l) !== undefined || flagOnly(l) !== undefined) continue;
+      if (unitOnly(l) !== undefined || flagOnly(l) !== undefined || isSliderEnds(l)) continue;
       const r = rangeOnly(l);
       if (r && !r.oneSided) continue;
       return false;
@@ -463,6 +621,7 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
       const sv = strictValue(rest);
       if (sv && !b.value) {
         b.value = sv.v;
+        b.provisional = sv.unit === '' ? rest.trim() : undefined;
         if (sv.range !== '') b.range = sv.range;
         if (sv.unit !== '') b.unit = sv.unit;
         b.flag = sv.flag ?? b.flag;
@@ -481,6 +640,27 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
       b.lines.push(line);
       return true;
     }
+    if (isSliderEnds(line)) {
+      skip(line, 'grid');
+      b.lines.push(line);
+      return true;
+    }
+    if (b.value && b.provisional !== undefined) {
+      const sv = strictValue(line);
+      const cutoff = /^(<=|>=|<|>|≤|≥)/.test(b.provisional) ? b.provisional : '';
+      // On a slider report a bare number after a lone cutoff is the reading; its unit may follow on the next line.
+      const bareAfterCutoff = sliders && sv !== undefined && sv.unit === '' && cutoff !== '' && b.unit === '';
+      if (sv && sv.v.comparator === undefined && ((sv.unit !== '' && (cutoff !== '' || b.unit === '')) || bareAfterCutoff)) {
+        b.value = sv.v;
+        b.provisional = sv.unit === '' ? line.trim() : undefined;
+        b.unit = sv.unit;
+        if (sv.range !== '') b.range = sv.range;
+        if (b.range === '') b.range = cutoff;
+        b.flag = sv.flag ?? b.flag;
+        b.lines.push(line);
+        return true;
+      }
+    }
     const n = bareNumber(line);
     if (b.value && n !== undefined) {
       if (!boundsOf(b.range).includes(n)) return false;
@@ -491,6 +671,7 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
       const sv = strictValue(line);
       if (sv) {
         b.value = sv.v;
+        b.provisional = sv.unit === '' ? line.trim() : undefined;
         if (sv.range !== '') b.range = sv.range;
         if (sv.unit !== '') b.unit = sv.unit;
         b.flag = sv.flag ?? b.flag;
@@ -501,6 +682,7 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
     const u = unitOnly(line);
     if (u !== undefined) {
       if (b.unit === '') b.unit = u;
+      b.provisional = undefined;
       b.lines.push(line);
       return true;
     }
@@ -516,10 +698,14 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    if (isBoilerplate(line) && !(block && LABEL.test(line))) {
+      skip(line, 'boilerplate');
+      continue;
+    }
     if (absorb(line)) continue;
     closeBlock();
 
-    const row = parseLine(line);
+    const row = parseLine(line, sliders);
     if (legend > 0) {
       const resumes = row !== undefined && (options.known ? options.known(row.name) : row.leftover === 0 || (row.unit !== '' && row.rangeText !== ''));
       const stacked = !row && !hasValueToken(line) && nameOk(line.replace(/[:.\s]+$/, '')) && valueAhead(i + 1) && (options.known?.(line) ?? true);

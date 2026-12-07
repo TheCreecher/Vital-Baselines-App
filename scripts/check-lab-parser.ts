@@ -4,7 +4,8 @@
  */
 import { MARKERS } from '../src/features/labs/utils/lab-catalog';
 import { resolveMarker } from '../src/features/labs/utils/lab-import/normalize';
-import { parseLabText, splitGlued } from '../src/features/labs/utils/lab-import/parse-text';
+import { assembleLines, type TextRun } from '../src/features/labs/utils/lab-import/pdf-text';
+import { healWords, parseLabText, splitGlued } from '../src/features/labs/utils/lab-import/parse-text';
 
 let failures = 0;
 let passes = 0;
@@ -240,6 +241,190 @@ expectRows('privia', 'Privia Health\nUric Acid\nResult: 6.2 mg/dL\nReference ran
   labName: 'Privia Health',
   noRows: ['Result', 'Reference range'],
 });
+
+/* ------------------------------------------------------------------ v0.5.1 layout and Privia regressions */
+
+let order = 0;
+const SIZE = 10;
+/** Lay out words as runs: each item is [x, text]; one word per run, 0.5 em per character. */
+function line(y: number, items: [number, string][]): TextRun[] {
+  const out: TextRun[] = [];
+  for (const [x0, text] of items) {
+    let x = x0;
+    for (const w of text.split(' ')) {
+      out.push({ x, y, end: x + w.length * 0.5 * SIZE, size: SIZE, text: w, positioned: true, estimated: false, order: order++ });
+      x += (w.length + 1) * 0.5 * SIZE;
+    }
+  }
+  return out;
+}
+/** One run per glyph, the way some portals draw text, with no space runs between letters of a word. */
+function glyphs(y: number, x0: number, text: string): TextRun[] {
+  const out: TextRun[] = [];
+  let x = x0;
+  for (const ch of text) {
+    if (ch !== ' ') out.push({ x, y, end: x + 0.5 * SIZE, size: SIZE, text: ch, positioned: true, estimated: false, order: order++ });
+    x += 0.5 * SIZE;
+  }
+  return out;
+}
+
+// MyChart / Epic two-column result grid: left column first, then the right one
+const grid = assembleLines([
+  ...line(700, [[40, 'Component Results']]),
+  ...line(680, [[40, 'Sodium'], [300, 'Potassium']]),
+  ...line(665, [[40, 'Normal range: 136 - 146 mmol/L'], [300, 'Normal range: 3.5 - 5.1 mmol/L']]),
+  ...line(650, [[40, 'Value'], [300, 'Value']]),
+  ...line(635, [[40, '137'], [300, '3.8']]),
+  ...line(610, [[40, 'Chloride'], [300, 'Carbon Dioxide']]),
+  ...line(595, [[40, 'Normal range: 98 - 107 mmol/L'], [300, 'Normal range: 22 - 29 mmol/L']]),
+  ...line(580, [[40, 'Value'], [300, 'Value']]),
+  ...line(565, [[40, '103'], [300, '25']]),
+]);
+check('grid: no merged range lines', !grid.includes('mmol/L Normal range'), grid);
+check('grid: no merged values', !/\b137 3\.8\b/.test(grid), grid);
+check('grid: left column before right', grid.indexOf('Sodium') < grid.indexOf('Potassium') && grid.indexOf('103') < grid.indexOf('Potassium'), grid);
+expectRows('grid parse', `MyChart\n${grid}`, [
+  { name: 'Sodium', value: 137, range: '136 - 146', key: 'sodium' },
+  { name: 'Potassium', value: 3.8, range: '3.5 - 5.1', key: 'potassium' },
+  { name: 'Chloride', value: 103, range: '98 - 107', key: 'chloride' },
+  { name: 'Carbon Dioxide', value: 25, range: '22 - 29' },
+]);
+
+// An ordinary one-column table must not be split at its value column
+const table = assembleLines([
+  ...line(700, [[40, 'Glucose'], [200, '92'], [260, 'mg/dL'], [340, '70-99']]),
+  ...line(685, [[40, 'Urea Nitrogen'], [200, '14'], [260, 'mg/dL'], [340, '6-20']]),
+  ...line(670, [[40, 'Creatinine'], [200, '0.9'], [260, 'mg/dL'], [340, '0.6-1.3']]),
+  ...line(655, [[40, 'Calcium'], [200, '9.4'], [260, 'mg/dL'], [340, '8.6-10.3']]),
+]);
+check('table: rows stay whole', table.split('\n')[0] === 'Glucose 92 mg/dL 70-99', table);
+
+// Privia: the note box beside the results stays apart from the result names
+const sidebar = assembleLines([
+  ...line(720, [[40, 'Privia Medical Group']]),
+  ...line(700, [[40, '250H, vitamin D'], [330, 'questions about your results,']]),
+  ...line(685, [[40, '33 NG/mL'], [330, 'please call the office or send']]),
+  ...line(670, [[40, '30 100'], [330, 'a message through the portal.']]),
+  ...line(655, [[40, 'June 27, 2022'], [330, 'Thanks for coming in today.']]),
+]);
+check('sidebar: name not merged', /^250H, vitamin D$/m.test(sidebar), sidebar);
+check('sidebar: value not merged', /^33 NG\/mL$/m.test(sidebar), sidebar);
+const sb = expectRows('sidebar parse', sidebar, [{ name: '250H, vitamin D', value: 33, key: 'vitd' }], { labName: 'Privia Medical Group' });
+check('sidebar: date June 27, 2022', sb.dateFound && sb.date.getFullYear() === 2022 && sb.date.getMonth() === 5 && sb.date.getDate() === 27, String(sb.date));
+check('sidebar: no note rows', !sb.rows.some((r) => /question|portal|thanks|message/i.test(r.name)), sb.rows.map((r) => r.name).join(', '));
+
+const a1cNote = assembleLines([
+  ...line(720, [[40, 'Privia Medical Group']]),
+  ...line(700, [[40, 'Hemoglobin A1C'], [330, 'The results of your recent tests']]),
+  ...line(685, [[40, '5.5 %'], [330, 'are listed here. Please read the']]),
+  ...line(670, [[40, '<5.7'], [330, 'notes from your care team below.']]),
+  ...line(655, [[40, 'February 4, 2026'], [330, 'We are glad to help with any']]),
+]);
+const an = expectRows('a1c sidebar parse', a1cNote, [{ name: 'Hemoglobin A1C', value: 5.5, unit: '%', range: '<5.7', key: 'a1c' }]);
+check('a1c sidebar: date Feb 4, 2026', an.dateFound && an.date.getFullYear() === 2026 && an.date.getMonth() === 1 && an.date.getDate() === 4, String(an.date));
+check('a1c sidebar: no note rows', !an.rows.some((r) => /results of|listed|notes|glad/i.test(r.name)), an.rows.map((r) => r.name).join(', '));
+
+// Per-glyph text: doubled letters and range digits stay whole
+const glyphText = assembleLines([...glyphs(700, 40, 'Potassium 4.1 mmol/L 3.5-5.1'), ...glyphs(685, 40, 'Glucose 92 mg/dL 70-99'), ...glyphs(670, 40, 'Carbon Dioxide 25 mmol/L 22-29')]);
+check('glyphs: potassium whole', glyphText.includes('Potassium'), glyphText);
+check('glyphs: 70-99 whole', glyphText.includes('70-99'), glyphText);
+check('glyphs: 22-29 whole', glyphText.includes('22-29'), glyphText);
+
+// Word healing for split glyph runs
+for (const [raw, want] of [
+  ['potas ium 4.1 mmol/L', 'potassium 4.1 mmol/L'],
+  ['nucleated red blood cel s 0 /100 WBC', 'nucleated red blood cells 0 /100 WBC'],
+  ['Col ected on Nov 14, 2026', 'Collected on Nov 14, 2026'],
+  ['chemical y', 'chemically'],
+  ['as se n', 'as seen'],
+  ['bet er ac uracy', 'better accuracy'],
+] as [string, string][]) {
+  const got = healWords(raw);
+  check(`heal "${raw}"`, got === want, got);
+}
+expectRows('healed names', 'potas ium 4.1 mmol/L 3.5-5.1\nnucleated red blood cel s 0 /100 WBC', [
+  { name: 'potassium', value: 4.1, key: 'potassium' },
+  { name: 'nucleated red blood cells', value: 0, key: 'nrbc_per100' },
+]);
+
+// Privia cutoffs and slider ends never become the value, and never overwrite a reading with a unit
+const privia = `Privia Medical Group
+Cholesterol, Total
+<200
+176 mg/dL
+HDL Cholesterol
+>=40
+58 mg/dL
+Triglycerides
+<150
+72
+mg/dL
+LDL Cholesterol
+<100
+102 mg/dL
+Non-HDL Cholesterol
+<130
+118 mg/dL
+Bilirubin, Total
+<1.2
+0.4 mg/dL
+ALT
+<41
+28 U/L
+eGFR
+>=60
+134 mL/min
+Albumin
+21 100
+4.4 g/dL
+WBC
+3.66 10.6
+6.1 K/uL
+Hemoglobin
+12 16.9
+14.2 g/dL
+Glucose
+70-99
+92 mg/dL
+Result status: Final
+Result date: Feb 4, 2026
+Authorizing provider: Office
+Specimens: Blood
+Resulting lab: Privia Lab
+CLIA # 12D3456789
+1200 Main Street
+Sartell MN 56377
+MyChart® licensed from Epic Systems Corporation © 1999 - 2026`;
+const pv = expectRows(
+  'privia cutoffs',
+  privia,
+  [
+    { name: 'Cholesterol, Total', value: 176, unit: 'mg/dL', range: '<200', key: 'total_chol' },
+    { name: 'HDL Cholesterol', value: 58, unit: 'mg/dL', key: 'hdl' },
+    { name: 'Triglycerides', value: 72, unit: 'mg/dL', key: 'trig' },
+    { name: 'LDL Cholesterol', value: 102, unit: 'mg/dL', key: 'ldl' },
+    { name: 'Non-HDL Cholesterol', value: 118, unit: 'mg/dL', key: 'non_hdl' },
+    { name: 'Bilirubin, Total', value: 0.4, unit: 'mg/dL', key: 'bilirubin' },
+    { name: 'ALT', value: 28, unit: 'U/L', key: 'alt' },
+    { name: 'eGFR', value: 134, key: 'egfr' },
+    { name: 'Albumin', value: 4.4, unit: 'g/dL' },
+    { name: 'WBC', value: 6.1, key: 'wbc' },
+    { name: 'Hemoglobin', value: 14.2, unit: 'g/dL' },
+    { name: 'Glucose', value: 92, range: '70-99', key: 'glucose' },
+  ],
+  { labName: 'Privia Medical Group', noRows: ['Result status: Final', 'Result status', 'Result date', 'Authorizing provider', 'Specimens', 'Resulting lab', 'CLIA #', 'Sartell MN', 'Main Street'] },
+);
+check('privia: no unit holds a number', pv.rows.every((r) => !/\d/.test(r.unit) || /^(10|x10|mL\/min\/1\.73)/i.test(r.unit)), pv.rows.map((r) => `${r.name}:${r.unit}`).join(', '));
+check('privia: no footer or address rows', !pv.rows.some((r) => /mychart|epic|sartell|street|clia|status|provider|specimen/i.test(r.name)), pv.rows.map((r) => r.name).join(', '));
+check('privia: date from Result date', pv.dateFound && pv.date.getFullYear() === 2026 && pv.date.getMonth() === 1, String(pv.date));
+check('privia: Medical Group name', parseLabText('Privia Medical Group\nUric Acid 6.2 mg/dL', NOW).labName === 'Privia Medical Group');
+
+// Standalone dates and split date fragments
+const df = parseLabText('Sep 02, 2026\nSodium 140 mmol/L 136-145', NOW);
+check('standalone date Sep 02, 2026', df.dateFound && df.date.getMonth() === 8 && df.date.getDate() === 2, String(df.date));
+const frag = expectRows('date fragment', 'Privia\nJune 27,\n2022\nVitamin D, 25-Hydroxy\n33 NG/mL\n30 100', [{ name: 'Vitamin D, 25-Hydroxy', value: 33, key: 'vitd' }], { noRows: ['June', 'June 27,'] });
+check('date fragment joined', frag.dateFound && frag.date.getFullYear() === 2022 && frag.date.getMonth() === 5, String(frag.date));
 
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);
