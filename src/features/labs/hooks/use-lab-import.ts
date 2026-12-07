@@ -5,17 +5,18 @@ import { useState } from 'react';
 import { Presets } from 'react-native-pulsar';
 
 import { useLabsStore } from '@/features/labs/store/labs-store';
-import type { ImportRow } from '@/features/labs/types/lab-import';
+import type { ImportRow, SkippedLine } from '@/features/labs/types/lab-import';
 import type { LabResult, MarkerDef, PanelID, RefRange } from '@/features/labs/types/labs';
 import { MARKERS } from '@/features/labs/utils/lab-catalog';
 import { fmtRange, markerSpec } from '@/features/labs/utils/lab-display';
-import { matchMarker, unitsCompatible } from '@/features/labs/utils/lab-import/normalize';
+import { foldName, resolveMarker, unitsCompatible } from '@/features/labs/utils/lab-import/normalize';
 import { parseLabText } from '@/features/labs/utils/lab-import/parse-text';
 import { MAX_PDF_BYTES, extractPdfText } from '@/features/labs/utils/lab-import/pdf-text';
 import { canonicalRange, printedSpec } from '@/features/labs/utils/lab-import/to-canonical';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { dayKey } from '@/lib/dates';
+import { uid } from '@/lib/uid';
 import { parseNumber, trimNumber } from '@/lib/units';
 
 export type ImportStep = 'input' | 'review';
@@ -52,6 +53,8 @@ export function useLabImport(onClose: () => void) {
   const [dateNote, setDateNote] = useState<string | undefined>();
   const [mapping, setMapping] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [skipped, setSkipped] = useState<SkippedLine[]>([]);
+  const [labName, setLabName] = useState('');
 
   const markers: MarkerDef[] = [...MARKERS, ...custom.filter((c) => c.profileID === profile.id)];
   const byKey = new Map(markers.map((mk) => [mk.key, mk]));
@@ -61,6 +64,7 @@ export function useLabImport(onClose: () => void) {
 
   const checkRow = (row: ImportRow, earlier: ImportRow[], list: LabResult[]): RowCheck => {
     const marker = row.markerKey ? byKey.get(row.markerKey) : undefined;
+    if (!marker && row.candidates && row.candidates.length > 1) return { ok: false, problem: 'This name is printed for more than one test. Choose which one below.' };
     if (!marker) return { ok: false, problem: 'Not matched. Use Map to… to choose the test.' };
     const n = parseNumber(row.valueText);
     if (n === undefined) return { marker, ok: false, problem: 'Enter the number from the report.' };
@@ -90,6 +94,8 @@ export function useLabImport(onClose: () => void) {
     setDateNote(undefined);
     setMapping(null);
     setSearch('');
+    setSkipped([]);
+    setLabName('');
   };
 
   const close = () => {
@@ -143,7 +149,8 @@ export function useLabImport(onClose: () => void) {
   };
 
   const read = () => {
-    const report = parseLabText(text);
+    const folded = new Set(markers.flatMap((mk) => [mk.label, mk.short ?? '', ...(mk.aliases ?? [])].map(foldName)));
+    const report = parseLabText(text, new Date(), { known: (name) => folded.has(foldName(name)) });
     if (report.rows.length === 0) {
       setNote('No results were found in that text. Each result needs a test name followed by its number on the same line.');
       return;
@@ -151,11 +158,12 @@ export function useLabImport(onClose: () => void) {
     const onDay = results.filter((r) => r.profileID === profile.id && dayKey(r.date) === dayKey(report.date));
     const next: ImportRow[] = [];
     for (const p of report.rows) {
-      const mk = matchMarker(p.name, p.unit, markers);
+      const match = resolveMarker(p.name, p.unit, markers);
       const row: ImportRow = {
         id: p.id,
         printedName: p.name,
-        markerKey: mk?.key,
+        markerKey: match && 'key' in match ? match.key : undefined,
+        candidates: match && 'ambiguous' in match ? match.ambiguous : undefined,
         valueText: trimNumber(p.value, 6),
         comparator: p.comparator,
         flag: p.flag,
@@ -167,6 +175,8 @@ export function useLabImport(onClose: () => void) {
       next.push(row);
     }
     setRows(next);
+    setSkipped(report.skipped);
+    setLabName(report.labName ?? '');
     setDate(report.date);
     setDateNote(report.dateClamped ? 'The date on the report is in the future, so today is shown. Check it.' : report.dateFound ? undefined : 'No collection date was found. Check the date.');
     setNote(undefined);
@@ -210,8 +220,19 @@ export function useLabImport(onClose: () => void) {
       groups.set(c.marker.panelID, g);
     }
     if (groups.size === 0) return;
+    const reportID = uid('rp');
+    const lab = labName.trim();
     for (const [panelID, g] of groups) {
-      addResult({ profileID: profile.id, panelID, date: date.toISOString(), values: g.values, ...(Object.keys(g.refs).length > 0 ? { refs: g.refs } : {}) });
+      addResult({
+        profileID: profile.id,
+        panelID,
+        date: date.toISOString(),
+        values: g.values,
+        reportID,
+        source: 'import',
+        ...(lab !== '' ? { labName: lab } : {}),
+        ...(Object.keys(g.refs).length > 0 ? { refs: g.refs } : {}),
+      });
     }
     useSelectionStore.getState().enable(
       profile.id,
@@ -240,6 +261,9 @@ export function useLabImport(onClose: () => void) {
     setSearch,
     markers,
     units,
+    skipped,
+    labName,
+    setLabName,
     pasteClipboard,
     pickFile,
     read,

@@ -213,3 +213,91 @@ export function inflate(src: Uint8Array): Uint8Array | null {
     return null;
   }
 }
+
+/** Total decompressed bytes allowed for one PDF, across every stream. */
+export const MAX_TOTAL_INFLATED = 40 * 1024 * 1024;
+
+/** A per-file budget: each inflate charges it, and once spent every further inflate returns null. */
+export class InflateBudget {
+  used = 0;
+  constructor(readonly limit = MAX_TOTAL_INFLATED) {}
+  inflate(src: Uint8Array): Uint8Array | null {
+    if (this.used >= this.limit) return null;
+    const out = inflate(src);
+    if (!out) return null;
+    this.used += out.length;
+    if (this.used > this.limit) return null;
+    return out;
+  }
+}
+
+export interface PredictorParms {
+  predictor: number;
+  colors: number;
+  bitsPerComponent: number;
+  columns: number;
+}
+
+/** Read /DecodeParms values from a stream dictionary. Missing values take the PDF defaults. */
+export function readDecodeParms(dict: string): PredictorParms {
+  const parms = /\/DecodeParms\s*(?:\[\s*)?<<([\s\S]*?)>>/.exec(dict)?.[1] ?? '';
+  const num = (key: string, fallback: number) => {
+    const v = new RegExp(`/${key}\\s+(\\d+)`).exec(parms)?.[1];
+    return v === undefined ? fallback : Number(v);
+  };
+  return { predictor: num('Predictor', 1), colors: num('Colors', 1), bitsPerComponent: num('BitsPerComponent', 8), columns: num('Columns', 1) };
+}
+
+function paeth(a: number, b: number, c: number): number {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+/**
+ * Undo a PNG (10-15) or TIFF (2) predictor applied before Flate compression. Predictor 1 or none
+ * returns the input. Returns null on parameters that make no sense.
+ */
+export function decodePredictor(bytes: Uint8Array, parms: PredictorParms): Uint8Array | null {
+  const { predictor, colors, bitsPerComponent: bpc, columns } = parms;
+  if (predictor <= 1) return bytes;
+  if (colors < 1 || colors > 32 || columns < 1 || columns > 1 << 20 || ![1, 2, 4, 8, 16].includes(bpc)) return null;
+  const bpp = Math.max(1, Math.ceil((colors * bpc) / 8));
+  const rowLen = Math.ceil((colors * bpc * columns) / 8);
+  if (predictor === 2) {
+    if (bpc !== 8) return bytes;
+    const out = bytes.slice();
+    for (let row = 0; row + rowLen <= out.length; row += rowLen) {
+      for (let i = bpp; i < rowLen; i++) out[row + i] = (out[row + i] + out[row + i - bpp]) & 0xff;
+    }
+    return out;
+  }
+  if (predictor < 10 || predictor > 15) return null;
+  const stride = rowLen + 1;
+  const rows = Math.floor(bytes.length / stride);
+  const out = new Uint8Array(rows * rowLen);
+  let prev = new Uint8Array(rowLen);
+  for (let r = 0; r < rows; r++) {
+    const type = bytes[r * stride];
+    const cur = out.subarray(r * rowLen, (r + 1) * rowLen);
+    const src = bytes.subarray(r * stride + 1, (r + 1) * stride);
+    for (let i = 0; i < rowLen; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0;
+      const b = prev[i];
+      const c = i >= bpp ? prev[i - bpp] : 0;
+      let v = src[i];
+      if (type === 1) v += a;
+      else if (type === 2) v += b;
+      else if (type === 3) v += (a + b) >> 1;
+      else if (type === 4) v += paeth(a, b, c);
+      else if (type !== 0) return null;
+      cur[i] = v & 0xff;
+    }
+    prev = cur;
+  }
+  return out;
+}

@@ -5,11 +5,14 @@ import { FieldInput } from '@/components/field-input';
 import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
 import { PillToggle } from '@/components/pill-toggle';
-import { Pressable } from '@/components/pressable';
+import { Pressable, pressHaptic } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
 import { Palette } from '@/constants/theme';
 import { useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
+import { DeleteProfilePanel } from '@/features/profile/components/delete-profile-panel';
 import type { Sex } from '@/features/profile/types/profile';
+import { wipeProfile } from '@/features/profile/utils/wipe-profile';
+import { DEFAULT_DELETE_PHRASE, useSettingsStore } from '@/features/settings/store/settings-store';
 import { confirmDelete } from '@/lib/confirm';
 import { cn } from '@/lib/cn';
 
@@ -20,11 +23,31 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
   const setActive = useProfileStore((s) => s.setActive);
   const addProfile = useProfileStore((s) => s.addProfile);
   const updateProfile = useProfileStore((s) => s.updateProfile);
-  const deleteProfile = useProfileStore((s) => s.deleteProfile);
   const setUnit = useProfileStore((s) => s.setUnit);
   const active = useActiveProfile();
   const [name, setName] = useState('');
   const [sex, setSex] = useState<Sex>('male');
+
+  const phrase = useSettingsStore((s) => s.deletePhrase);
+  const setDeletePhrase = useSettingsStore((s) => s.setDeletePhrase);
+  const [phraseDraft, setPhraseDraft] = useState(phrase);
+  const [pendingID, setPendingID] = useState<string | null>(null);
+  const [typed, setTyped] = useState('');
+  const pending = profiles.find((p) => p.id === pendingID);
+
+  const startDelete = (id: string) => {
+    setPendingID(id);
+    setTyped('');
+  };
+  const cancelDelete = () => {
+    setPendingID(null);
+    setTyped('');
+  };
+  const savePhrase = () => {
+    pressHaptic();
+    setDeletePhrase(phraseDraft);
+    setPhraseDraft(phraseDraft.trim());
+  };
 
   const add = () => {
     if (!name.trim()) return;
@@ -43,15 +66,7 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               onPress={() => setActive(p.id)}
-              onLongPress={() =>
-                profiles.length > 1
-                  ? confirmDelete({
-                      title: `Delete ${p.name}?`,
-                      message: 'The profile is removed from this device. Its log entries stay in backups you already exported.',
-                      onConfirm: () => deleteProfile(p.id),
-                    })
-                  : undefined
-              }
+              onLongPress={() => (profiles.length > 1 ? startDelete(p.id) : undefined)}
               className={cn('flex-row items-center gap-3 rounded-xl border px-3 py-2.5', on ? 'border-indigo bg-inset' : 'border-border bg-background')}>
               <Icon name={on ? 'account-check' : 'account-outline'} size={18} color={on ? Palette.mint : Palette.muted} />
               <View className="flex-1">
@@ -62,7 +77,33 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
             </Pressable>
           );
         })}
-        <Text className="text-xs text-muted">Long-press a profile to delete it.</Text>
+        <Text className="text-xs text-muted">{profiles.length > 1 ? 'Long-press a profile to delete it.' : 'The only profile cannot be deleted. Add another first.'}</Text>
+        {pending ? (
+          <DeleteProfilePanel
+            name={pending.name}
+            phrase={phrase}
+            typed={typed}
+            onType={setTyped}
+            onCancel={cancelDelete}
+            onDelete={() =>
+              confirmDelete({
+                title: `Permanently delete ${pending.name}?`,
+                message: `This permanently removes ${pending.name} and all of its data from every part of the app on this device: log entries, nutrition, labs, vision, medications, conditions, journal, dose marks, wearable days, chart notes and metric choices. It cannot be undone. Backups you already exported are not touched.`,
+                confirmLabel: 'Delete everything',
+                onConfirm: () => {
+                  wipeProfile(pending.id);
+                  cancelDelete();
+                },
+              })
+            }
+          />
+        ) : null}
+      </View>
+
+      <View className="gap-2">
+        <Text className="text-sm font-semibold text-foreground">Delete confirmation phrase</Text>
+        <FieldInput value={phraseDraft} onChangeText={setPhraseDraft} placeholder={DEFAULT_DELETE_PHRASE} hint="Typed before a profile can be deleted. Letter case and outer spaces are ignored." />
+        <MintButton label="Save phrase" icon="content-save-outline" onPress={savePhrase} disabled={phraseDraft.trim() === '' || phraseDraft.trim() === phrase} variant="ghost" />
       </View>
 
       <View className="gap-2">

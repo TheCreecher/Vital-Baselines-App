@@ -19,6 +19,17 @@ export interface ParsedLabReport {
   dateFound: boolean;
   /** The printed date was in the future and was moved to today. */
   dateClamped: boolean;
+  /** Lines that looked like they could hold a result but were left out, with the reason. */
+  skipped: SkippedLine[];
+  /** The laboratory or health system name, when one is printed. */
+  labName?: string;
+}
+
+export type SkipReason = 'heading' | 'legend' | 'grid' | 'label' | 'echo' | 'unreadable';
+
+export interface SkippedLine {
+  line: string;
+  reason: SkipReason;
 }
 
 /** A row as the person edits it in the review step. */
@@ -32,4 +43,6 @@ export interface ImportRow {
   unit: string;
   rangeText: string;
   included: boolean;
+  /** Markers the printed name could mean when the unit does not decide it. */
+  candidates?: string[];
 }

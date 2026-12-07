@@ -5,6 +5,7 @@ import type { Purpose, SettingsState, UIState } from '@/features/settings/types/
 import { sqliteStorage } from '@/lib/db';
 
 export const DEFAULT_APP_NAME = 'Vital Baselines';
+export const DEFAULT_DELETE_PHRASE = 'DELETE';
 export const DEFAULT_PURPOSES: Purpose[] = ['health', 'labs'];
 
 export const PURPOSES: { id: Purpose; title: string; body: string; icon: string }[] = [
@@ -37,6 +38,8 @@ export const useSettingsStore = create<SettingsState>()(
       setPurposes: (purposes) => set({ purposes: purposes.length ? purposes : DEFAULT_PURPOSES }),
       finishOnboarding: (purposes) => set({ purposes: purposes.length ? purposes : DEFAULT_PURPOSES, onboarded: true }),
       setShowSteps: (showSteps) => set({ showSteps }),
+      deletePhrase: DEFAULT_DELETE_PHRASE,
+      setDeletePhrase: (phrase) => set({ deletePhrase: phrase.trim() || DEFAULT_DELETE_PHRASE }),
     }),
     { name: 'vl-settings', storage: createJSONStorage(() => sqliteStorage) },
   ),

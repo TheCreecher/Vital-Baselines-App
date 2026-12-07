@@ -48,6 +48,28 @@ export function ImportRowCard({ row, check, markers, mapping, search, onSearch, 
         {row.flag ? <Text className="rounded-full bg-field px-2 py-0.5 text-xs text-muted">Report flag {row.flag}</Text> : null}
       </View>
 
+      {row.candidates && row.candidates.length > 1 && !mapping ? (
+        <View className="flex-row flex-wrap gap-2">
+          {row.candidates.map((key) => {
+            const mk = markers.find((x) => x.key === key);
+            const on = row.markerKey === key;
+            return mk ? (
+              <Pressable
+                key={key}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${mk.label}, ${mk.unit}`}
+                onPress={() => onMap(key)}
+                className={cn('rounded-full border-2 px-3 py-1.5', on ? 'border-mint bg-mint' : 'border-border bg-field')}>
+                <Text className={cn('text-sm font-semibold', on ? 'text-on-accent' : 'text-foreground')}>
+                  {mk.label} · {mk.unit}
+                </Text>
+              </Pressable>
+            ) : null;
+          })}
+        </View>
+      ) : null}
+
       {mapping ? <MarkerPicker markers={markers} search={search} onSearch={onSearch} selected={row.markerKey} onPick={onMap} /> : null}
 
       <View className="flex-row gap-2">

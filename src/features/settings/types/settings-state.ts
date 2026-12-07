@@ -23,6 +23,9 @@ export interface SettingsState {
   setPurposes: (p: Purpose[]) => void;
   finishOnboarding: (p: Purpose[]) => void;
   setShowSteps: (on: boolean) => void;
+  /** The phrase typed to confirm deleting a profile. */
+  deletePhrase: string;
+  setDeletePhrase: (phrase: string) => void;
 }
 
 export interface UIState {

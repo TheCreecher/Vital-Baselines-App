@@ -16,7 +16,7 @@ type PillToggleProps<T extends string> = {
 /** The design's compact two-or-three-way pill (Core/Expanded, Recent/Trends/All, Active/All). */
 export function PillToggle<T extends string>({ values, labels, value, onChange, size = 'sm', fill }: PillToggleProps<T>) {
   return (
-    <View className={cn('flex-row rounded-full bg-inset p-0.5', fill ? 'flex-1' : null)}>
+    <View className={cn('flex-row rounded-full border border-dim bg-inset p-0.5', fill ? 'flex-1' : null)}>
       {values.map((v, i) => {
         const on = v === value;
         return (
@@ -35,7 +35,7 @@ export function PillToggle<T extends string>({ values, labels, value, onChange, 
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}
-              className={cn(size === 'sm' ? 'text-xs' : 'text-sm', 'font-medium', on ? 'text-segment-foreground' : 'text-muted')}>
+              className={cn(size === 'sm' ? 'text-xs' : 'text-sm', on ? 'font-bold text-segment-foreground' : 'font-medium text-foreground')}>
               {labels?.[i] ?? v}
             </Text>
           </Pressable>

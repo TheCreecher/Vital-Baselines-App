@@ -23,6 +23,8 @@ export interface MarkerDef {
   /** Common panels this marker is part of, for "Included in" chips. */
   panels?: CommonPanelID[];
   group?: MarkerGroup;
+  /** Core markers are the everyday set (CMP, lipids, A1c, CBC counts); everything else is expanded. */
+  tier?: 'core' | 'expanded';
 }
 
 export interface PanelDef {
@@ -42,6 +44,12 @@ export interface LabResult {
   values: Record<string, number>;
   /** The range printed on this report, per marker, in canonical units. Older results have none. */
   refs?: Record<string, RefRange>;
+  /** Results saved together from one imported report share this id. */
+  reportID?: string;
+  /** The laboratory or health system printed on the report. */
+  labName?: string;
+  note?: string;
+  source?: 'manual' | 'import';
 }
 
 export interface CustomMarker extends MarkerDef {

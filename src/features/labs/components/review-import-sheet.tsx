@@ -1,16 +1,30 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
 import { FieldInput } from '@/components/field-input';
 import { MintButton } from '@/components/mint-button';
+import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
 import { ImportRowCard } from '@/features/labs/components/import-row-card';
 import { useLabImport } from '@/features/labs/hooks/use-lab-import';
+import type { SkipReason } from '@/features/labs/types/lab-import';
+import { Palette } from '@/constants/theme';
+
+const REASON: Record<SkipReason, string> = {
+  heading: 'Section heading',
+  legend: 'Reference table',
+  grid: 'Numbers without a test name',
+  label: 'Label with nothing to attach',
+  echo: 'Repeated range number',
+  unreadable: 'Could not read',
+};
 
 /** Import a lab report from pasted text, a text file or a text-based PDF. Nothing is saved until "Save N results". */
 export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useLabImport(onClose);
+  const [showSkipped, setShowSkipped] = useState(false);
   const review = s.step === 'review';
   const saveLabel = `Save ${s.readyCount} ${s.readyCount === 1 ? 'result' : 'results'}`;
   const footer = review ? (
@@ -35,6 +49,7 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
         <View className="gap-3">
           <DateField label="Collection date" value={s.date} onChange={s.setDate} maximumDate={new Date()} />
           {s.dateNote ? <Text className="text-xs text-amber">{s.dateNote}</Text> : null}
+          <FieldInput label="Lab or health system (optional)" value={s.labName} onChangeText={s.setLabName} placeholder="e.g. Quest Diagnostics" />
           <Text className="text-xs text-muted">
             {s.rows.length} found · {s.readyCount} ready. Values are saved exactly as you see them here; nothing is interpreted.
           </Text>
@@ -53,6 +68,31 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
               onChange={(patch) => s.updateRow(row.id, patch)}
             />
           ))}
+          {s.skipped.length > 0 ? (
+            <View className="gap-2">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showSkipped }}
+                onPress={() => setShowSkipped(!showSkipped)}
+                className="flex-row items-center justify-between rounded-xl border border-border bg-inset px-3 py-2.5">
+                <Text className="text-sm font-semibold text-foreground">Lines skipped ({s.skipped.length})</Text>
+                <Icon name={showSkipped ? 'chevron-up' : 'chevron-down'} size={18} color={Palette.lavender} />
+              </Pressable>
+              {showSkipped ? (
+                <View className="gap-1.5 rounded-xl bg-inset p-3">
+                  <Text className="text-xs text-muted">These lines were left out. If one is a result you need, add it by hand in the panel.</Text>
+                  {s.skipped.map((k, i) => (
+                    <View key={`${i}-${k.line}`} className="gap-0.5">
+                      <Text className="text-xs text-foreground" numberOfLines={2}>
+                        {k.line}
+                      </Text>
+                      <Text className="text-xs text-muted">{REASON[k.reason]}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       ) : (
         <View className="gap-3">

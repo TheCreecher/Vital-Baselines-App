@@ -94,7 +94,7 @@ export function CalorieCalculator({ form, metabolic, units, profileID, onChange,
         <Stat label="Estimate" value={est !== undefined ? formatNumber(est) : '—'} />
       </View>
       {est === undefined ? <Text className="text-xs text-muted">{needs}</Text> : null}
-      {est !== undefined ? <MintButton label={`Use ${formatNumber(est)} kcal as my target`} variant="ghost" icon="calculator-variant-outline" onPress={() => onUseEstimate(Math.round(est))} /> : null}
+      {est !== undefined ? <MintButton label={`Use ${formatNumber(est)} kcal as my target`} icon="check-circle-outline" onPress={() => onUseEstimate(Math.round(est))} /> : null}
     </View>
   );
 }
