@@ -55,6 +55,7 @@ import { ACTIVITY, DEFAULT_METABOLIC, GOAL_OFFSET } from "@/features/nutrition/u
 import { parseNumber } from "@/lib/units";
 import type { SectionID } from "@/features/log/types/log";
 import { MetricPicker } from "@/features/selection/components/metric-picker";
+import { DailyFormPicker } from "@/features/log/components/daily-form-picker";
 import { applyPurposeOn } from "@/features/settings/utils/purpose-effects";
 import { useSelectionStore } from "@/features/selection/store/selection-store";
 import {
@@ -65,7 +66,7 @@ import {
 import { cn } from "@/lib/cn";
 import { fadeIn } from "@/lib/motion";
 
-type Step = "purpose" | "profile" | "metrics";
+type Step = "purpose" | "profile" | "metrics" | "daily";
 
 /**
  * First launch: step 1 picks what to track, step 2 creates the profile. Nothing is saved until
@@ -198,7 +199,9 @@ function SetupBody({
   };
 
   if (step === "metrics")
-    return <MetricsStep profileID={activeID} onDone={finishMetrics} />;
+    return <MetricsStep profileID={activeID} onDone={() => setStep("daily")} />;
+  if (step === "daily")
+    return <DailyFormStep profileID={activeID} onBack={() => setStep("metrics")} onDone={finishMetrics} />;
   return step === "purpose" ? (
     <PurposeStep
       picked={picked}
@@ -247,7 +250,7 @@ function PurposeStep({
             </Text>
             {stepped ? (
               <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
-                Step 1 of 3
+                Step 1 of 4
               </Text>
             ) : null}
           </View>
@@ -407,7 +410,7 @@ function ProfileStep({
             <Icon name="chevron-left" size={24} color={Palette.text} />
           </Pressable>
           <Text className="flex-1 text-xs font-semibold uppercase tracking-wider text-accent">
-            Step 2 of 3
+            Step 2 of 4
           </Text>
         </View>
         <View className="gap-2">
@@ -606,7 +609,7 @@ function MetricsStep({
         contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
       >
         <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Step 3 of 3
+          Step 3 of 4
         </Text>
         <View className="gap-2">
           <Text className="text-3xl font-bold text-foreground">
@@ -629,7 +632,63 @@ function MetricsStep({
             className="items-center rounded-full bg-accent py-4"
           >
             <Text className="text-base font-semibold text-on-accent">
-              Finish setup · {count} selected
+              Continue · {count} selected
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardStickyView>
+    </Animated.View>
+  );
+}
+
+function DailyFormStep({
+  profileID,
+  onBack,
+  onDone,
+}: {
+  profileID: string;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  return (
+    <Animated.View entering={fadeIn} className="flex-1 bg-background">
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        keyboardShouldPersistTaps="handled"
+        className="flex-1"
+        contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
+      >
+        <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
+          Step 4 of 4
+        </Text>
+        <View className="gap-2">
+          <Text className="text-3xl font-bold text-foreground">
+            Your Daily Form
+          </Text>
+          <Text className="text-base text-muted">
+            Pick the fields for the Daily Quick Log, the one you fill in most
+            days. Body audits, mental health and general health have their own
+            forms. Change it any time from your profile or Settings.
+          </Text>
+        </View>
+        <DailyFormPicker profileID={profileID} />
+      </KeyboardAwareScrollView>
+      <KeyboardStickyView>
+        <View className="flex-row gap-2 border-t border-border bg-background px-5 pt-3 pb-safe-offset-4">
+          <Pressable
+            accessibilityRole="button"
+            onPress={onBack}
+            className="items-center rounded-full border border-border px-6 py-4"
+          >
+            <Text className="text-base font-semibold text-foreground">Back</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onDone}
+            className="flex-1 items-center rounded-full bg-accent py-4"
+          >
+            <Text className="text-base font-semibold text-on-accent">
+              Finish setup
             </Text>
           </Pressable>
         </View>

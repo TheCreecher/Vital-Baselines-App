@@ -38,6 +38,9 @@ export interface UIState {
   ackNotice: () => void;
   openNotice: () => void;
   metricPickerOpen: boolean;
+  dailyFormOpen: boolean;
+  openDailyForm: () => void;
+  closeDailyForm: () => void;
   openMetricPicker: () => void;
   closeMetricPicker: () => void;
   openSettings: () => void;

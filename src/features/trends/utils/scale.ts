@@ -37,3 +37,36 @@ export function fmtTick(v: number): string {
   if (a >= 10) return String(Math.round(v * 10) / 10);
   return String(Math.round(v * 100) / 100);
 }
+
+export interface DateTick {
+  t: number;
+  label: string;
+}
+
+const DAY_STEPS = [2, 3, 5, 7, 14, 15, 30];
+const LABEL_PX = 44;
+
+/**
+ * Date labels on local midnights. Every day for spans of 8 days or less, otherwise the smallest
+ * step that leaves about 44 px per label. Labels read "Dec 1", "2", "3"; the month repeats only
+ * when it changes.
+ */
+export function dateTicks(t0: number, t1: number, plotW: number): DateTick[] {
+  if (!(t1 > t0)) return [];
+  const first = new Date(t0);
+  first.setHours(0, 0, 0, 0);
+  if (first.getTime() < t0) first.setDate(first.getDate() + 1);
+  const days: Date[] = [];
+  for (const d = new Date(first); d.getTime() <= t1; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+  if (days.length === 0) return [];
+  const fit = Math.max(1, Math.floor(plotW / LABEL_PX));
+  const step = days.length <= 8 ? 1 : (DAY_STEPS.find((s) => Math.ceil(days.length / s) <= fit) ?? Math.ceil(days.length / fit));
+  const picked = days.filter((_, i) => i % step === 0);
+  let lastMonth = -1;
+  return picked.map((d) => {
+    const month = d.getMonth() + d.getFullYear() * 12;
+    const label = month === lastMonth ? String(d.getDate()) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    lastMonth = month;
+    return { t: d.getTime(), label };
+  });
+}

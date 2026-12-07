@@ -74,6 +74,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const openSetup = useUIStore((u) => u.openSetup);
   const openNotice = useUIStore((u) => u.openNotice);
   const openMetricPicker = useUIStore((u) => u.openMetricPicker);
+  const openDailyForm = useUIStore((u) => u.openDailyForm);
   const switchTheme = useThemeSwitch();
   const [name, setName] = useState(s.appName);
   const [category, setCategory] = useState<Category>('Suggestion');
@@ -185,6 +186,14 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
                 onClose();
                 seedSelection();
                 openMetricPicker();
+              }}
+            />
+            <ListRow
+              title="Daily form"
+              subtitle="Fields in the Daily Quick Log"
+              onPress={() => {
+                onClose();
+                openDailyForm();
               }}
             />
             <ListRow

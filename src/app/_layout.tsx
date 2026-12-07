@@ -15,6 +15,7 @@ import AppTabs from '@/components/app-tabs';
 import { ThemeSwitchHost } from '@/components/theme-switch-host';
 import { applyPalette, type Scheme } from '@/constants/theme';
 import { MetricPickerSheet } from '@/features/selection/components/metric-picker-sheet';
+import { DailyFormSheet } from '@/features/log/components/daily-form-sheet';
 import { LaunchNotice } from '@/features/settings/components/launch-notice';
 import { LockGate } from '@/features/settings/components/lock-gate';
 import { SettingsScreen } from '@/features/settings/components/settings-screen';
@@ -104,6 +105,7 @@ function ThemedApp() {
         <SettingsScreen />
         <SetupScreen />
         <MetricPickerSheet />
+        <DailyFormSheet />
         <LaunchNotice />
         <LockGate />
       </ThemeSwitchHost>

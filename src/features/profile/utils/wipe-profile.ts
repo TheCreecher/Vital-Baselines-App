@@ -45,6 +45,7 @@ export function wipeProfile(id: string): boolean {
     celebratedStreak: omit(log.celebratedStreak, byKey),
     measureCadence: omit(log.measureCadence, byKey),
     nodeCadence: omit(log.nodeCadence, byKey),
+    dailyForm: omit(log.dailyForm, byKey),
   });
 
   const n = useNutritionStore.getState();

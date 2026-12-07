@@ -40,7 +40,8 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
         <Cell
           label="Last night's sleep"
           value={draft.sleepHours !== undefined ? `${trimNumber(draft.sleepHours, 1)} h` : '—'}
-          sub={`7d ${avg7 !== undefined ? trimNumber(avg7, 1) : '—'} · 30d ${avg30 !== undefined ? trimNumber(avg30, 1) : '—'}`}
+          sub={`7-day avg ${avg7 !== undefined ? `${trimNumber(avg7, 1)} h` : '—'}`}
+          sub2={`30-day avg ${avg30 !== undefined ? `${trimNumber(avg30, 1)} h` : '—'}`}
         />
       ),
     },
@@ -58,6 +59,9 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
       ),
     },
   ].filter((c) => sel.isOn(c.key));
+  // A 2×2 grid keeps each value readable on narrow phones.
+  const rows: (typeof cells)[] = [];
+  for (let i = 0; i < cells.length; i += 2) rows.push(cells.slice(i, i + 2));
 
   return (
     <Card compact className="px-3">
@@ -67,11 +71,12 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
           <Text className="flex-1 text-base font-medium text-foreground">Session context</Text>
           <Icon name="pencil-outline" size={14} color={Palette.muted} />
         </View>
-        <View className="flex-row items-stretch gap-2">
-          {cells.map((c, i) => (
-            <View key={c.key} className="flex-1 flex-row items-stretch gap-2">
-              {i > 0 ? <Divider /> : null}
-              {c.node}
+        <View className="gap-3">
+          {rows.map((row) => (
+            <View key={row.map((c) => c.key).join('|')} className="flex-row items-stretch gap-3">
+              {row[0].node}
+              <Divider />
+              {row[1] ? row[1].node : <View className="flex-1" />}
             </View>
           ))}
         </View>
@@ -81,7 +86,7 @@ export function SessionContextCard({ draft, entries, profileID, now, lastMealAt 
   );
 }
 
-function Cell({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Cell({ label, value, sub, sub2 }: { label: string; value: string; sub?: string; sub2?: string }) {
   return (
     <View className="flex-1 gap-1">
       <Text className="text-xs text-muted">
@@ -95,6 +100,7 @@ function Cell({ label, value, sub }: { label: string; value: string; sub?: strin
           {sub}
         </Text>
       ) : null}
+      {sub2 ? <Text className="text-xs text-muted">{sub2}</Text> : null}
     </View>
   );
 }

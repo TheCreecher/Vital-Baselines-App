@@ -55,7 +55,6 @@ export interface PickCategory {
 
 const SECTION_ROWS: { group: PickGroup; id: SectionID; title: string }[] = [
   { group: 'Daily', id: 'wearable', title: 'Wearable & sleep' },
-  { group: 'Daily', id: 'hydration', title: 'Hydration & electrolytes' },
   { group: 'Daily', id: 'energy', title: 'Energy, readiness & symptoms' },
   { group: 'Daily', id: 'mind', title: 'Mental health & behavior' },
   { group: 'Daily', id: 'eyes', title: 'Vision fluctuations' },
@@ -64,6 +63,7 @@ const SECTION_ROWS: { group: PickGroup; id: SectionID; title: string }[] = [
   { group: 'Periodic', id: 'apnea', title: 'Sleep apnea & PAP' },
   { group: 'Periodic', id: 'body', title: 'Tailoring & body measurements' },
   { group: 'Exams & Labs', id: 'vision', title: 'Vision prescription' },
+  { group: 'Nutrition', id: 'hydration', title: 'Hydration & electrolytes' },
 ];
 
 export function buildCategories(profileID: string, customFields: CustomField[], customMarkers: CustomMarker[], micros: MicroDef[]): PickCategory[] {
@@ -93,6 +93,7 @@ export function buildCategories(profileID: string, customFields: CustomField[], 
       items: [{ key: 'lab:quick', label: 'Lab quick status card' }, ...PANELS.map((p) => ({ key: `panel:${p.id}`, label: p.id === 'custom' && markers ? `${p.title} (${markers})` : p.title }))],
     },
     { id: 'macros', group: 'Nutrition', title: 'Core macros', items: MACRO_ITEMS, add: null },
+    ...sectionCats.filter((c) => c.group === 'Nutrition'),
     { id: 'micros', group: 'Nutrition', title: 'Micronutrients', items: micros.map((m) => ({ key: `micro:${m.key}`, label: `${m.label} (${m.unit})` })), add: 'micro' },
   ];
 }

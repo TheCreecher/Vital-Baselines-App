@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
 
+import { DisclaimerFooter } from '@/components/disclaimer-footer';
 import { MintButton } from '@/components/mint-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
+import { HydrationCard } from '@/features/nutrition/components/hydration-card';
 import { MealSheet } from '@/features/nutrition/components/meal-sheet';
 import { MealSlotCard } from '@/features/nutrition/components/meal-slot-card';
 import { MicrosCard } from '@/features/nutrition/components/micros-card';
@@ -33,7 +36,11 @@ export default function NutritionScreen() {
   const nextSlot = s.slotViews.find((v) => v.meals.length === 0)?.slot ?? slots[slots.length - 1];
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
+    <KeyboardAwareScrollView
+      bottomOffset={96}
+      className="flex-1 bg-background"
+      contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5"
+      keyboardShouldPersistTaps="handled">
       <TopBar />
       <ScreenHeader icon="food-apple" iconColor={Palette.mint} title="Nutrition" subtitle="Fuel your goals" art={require('../../assets/images/art/mascot-nutrition.png')} />
       <TargetsCard total={s.total} net={s.net} fiber={s.fiber} targets={s.targets} lastMealAt={s.lastMealAt} onEdit={() => setTargetsOpen(true)} />
@@ -54,8 +61,10 @@ export default function NutritionScreen() {
         <MintButton label="Add a meal" icon="plus" variant="indigo" onPress={() => setEditor({ slotID: nextSlot?.id })} className="flex-1" />
         <MintButton label="Add slot" icon="playlist-plus" variant="ghost" onPress={() => setSlotTarget('new')} />
       </View>
+      <HydrationCard />
       <SavedMealsCard saved={s.saved} onUse={(t) => setEditor({ template: t, slotID: nextSlot?.id })} onDelete={deleteSaved} />
       <MicrosCard total={s.total} targets={s.targets} />
+      <DisclaimerFooter />
       <MealSheet
         open={editor !== null}
         onClose={() => setEditor(null)}
@@ -67,6 +76,6 @@ export default function NutritionScreen() {
       />
       <SlotSheet target={slotTarget} profileID={s.profile.id} onClose={() => setSlotTarget(null)} onAddMeal={(slot) => setEditor({ slotID: slot.id })} />
       <TargetsSheet open={targetsOpen} onClose={() => setTargetsOpen(false)} profileID={s.profile.id} targets={s.targets} />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

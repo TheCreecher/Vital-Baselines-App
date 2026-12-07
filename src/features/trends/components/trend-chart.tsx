@@ -6,8 +6,8 @@ import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanim
 import { Icon, type IconName } from '@/components/icon-badge';
 import { Palette } from '@/constants/theme';
 import type { ChartMarker, Point } from '@/features/trends/types/trends';
-import { fmtTick, scaleFor } from '@/features/trends/utils/scale';
-import { dayKey, fmtShort, startOfDay } from '@/lib/dates';
+import { dateTicks, fmtTick, scaleFor } from '@/features/trends/utils/scale';
+import { dayKey, startOfDay } from '@/lib/dates';
 import { timing } from '@/lib/motion';
 import { cn } from '@/lib/cn';
 
@@ -74,7 +74,7 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
   }
   const lanes = pills.map((_, i) => i % 2);
   const dots = a.length <= 32;
-  const dateTicks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((f) => t0 + f * (t1 - t0));
+  const ticks = dateTicks(t0, t1, plotW);
 
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height }}>
@@ -106,9 +106,9 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
                 </Text>
               ))
             : null}
-          {dateTicks.map((t, i) => (
-            <Text key={`d${i}`} className="absolute text-xs text-muted" style={{ top: height - 16, left: Math.min(width - 48, Math.max(0, x(t) - 24)), width: 48, textAlign: 'center' }}>
-              {fmtShort(t)}
+          {ticks.map((tk) => (
+            <Text key={`d${tk.t}`} className="absolute text-xs text-muted" style={{ top: height - 16, left: Math.min(width - 44, Math.max(0, x(tk.t) - 22)), width: 44, textAlign: 'center' }} numberOfLines={1}>
+              {tk.label}
             </Text>
           ))}
           {pills.map(({ m, extra }, i) => (

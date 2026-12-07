@@ -1,3 +1,4 @@
+import type { QuickFormID } from '@/features/log/utils/quick-forms';
 import type { FieldDef, SectionDef, Tier } from '@/features/log/types/log';
 
 type Opt = Partial<FieldDef>;
@@ -367,10 +368,18 @@ export function fieldByKey(key: string): FieldDef | undefined {
   return ALL_FIELDS.find((f) => f.key === key);
 }
 
-export const CADENCE_SECTIONS: Record<'daily' | 'periodic' | 'exams', SectionDef['id'][]> = {
-  daily: ['wearable', 'hydration', 'energy', 'mind', 'eyes', 'vitals', 'training'],
-  periodic: ['body', 'apnea'],
-  exams: ['vision'],
+/** Where each section is logged now: a Quick Log form on Log, or its own tab. */
+export const SECTION_HOME: Record<SectionDef['id'], { route: '/log' | '/nutrition' | '/labs'; form?: QuickFormID }> = {
+  vitals: { route: '/log', form: 'general' },
+  apnea: { route: '/log', form: 'general' },
+  eyes: { route: '/log', form: 'general' },
+  body: { route: '/log', form: 'body' },
+  mind: { route: '/log', form: 'mind' },
+  energy: { route: '/log', form: 'daily' },
+  training: { route: '/log', form: 'daily' },
+  wearable: { route: '/log', form: 'daily' },
+  hydration: { route: '/nutrition' },
+  vision: { route: '/labs' },
 };
 
 export const sectionByID = (id: SectionDef['id']) => SECTIONS.find((x) => x.id === id);

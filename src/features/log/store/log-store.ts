@@ -62,11 +62,19 @@ export const useLogStore = create<LogState>()(
         }
         set({ drafts: { ...get().drafts, [profileID]: { ...d, values } } });
       },
-      saveDraft: (profileID, lastMealFallback) => {
+      dailyForm: {},
+      setDailyForm: (profileID, keys) => set({ dailyForm: { ...get().dailyForm, [profileID]: [...new Set(keys)] } }),
+      saveDraft: (profileID, opts = {}) => {
         const d = draftOf(get().drafts, profileID);
-        if (Object.keys(d.values).length === 0 && d.tags.length === 0 && d.sleepHours === undefined) return null;
+        const scoped = opts.keys !== undefined;
+        const picked = scoped ? (opts.keys ?? []).filter((k) => d.values[k] !== undefined && d.values[k] !== '') : Object.keys(d.values);
+        const withTags = (scoped ? Boolean(opts.tags) : true) && d.tags.length > 0;
+        const hasSession = d.sleepHours !== undefined || d.timeInBedHours !== undefined || d.wakeAt !== undefined || d.bedAt !== undefined;
+        // A scoped save takes the session (sleep, wake, bed) only when asked, so it lands on one entry, not every form.
+        const withSession = (scoped ? Boolean(opts.session) : true) && hasSession;
+        if (picked.length === 0 && !withTags && !withSession) return null;
         const measuredAt = d.measuredAt ?? new Date().toISOString();
-        const lastMealAt = d.lastMealAt ?? lastMealFallback;
+        const lastMealAt = d.lastMealAt ?? opts.lastMealFallback;
         const fastingHours = lastMealAt
           ? Math.max(0, (new Date(measuredAt).getTime() - new Date(lastMealAt).getTime()) / 3_600_000)
           : undefined;
@@ -74,17 +82,22 @@ export const useLogStore = create<LogState>()(
           id: uid('e'),
           profileID,
           measuredAt,
-          wakeAt: d.wakeAt,
-          bedAt: d.bedAt,
-          sleepHours: d.sleepHours,
-          timeInBedHours: d.timeInBedHours,
+          ...(withSession ? { wakeAt: d.wakeAt, bedAt: d.bedAt, sleepHours: d.sleepHours, timeInBedHours: d.timeInBedHours } : {}),
           lastMealAt,
           fastingHours,
-          values: d.values,
-          tags: d.tags,
+          values: Object.fromEntries(picked.map((k) => [k, d.values[k]])),
+          tags: withTags ? d.tags : [],
+          ...(opts.section ? { section: opts.section } : {}),
         };
+        const rest = { ...d.values };
+        for (const k of picked) delete rest[k];
+        const left: Draft = withSession
+          ? { ...d, values: rest, tags: withTags ? [] : d.tags, sleepHours: undefined, timeInBedHours: undefined, wakeAt: undefined, bedAt: undefined }
+          : { ...d, values: rest, tags: withTags ? [] : d.tags };
         const drafts = { ...get().drafts };
-        delete drafts[profileID];
+        const empty = Object.keys(left.values).length === 0 && left.tags.length === 0 && left.sleepHours === undefined && left.wakeAt === undefined;
+        if (empty) delete drafts[profileID];
+        if (!empty) drafts[profileID] = left;
         set({ entries: [...get().entries, entry], drafts });
         return entry;
       },

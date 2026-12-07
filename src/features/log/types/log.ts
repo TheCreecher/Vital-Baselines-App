@@ -103,6 +103,14 @@ export interface CustomField {
 
 export type CustomFieldInput = Omit<CustomField, 'id' | 'profileID'>;
 
+export interface SaveDraftOptions {
+  keys?: string[];
+  tags?: boolean;
+  session?: boolean;
+  section?: SectionID;
+  lastMealFallback?: string;
+}
+
 export interface LogState {
   entries: LogEntry[];
   drafts: Record<string, Draft>;
@@ -118,7 +126,11 @@ export interface LogState {
   setDraftMeta: (profileID: string, patch: Partial<Omit<Draft, 'values' | 'tags'>>) => void;
   toggleTag: (profileID: string, tag: string) => void;
   copyPrevious: (profileID: string, keys: string[]) => void;
-  saveDraft: (profileID: string, lastMealFallback?: string) => LogEntry | null;
+  /** Profile → the field keys in that person's Daily Quick Log form. */
+  dailyForm: Record<string, string[]>;
+  setDailyForm: (profileID: string, keys: string[]) => void;
+  /** With `keys`, saves only those keys (plus tags/session when asked) and leaves the rest of the draft; without, saves the whole draft. */
+  saveDraft: (profileID: string, opts?: SaveDraftOptions) => LogEntry | null;
   /** Saves only `keys` from the draft as their own entry; the rest of the draft stays unsaved. */
   saveSection: (profileID: string, sectionID: SectionID, keys: string[], lastMealFallback?: string) => LogEntry | null;
   deleteEntry: (id: string) => void;

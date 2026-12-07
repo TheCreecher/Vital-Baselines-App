@@ -1,5 +1,7 @@
-import { Platform, ScrollView, Switch, Text, View } from 'react-native';
+import { Platform, Switch, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
+import { DisclaimerFooter } from '@/components/disclaimer-footer';
 import { Card } from '@/components/card';
 import { DateField } from '@/components/date-field';
 import { Icon, IconBadge } from '@/components/icon-badge';
@@ -22,7 +24,7 @@ const PRESETS: RangePreset[] = ['7', '30', 'all'];
 export default function ExportScreen() {
   const s = useExportScreen();
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5">
+    <KeyboardAwareScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5" bottomOffset={96} keyboardShouldPersistTaps="handled">
       <TopBar showUnits={false} />
       <View className="flex-row items-center gap-2">
         <View className="flex-1 gap-2">
@@ -109,7 +111,7 @@ export default function ExportScreen() {
         </View>
       </Card>
       <Text className="px-2 text-xs text-lavender">Adds an extra layer of privacy to your exports. Everything stays on this phone until you share it.</Text>
-      <Text className="px-2 text-xs text-muted">Reports are a personal record, not a diagnosis or medical advice.</Text>
-    </ScrollView>
+      <DisclaimerFooter variant="strong" />
+    </KeyboardAwareScrollView>
   );
 }

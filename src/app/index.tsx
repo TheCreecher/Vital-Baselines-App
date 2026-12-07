@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
+import { DisclaimerFooter } from '@/components/disclaimer-footer';
 import { Card } from '@/components/card';
 import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
@@ -57,9 +58,7 @@ export default function DashboardScreen() {
       ) : null}
       <LabStatusCard labs={d.labs} rangeLabel={d.resolved.label} hasAnyLabs={d.hasAnyLabs} />
       <QuickLogTiles />
-      <View className="px-2">
-        <Text className="text-xs text-muted">Summaries are arithmetic on what you entered, not a diagnosis or medical advice. Ranges are the ones on your reports or in your settings.</Text>
-      </View>
+      <DisclaimerFooter />
     </ScrollView>
   );
 }

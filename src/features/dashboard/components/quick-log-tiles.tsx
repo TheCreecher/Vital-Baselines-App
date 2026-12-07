@@ -18,7 +18,7 @@ interface Tile {
 
 const TILES: Tile[] = [
   { id: 'vitals', label: 'Vitals', icon: 'heart-pulse', section: 'vitals' },
-  { id: 'hydration', label: 'Hydration', icon: 'cup-water', section: 'hydration' },
+  { id: 'hydration', label: 'Hydration', icon: 'cup-water', section: 'hydration', route: '/nutrition' },
   { id: 'energy', label: 'Energy & mood', icon: 'battery-medium', section: 'energy' },
   { id: 'mind', label: 'Mood check-in', icon: 'head-heart-outline', section: 'mind' },
   { id: 'body', label: 'Body measurements', icon: 'tape-measure', section: 'body' },

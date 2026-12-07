@@ -41,13 +41,13 @@ export function useLabsScreen() {
   const profile = useActiveProfile();
   const units = useUnits();
   const results = useLabsStore((s) => s.results);
-  const ranges = useLabsStore((s) => s.ranges[profile.id]);
+  const ranges = useLabsStore((s) => s.ranges?.[profile.id]);
   const custom = useLabsStore((s) => s.customMarkers);
   const meds = useLabsStore((s) => s.meds);
   const conditions = useLabsStore((s) => s.conditions);
   const topics = useLabsStore((s) => s.topics);
-  const pins = useLabsStore((s) => s.pins[profile.id]);
-  const retakes = useLabsStore((s) => s.retakes[profile.id]);
+  const pins = useLabsStore((s) => s.pins?.[profile.id]);
+  const retakes = useLabsStore((s) => s.retakes?.[profile.id]);
   const [panelMode, setPanelMode] = useState<PanelMode>('recent');
   const [showExpanded, setShowExpanded] = useState(true);
   const [medMode, setMedMode] = useState<ActiveMode>('active');

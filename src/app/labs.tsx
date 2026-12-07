@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
+import { DisclaimerFooter } from '@/components/disclaimer-footer';
 import { Card } from '@/components/card';
 import { Chevron } from '@/components/chevron';
 import { Chip } from '@/components/chip';
@@ -159,9 +160,7 @@ export default function LabsScreen() {
 
         <DoctorPrepCard onOpenTopics={() => setTopicsOpen(true)} />
 
-        <Text className="px-2 text-center text-xs text-muted">
-          This app records and organizes your numbers. It does not diagnose or give medical advice. Reference ranges vary by lab; talk to your clinician about any result.
-        </Text>
+        <DisclaimerFooter variant="strong" reminders />
       </KeyboardAwareScrollView>
 
       {sheets.sheets}

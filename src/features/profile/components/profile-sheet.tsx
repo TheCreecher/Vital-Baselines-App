@@ -12,7 +12,7 @@ import { useActiveProfile, useProfileStore } from '@/features/profile/store/prof
 import { DeleteProfilePanel } from '@/features/profile/components/delete-profile-panel';
 import type { Sex } from '@/features/profile/types/profile';
 import { wipeProfile } from '@/features/profile/utils/wipe-profile';
-import { DEFAULT_DELETE_PHRASE, useSettingsStore } from '@/features/settings/store/settings-store';
+import { DEFAULT_DELETE_PHRASE, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import { confirmDelete } from '@/lib/confirm';
 import { cn } from '@/lib/cn';
 
@@ -33,6 +33,7 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
   const [phraseDraft, setPhraseDraft] = useState(phrase);
   const [pendingID, setPendingID] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
+  const openDailyForm = useUIStore((u) => u.openDailyForm);
   const pending = profiles.find((p) => p.id === pendingID);
 
   const startDelete = (id: string) => {
@@ -56,7 +57,13 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Profiles & units" subtitle="Each profile keeps its own log, labs and units.">
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Profiles & units"
+      subtitle="Each profile keeps its own log, labs and units."
+      // Buttons sit under the phrase fields (Delete and Cancel, or Save phrase); keep them above the keyboard.
+      keyboardRoom={pending ? 150 : 72}>
       <View className="gap-2">
         {profiles.map((p) => {
           const on = p.id === active.id;
@@ -132,6 +139,20 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
         <UnitRow label="Glucose & lipids">
           <PillToggle values={['mgdl', 'mmol'] as const} labels={['mg/dL', 'mmol/L']} value={active.units.glucose} onChange={(v) => setUnit('glucose', v)} />
         </UnitRow>
+      </View>
+
+      <View className="gap-2">
+        <Text className="text-sm font-semibold text-foreground">Daily form for {active.name}</Text>
+        <Text className="text-xs text-muted">Choose the fields in the Daily Quick Log.</Text>
+        <MintButton
+          label="Edit daily form"
+          icon="tune-variant"
+          variant="ghost"
+          onPress={() => {
+            onClose();
+            openDailyForm();
+          }}
+        />
       </View>
 
       <View className="gap-2">
