@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 // The support address the app owner provides. Keep it empty until a real, monitored inbox exists.
-const SUPPORT_EMAIL = "";
+const SUPPORT_EMAIL = "support@vitalbaselines.com";
 
 export default function SupportPage() {
   return (

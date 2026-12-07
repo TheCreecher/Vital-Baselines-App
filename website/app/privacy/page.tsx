@@ -74,7 +74,7 @@ export default function PrivacyPage() {
       <Block id="permissions" title="Permissions">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Face ID or device passcode</strong>, if you turn on export protection, is used to confirm health exports. The check runs on your device through the system, and the app never sees or stores biometric data.
+            <strong>Face ID, fingerprint or device passcode</strong> is used only if you turn on App lock, to unlock the app and confirm exports. The check runs on your device through the system, and the app never sees or stores biometric data.
           </li>
           <li>
             <strong>Files</strong> are only accessed when you choose a lab report, Oura export or backup file to open.
@@ -103,6 +103,9 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Changes.</strong> If this policy changes, the updated version will be posted here with a new date.
+        </p>
+        <p>
+          <strong>Contact.</strong> Questions about this policy: <a href="mailto:support@vitalbaselines.com" className="text-primary hover:underline">support@vitalbaselines.com</a>.
         </p>
       </Block>
     </div>

@@ -48,7 +48,7 @@ const tabs = [
     n: "05",
     name: "Reports",
     icon: FileText,
-    body: "Choose the sections, then build a clean PDF on the phone to bring to an appointment or keep for your records. You can turn on Face ID to protect exports.",
+    body: "Choose the sections, then build a clean PDF on the phone to bring to an appointment or keep for your records. Turn on App lock and Face ID guards the app and every export.",
   },
 ];
 

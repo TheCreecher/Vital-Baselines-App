@@ -37,7 +37,7 @@ import { toggleAppLock } from '@/lib/lock';
 type Category = 'Suggestion' | 'Update' | 'Bug fix';
 const CATEGORIES: Category[] = ['Suggestion', 'Update', 'Bug fix'];
 /** Left blank until the owner picks an inbox; the mail app then asks who to send to. */
-const FEEDBACK_TO = '';
+const FEEDBACK_TO = 'support@vitalbaselines.com';
 
 const slideIn = SlideInDown.duration(durations.gentle).easing(easings.enter);
 const slideOut = SlideOutDown.duration(durations.base).easing(easings.exit);
@@ -93,7 +93,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
       await Linking.openURL(url);
       setMessage('');
     } catch {
-      Alert.alert('No mail app found', 'Use Copy diagnostic info and paste it into a message instead.');
+      Alert.alert('No mail app found', `Email ${FEEDBACK_TO} from any device. Copy diagnostic info and paste it into the message.`);
     }
   };
 
@@ -223,7 +223,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
               ))}
             </View>
             <FieldInput value={message} onChangeText={setMessage} multiline placeholder="What should change?" />
-            <Text className="text-xs text-muted">Opens your mail app. Only the app version, phone model, theme, modules and entry counts are attached, never your health data.</Text>
+            <Text className="text-xs text-muted">Opens your mail app addressed to {FEEDBACK_TO}. Only the app version, phone model, theme, modules and entry counts are attached, never your health data.</Text>
             <Pressable
               accessibilityRole="button"
               isDisabled={!message.trim()}
