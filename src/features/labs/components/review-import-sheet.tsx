@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
 import { FieldInput } from '@/components/field-input';
@@ -38,7 +38,16 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
       </Pressable>
     </View>
   ) : (
-    <MintButton label="Read results" icon="text-search" onPress={s.read} disabled={s.text.trim() === ''} />
+    <MintButton
+      label="Read results"
+      icon="text-search"
+      onPress={() => {
+        // Close the keyboard first so focus doesn't jump from the report text to the lab name field on the review step.
+        Keyboard.dismiss();
+        s.read();
+      }}
+      disabled={s.text.trim() === ''}
+    />
   );
 
   return (
@@ -102,7 +111,17 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
         <View className="gap-3">
           <View className="flex-row gap-2">
             <MintButton className="flex-1" label="Paste" icon="content-paste" variant="ghost" onPress={s.pasteClipboard} />
-            <MintButton className="flex-1" label={s.busy ? 'Opening…' : 'Open file'} icon="file-document-outline" variant="ghost" onPress={s.pickFile} disabled={s.busy} />
+            <MintButton
+              className="flex-1"
+              label={s.busy ? 'Opening…' : 'Open file'}
+              icon="file-document-outline"
+              variant="ghost"
+              onPress={() => {
+                Keyboard.dismiss();
+                s.pickFile();
+              }}
+              disabled={s.busy}
+            />
           </View>
           {s.note ? <Text className="text-xs text-amber">{s.note}</Text> : null}
           <FieldInput label="Report text" value={s.text} onChangeText={s.setText} multiline placeholder={'Glucose 95 mg/dL 65-99\nLDL Cholesterol 130 H mg/dL 0-99'} />
