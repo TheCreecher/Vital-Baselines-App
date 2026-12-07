@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 53% 6%;
+    --foreground: 210 40% 96%;
+    --card: 221 46% 11%;
+    --card-foreground: 210 40% 96%;
+    --primary: 188 86% 53%;
+    --primary-foreground: 222 53% 6%;
+    --secondary: 221 40% 15%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 221 40% 15%;
+    --muted-foreground: 218 20% 66%;
+    --accent: 158 64% 52%;
+    --accent-foreground: 222 53% 6%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 221 35% 20%;
+    --input: 221 35% 20%;
+    --ring: 188 86% 53%;
+    --radius: 0.75rem;
+    --brand: 188;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+  html {
+    /* Smooth scroll for in-page anchor nav. */
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-feature-settings: "ss01" 1, "cv11" 1, "rlig" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* Tighten display headings -- single rule the agent doesn't have to
+     remember. Pairs with the display font shipped via lib/fonts.ts. */
+  h1, h2, h3 {
+    letter-spacing: -0.025em;
+  }
+}
+
+@layer utilities {
+  /* Subtle dotted background -- works on any --background. Agent uses
+     <div className="bg-dots ..."> on hero sections. */
+  .bg-dots {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  /* Soft squared grid for tech/SaaS aesthetics. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--foreground) / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  /* Aurora wash -- two soft brand-tinted blobs, ideal for hero behind type.
+     Use with `relative isolate overflow-hidden` and place type at z-10. */
+  .bg-aurora {
+    background:
+      radial-gradient(60% 50% at 20% 0%, hsl(var(--brand) 90% 70% / 0.35) 0%, transparent 60%),
+      radial-gradient(50% 40% at 80% 30%, hsl(calc(var(--brand) + 40) 90% 75% / 0.28) 0%, transparent 60%),
+      radial-gradient(60% 50% at 50% 100%, hsl(calc(var(--brand) - 30) 90% 70% / 0.22) 0%, transparent 60%);
+  }
+  /* Bigger, more dramatic gradient mesh for landing heroes. */
+  .bg-mesh {
+    background:
+      radial-gradient(at 27% 37%, hsl(var(--brand) 89% 75%) 0px, transparent 50%),
+      radial-gradient(at 97% 21%, hsl(calc(var(--brand) + 60) 80% 70%) 0px, transparent 50%),
+      radial-gradient(at 52% 99%, hsl(calc(var(--brand) - 40) 80% 70%) 0px, transparent 50%),
+      radial-gradient(at 10% 29%, hsl(calc(var(--brand) + 90) 70% 75%) 0px, transparent 50%),
+      radial-gradient(at 97% 96%, hsl(calc(var(--brand) - 60) 90% 75%) 0px, transparent 50%);
+  }
+  /* Soft glow halo. Wrap a hero element: <div className="glow"><h1>...</h1></div> */
+  .glow {
+    position: relative;
+  }
+  .glow::before {
+    content: "";
+    position: absolute;
+    inset: -10%;
+    background: radial-gradient(closest-side, hsl(var(--brand) 90% 70% / 0.35), transparent);
+    filter: blur(40px);
+    z-index: -1;
+  }
+  /* Conic accent ring for icons / badges. */
+  .ring-conic {
+    background: conic-gradient(
+      from 180deg at 50% 50%,
+      hsl(var(--brand) 90% 70%) 0deg,
+      hsl(calc(var(--brand) + 60) 80% 75%) 120deg,
+      hsl(calc(var(--brand) - 40) 80% 70%) 240deg,
+      hsl(var(--brand) 90% 70%) 360deg
+    );
+  }
+  /* Gradient text helper. */
+  .text-gradient {
+    background: linear-gradient(
+      135deg,
+      hsl(var(--brand) 90% 30%),
+      hsl(calc(var(--brand) + 40) 90% 55%)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Slow drifting blob -- pure CSS animation for hero atmosphere. */
+  .animate-drift {
+    animation: drift 18s ease-in-out infinite;
+  }
+  @keyframes drift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(8%, -6%, 0) scale(1.08); }
+  }
+  /* Subtle reveal for hero copy. Use on h1/p with `style={{animationDelay:'0.1s'}}`. */
+  .animate-rise {
+    animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translate3d(0, 12px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  /* Hairline separator that fades at both ends. */
+  .hr-fade {
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      hsl(var(--foreground) / 0.18),
+      transparent
+    );
+  }
+  /* Type pairing helpers wired up to lib/fonts.ts variables. */
+  .font-display { font-family: var(--font-display, ui-serif, Georgia, serif); }
+  .font-body    { font-family: var(--font-body, ui-sans-serif, system-ui, sans-serif); }
+}
+
+@layer utilities {
+  /* Instrument-panel ruler ticks along an edge. */
+  .ticks {
+    background-image: repeating-linear-gradient(to right, hsl(var(--foreground) / 0.22) 0 1px, transparent 1px 12px),
+      repeating-linear-gradient(to right, hsl(var(--foreground) / 0.4) 0 1px, transparent 1px 60px);
+    background-size: 100% 6px, 100% 12px;
+    background-repeat: no-repeat;
+    background-position: bottom left, bottom left;
+  }
+  .sweep {
+    animation: sweep 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+  @keyframes sweep {
+    0% { transform: translateX(-100%); opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+  }
+  .trace {
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    animation: trace 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+  }
+  @keyframes trace {
+    to { stroke-dashoffset: 0; }
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep, .trace { animation: none; stroke-dashoffset: 0; }
+  .animate-drift,
+  .animate-rise {
+    animation: none;
+  }
+}
