@@ -1,2 +1,2 @@
 - [Vital Baselines scope](vital-ledger-scope.md): offline-only, manual-entry health baselines; no login; Light/Dark/System; guardrails; tabs Dashboard/Log/Nutrition/Medical/Reports
-- [v0.5 decisions](v05-decisions.md): vision on Medical tab; typed-phrase profile delete wipes all stores; lab parser check scripts; Phase 2 panel forms, pins and retakes, Clinician Book, in-app reminders
+- [v0.5 decisions](v05-decisions.md): vision on Medical; typed-phrase delete wipes all stores; lab check scripts; Phase 2 panels/Clinician Book/reminders; Phase 3 Quick Log pop-ups, Daily form, hydration on Nutrition
