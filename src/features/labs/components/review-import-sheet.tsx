@@ -7,6 +7,7 @@ import { MintButton } from '@/components/mint-button';
 import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
+import { LayoutLimitNote } from '@/features/labs/components/layout-limit-note';
 import { ImportRowCard } from '@/features/labs/components/import-row-card';
 import { useLabImport } from '@/features/labs/hooks/use-lab-import';
 import type { SkipReason } from '@/features/labs/types/lab-import';
@@ -55,6 +56,7 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
           <Text className="text-xs text-muted">
             {s.rows.length} found · {s.readyCount} ready. Values are saved exactly as you see them here; nothing is interpreted.
           </Text>
+          <LayoutLimitNote />
           {s.rows.map((row) => (
             <ImportRowCard
               key={row.id}
@@ -107,6 +109,7 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
           <Text className="text-xs text-muted">
             Text-based PDFs only. A scanned or photographed report has no text layer and can't be read here; copy the text from your patient portal instead. The file never leaves this phone.
           </Text>
+          <LayoutLimitNote />
         </View>
       )}
     </Sheet>
