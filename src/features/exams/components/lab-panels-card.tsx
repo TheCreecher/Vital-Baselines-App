@@ -9,19 +9,16 @@ import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
 import { CommonPanelsSheet } from '@/features/labs/components/common-panels-sheet';
 import { PanelRow } from '@/features/labs/components/panel-row';
-import { PanelSheet } from '@/features/labs/components/panel-sheet';
-import { ResultSheet } from '@/features/labs/components/result-sheet';
 import { ReviewImportSheet } from '@/features/labs/components/review-import-sheet';
 import { useLabsScreen } from '@/features/labs/hooks/use-labs-screen';
-import type { PanelID } from '@/features/labs/types/labs';
+import { usePanelSheets } from '@/features/labs/hooks/use-panel-sheets';
 import type { Tier } from '@/features/log/types/log';
 
 /** Lab panels inside the Exams & Labs view: core panels by default, every panel on Expanded. */
 export function LabPanelsCard() {
   const s = useLabsScreen();
   const [tier, setTier] = useState<Tier>('core');
-  const [panel, setPanel] = useState<PanelID | null>(null);
-  const [adding, setAdding] = useState<PanelID | null>(null);
+  const sheets = usePanelSheets();
   const [common, setCommon] = useState(false);
   const rows = s.views.filter((v) => tier === 'expanded' || v.panel.tier === 'core');
 
@@ -38,7 +35,7 @@ export function LabPanelsCard() {
         </View>
         {rows.map((v, i) => (
           <View key={v.panel.id} className={i > 0 ? 'border-t border-border' : undefined}>
-            <PanelRow view={v} trends={false} onPress={() => setPanel(v.panel.id)} />
+            <PanelRow view={v} trends={false} onPress={() => sheets.open(v.panel.id)} onPin={() => sheets.pin(v.panel.id)} onRetake={() => sheets.retake(v.panel.id)} />
           </View>
         ))}
         <Pressable accessibilityRole="button" onPress={() => s.setImportOpen(true)} className="flex-row items-center justify-center gap-1.5 border-t border-border pt-2">
@@ -54,15 +51,7 @@ export function LabPanelsCard() {
           <Icon name="arrow-right" size={14} color={Palette.lavender} />
         </Pressable>
       </Card>
-      <PanelSheet
-        panelID={panel}
-        onClose={() => setPanel(null)}
-        onAddResult={(id) => {
-          setPanel(null);
-          setAdding(id);
-        }}
-      />
-      <ResultSheet panelID={adding} onClose={() => setAdding(null)} />
+      {sheets.sheets}
       <CommonPanelsSheet open={common} onClose={() => setCommon(false)} />
       <ReviewImportSheet open={s.importOpen} onClose={() => s.setImportOpen(false)} />
     </>

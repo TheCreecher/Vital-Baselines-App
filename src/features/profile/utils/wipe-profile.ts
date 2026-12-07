@@ -1,9 +1,11 @@
+import { useCliniciansStore } from '@/features/clinicians/store/clinicians-store';
 import { useDosesStore } from '@/features/doses/store/doses-store';
 import { useLabsStore } from '@/features/labs/store/labs-store';
 import { useLogStore } from '@/features/log/store/log-store';
 import { useMindStore } from '@/features/mind/store/mind-store';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useProfileStore } from '@/features/profile/store/profile-store';
+import { useRemindersStore } from '@/features/reminders/store/reminders-store';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
@@ -24,7 +26,8 @@ export function phraseMatches(typed: string, phrase: string): boolean {
 /**
  * Permanently remove a profile and every row saved under it, in every store on this device:
  * log entries, drafts, custom fields, nutrition, labs, medications, conditions, visit topics,
- * journal, dose marks, wearable days, metric selection and chart notes.
+ * journal, dose marks, wearable days, metric selection, chart notes, pinned markers,
+ * retake dates, clinicians and reminders.
  * Refuses to remove the last remaining profile.
  */
 export function wipeProfile(id: string): boolean {
@@ -64,7 +67,12 @@ export function wipeProfile(id: string): boolean {
     topics: labs.topics.filter(mine),
     checkedTopics: omit(labs.checkedTopics, (k) => removedTopics.has(k)),
     prepNotes: omit(labs.prepNotes, byKey),
+    pins: omit(labs.pins, byKey),
+    retakes: omit(labs.retakes, byKey),
   });
+
+  useCliniciansStore.getState().purgeProfile(id);
+  useRemindersStore.getState().purgeProfile(id);
 
   const mind = useMindStore.getState();
   useMindStore.setState({

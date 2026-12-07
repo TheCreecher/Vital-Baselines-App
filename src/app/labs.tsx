@@ -21,12 +21,15 @@ import { useSelection } from '@/features/selection/store/selection-store';
 import { MedRow } from '@/features/labs/components/med-row';
 import { MedSheet } from '@/features/labs/components/med-sheet';
 import { PanelRow } from '@/features/labs/components/panel-row';
-import { PanelSheet } from '@/features/labs/components/panel-sheet';
 import { ReviewImportSheet } from '@/features/labs/components/review-import-sheet';
-import { ResultSheet } from '@/features/labs/components/result-sheet';
 import { TopicsSheet } from '@/features/labs/components/topics-sheet';
 import { useLabsScreen } from '@/features/labs/hooks/use-labs-screen';
-import type { Condition, Med, PanelID } from '@/features/labs/types/labs';
+import { usePanelSheets } from '@/features/labs/hooks/use-panel-sheets';
+import type { Condition, Med } from '@/features/labs/types/labs';
+import { VisionExamsCard } from '@/features/exams/components/vision-exams-card';
+import { ClinicianBookCard } from '@/features/clinicians/components/clinician-book-card';
+import { DueBanner } from '@/features/reminders/components/due-banner';
+import { RemindersCard } from '@/features/reminders/components/reminders-card';
 
 function CardHeader({ icon, title, children }: { icon: IconName; title: string; children?: React.ReactNode }) {
   return (
@@ -49,8 +52,7 @@ function AddLink({ label, icon = 'plus', onPress }: { label: string; icon?: Icon
 
 export default function LabsScreen() {
   const s = useLabsScreen();
-  const [panel, setPanel] = useState<PanelID | null>(null);
-  const [adding, setAdding] = useState<PanelID | null>(null);
+  const sheets = usePanelSheets();
   const [med, setMed] = useState<Med | 'new' | null>(null);
   const [cond, setCond] = useState<Condition | 'new' | null>(null);
   const [topicsOpen, setTopicsOpen] = useState(false);
@@ -67,7 +69,9 @@ export default function LabsScreen() {
           <ScreenHeader icon="flask-outline" iconColor={Palette.lavender} title="Medical" subtitle="Labs, medications, conditions and visit prep" art={require('../../assets/images/art/mascot-labs.png')} />
         </Card>
 
-        {s.showQuick ? <LabQuickStatus onJump={setPanel} /> : null}
+        <DueBanner />
+
+        {s.showQuick ? <LabQuickStatus onJump={sheets.open} /> : null}
 
         <Card compact>
           <CardHeader icon="flask-outline" title="Lab panels">
@@ -83,7 +87,7 @@ export default function LabsScreen() {
           <View>
             {s.visiblePanels.map((v, i) => (
               <View key={v.panel.id} className={i > 0 ? 'border-t border-border' : undefined}>
-                <PanelRow view={v} trends={s.panelMode === 'trends'} onPress={() => setPanel(v.panel.id)} />
+                <PanelRow view={v} trends={s.panelMode === 'trends'} onPress={() => sheets.open(v.panel.id)} onPin={() => sheets.pin(v.panel.id)} onRetake={() => sheets.retake(v.panel.id)} />
               </View>
             ))}
             {s.noPanels ? <Text className="py-3 text-xs text-muted">No lab panels selected. Choose them in Settings › Choose tracked metrics.</Text> : null}
@@ -147,6 +151,12 @@ export default function LabsScreen() {
 
         {showTags ? <ConditionTagsCard profileID={s.profile.id} /> : null}
 
+        <VisionExamsCard />
+
+        <RemindersCard />
+
+        <ClinicianBookCard />
+
         <DoctorPrepCard onOpenTopics={() => setTopicsOpen(true)} />
 
         <Text className="px-2 text-center text-xs text-muted">
@@ -154,8 +164,7 @@ export default function LabsScreen() {
         </Text>
       </KeyboardAwareScrollView>
 
-      <PanelSheet panelID={panel} onClose={() => setPanel(null)} onAddResult={(id) => { setPanel(null); setAdding(id); }} />
-      <ResultSheet panelID={adding} onClose={() => setAdding(null)} />
+      {sheets.sheets}
       <MedSheet target={med} onClose={() => setMed(null)} />
       <ConditionSheet target={cond} onClose={() => setCond(null)} />
       <TopicsSheet open={topicsOpen} onClose={() => setTopicsOpen(false)} />

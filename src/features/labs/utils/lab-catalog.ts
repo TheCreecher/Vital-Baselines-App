@@ -13,6 +13,9 @@ export const PANELS: PanelDef[] = [
   { id: 'custom', title: 'Custom biomarkers', short: 'Custom', tier: 'expanded', keyMarker: '' },
 ];
 
+/** Ratios and calculated values a report prints alongside the core markers. They sit under Expanded in the entry form. */
+const CALCULATED = new Set(['anion_gap', 'bun_creat', 'globulin', 'ag_ratio', 'osmolality', 'ecrcl', 'vldl', 'non_hdl', 'chol_hdl', 'ldl_hdl', 'eag']);
+
 const m = (panelID: PanelID, key: string, label: string, unit: string, low?: number, high?: number, o: Partial<MarkerDef> = {}): MarkerDef => ({
   panelID,
   key,
@@ -22,7 +25,7 @@ const m = (panelID: PanelID, key: string, label: string, unit: string, low?: num
   high,
   aliases: [],
   panels: panelsFor(key),
-  tier: panelID === 'cmp' || panelID === 'lipid' || panelID === 'a1c' || (panelID === 'cbc' && o.group === 'Counts') ? 'core' : 'expanded',
+  tier: !CALCULATED.has(key) && (panelID === 'cmp' || panelID === 'lipid' || panelID === 'a1c' || (panelID === 'cbc' && o.group === 'Counts')) ? 'core' : 'expanded',
   ...o,
 });
 

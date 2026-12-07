@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
+import { useCliniciansStore } from '@/features/clinicians/store/clinicians-store';
 import { useDosesStore } from '@/features/doses/store/doses-store';
 import type { RangePreset, ReportInput } from '@/features/export/types/export';
 import { avg, buildCSV, buildReportHTML, dailyHydration, hydrationAvg, journalInRange, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
@@ -18,6 +19,7 @@ import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { type ReportSection, usePrefsStore } from '@/features/prefs/store/prefs-store';
 import { useMindStore } from '@/features/mind/store/mind-store';
+import { useRemindersStore } from '@/features/reminders/store/reminders-store';
 import { SLOT_LABEL } from '@/features/mind/utils/mind-catalog';
 import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
@@ -286,7 +288,13 @@ export function useExportScreen() {
             useAnnotationsStore.persist.rehydrate(),
             useMindStore.persist.rehydrate(),
             useDosesStore.persist.rehydrate(),
+            useCliniciansStore.persist.rehydrate(),
+            useRemindersStore.persist.rehydrate(),
           ]).then(() => {
+            // Older backups have no clinicians or reminders; drop any left under profiles the backup doesn't have.
+            const ids = useProfileStore.getState().profiles.map((p) => p.id);
+            useCliniciansStore.getState().keepProfiles(ids);
+            useRemindersStore.getState().keepProfiles(ids);
             Presets.System.notificationSuccess();
             Alert.alert('Backup restored', 'Your data has been restored from the backup.');
           });

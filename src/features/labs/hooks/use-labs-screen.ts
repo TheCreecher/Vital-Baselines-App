@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
-import type { Condition, LabResult, Med, PanelDef } from '@/features/labs/types/labs';
+import type { Condition, LabResult, Med, MarkerDef, PanelDef } from '@/features/labs/types/labs';
 import { PANELS } from '@/features/labs/utils/lab-catalog';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { readMarker, type MarkerReading } from '@/features/labs/utils/lab-display';
@@ -18,7 +18,20 @@ export interface PanelView {
   prior?: LabResult;
   count: number;
   key?: MarkerReading;
+  /** The person pinned this marker; otherwise it is the panel's key marker. */
+  pinned: boolean;
+  /** Date of the result the shown value comes from. */
+  keyDate?: string;
+  /** The reading of the same marker before that one. */
+  prev?: { value: number; date: string };
+  retake?: string;
+  markers: MarkerDef[];
   history: { t: number; v: number }[];
+}
+
+/** The marker a panel row shows: the pinned one when it still exists, else the key marker, else the first with a value. */
+export function rowMarker(markers: MarkerDef[], keyMarker: string, pin: string | undefined, latest: LabResult | undefined): MarkerDef | undefined {
+  return markers.find((mk) => mk.key === pin) ?? markers.find((mk) => mk.key === keyMarker) ?? markers.find((mk) => latest?.values[mk.key] !== undefined) ?? markers[0];
 }
 
 export const isActiveMed = (m: Med) => !m.stopDate || new Date(m.stopDate).getTime() > Date.now();
@@ -33,6 +46,8 @@ export function useLabsScreen() {
   const meds = useLabsStore((s) => s.meds);
   const conditions = useLabsStore((s) => s.conditions);
   const topics = useLabsStore((s) => s.topics);
+  const pins = useLabsStore((s) => s.pins[profile.id]);
+  const retakes = useLabsStore((s) => s.retakes[profile.id]);
   const [panelMode, setPanelMode] = useState<PanelMode>('recent');
   const [showExpanded, setShowExpanded] = useState(true);
   const [medMode, setMedMode] = useState<ActiveMode>('active');
@@ -47,19 +62,21 @@ export function useLabsScreen() {
   const views: PanelView[] = PANELS.filter((panel) => sel.isOn(`panel:${panel.id}`)).map((panel) => {
     const list = panelResults(results, profile.id, panel.id);
     const markers = markersFor(panel.id, custom, profile.id);
-    const keyMarker = markers.find((mk) => mk.key === panel.keyMarker) ?? markers.find((mk) => list[0]?.values[mk.key] !== undefined) ?? markers[0];
-    const history = keyMarker
-      ? list
-          .filter((r) => r.values[keyMarker.key] !== undefined)
-          .map((r) => ({ t: new Date(r.date).getTime(), v: r.values[keyMarker.key] }))
-          .reverse()
-      : [];
+    const pin = pins?.[panel.id];
+    const keyMarker = rowMarker(markers, panel.keyMarker, pin, list[0]);
+    const withKey = keyMarker ? list.filter((r) => r.values[keyMarker.key] !== undefined) : [];
+    const history = keyMarker ? withKey.map((r) => ({ t: new Date(r.date).getTime(), v: r.values[keyMarker.key] })).reverse() : [];
     return {
       panel,
       latest: list[0],
       prior: list[1],
       count: list.length,
-      key: keyMarker ? readMarker(keyMarker, list[0], list[1], ranges, units) : undefined,
+      key: keyMarker ? readMarker(keyMarker, withKey[0], withKey[1], ranges, units) : undefined,
+      pinned: keyMarker !== undefined && keyMarker.key === pin,
+      keyDate: withKey[0]?.date,
+      prev: keyMarker && withKey[1] ? { value: withKey[1].values[keyMarker.key], date: withKey[1].date } : undefined,
+      retake: retakes?.[panel.id],
+      markers,
       history,
     };
   });

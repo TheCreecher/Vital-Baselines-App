@@ -1,100 +1,123 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { Presets } from 'react-native-pulsar';
+import { Switch, Text, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
 import { FieldInput } from '@/components/field-input';
+import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
+import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
-import { markersFor, useLabsStore } from '@/features/labs/store/labs-store';
-import type { PanelID, RefRange } from '@/features/labs/types/labs';
-import { panelByID } from '@/features/labs/utils/lab-catalog';
-import { fmtRange, markerSpec } from '@/features/labs/utils/lab-display';
-import { parseRange } from '@/features/labs/utils/lab-import/parse-range';
+import { Palette } from '@/constants/theme';
+import { AddMarkerPicker } from '@/features/labs/components/add-marker-picker';
+import { aliasHint, useResultForm } from '@/features/labs/hooks/use-result-form';
 import { effectiveRange } from '@/features/labs/store/labs-store';
-import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
-import { parseNumber } from '@/lib/units';
+import type { MarkerDef, PanelID } from '@/features/labs/types/labs';
+import { GROUP_ORDER } from '@/features/labs/utils/lab-catalog';
+import { fmtRange, markerSpec } from '@/features/labs/utils/lab-display';
 
-/** Enter one dated test for a panel. Values are typed in display units and stored canonically. */
-export function ResultSheet({ panelID, onClose }: { panelID: PanelID | null; onClose: () => void }) {
-  const profile = useActiveProfile();
-  const units = useUnits();
-  const custom = useLabsStore((s) => s.customMarkers);
-  const overrides = useLabsStore((s) => s.ranges[profile.id]);
-  const addResult = useLabsStore((s) => s.addResult);
-  const [date, setDate] = useState(new Date());
-  const [fasting, setFasting] = useState('');
-  const [text, setText] = useState<Record<string, string>>({});
-  const [printed, setPrinted] = useState<Record<string, string>>({});
-  const id = panelID ?? 'cmp';
-  const markers = markersFor(id, custom, profile.id);
-  const filled = Object.values(text).some((t) => parseNumber(t) !== undefined);
-  const close = () => {
-    setText({});
-    setPrinted({});
-    setDate(new Date());
-    setFasting('');
-    onClose();
-  };
-  const save = () => {
-    const values: Record<string, number> = {};
-    const refs: Record<string, RefRange> = {};
-    for (const mk of markers) {
-      const n = parseNumber(text[mk.key] ?? '');
-      if (n === undefined) continue;
-      const spec = markerSpec(mk, units);
-      values[mk.key] = spec.fromDisplay(n);
-      const ref = parseRange(printed[mk.key] ?? '');
-      if (!ref) continue;
-      refs[mk.key] = {
-        ...ref,
-        ...(ref.low !== undefined ? { low: spec.fromDisplay(ref.low) } : {}),
-        ...(ref.high !== undefined ? { high: spec.fromDisplay(ref.high) } : {}),
-      };
-    }
-    const fh = Number.parseFloat(fasting);
-    addResult({
-      profileID: profile.id,
-      panelID: id,
-      date: date.toISOString(),
-      values,
-      ...(Object.keys(refs).length > 0 ? { refs } : {}),
-      ...(Number.isFinite(fh) ? { fastingHours: fh } : {}),
-    });
-    Presets.System.notificationSuccess();
-    close();
-  };
+interface ResultSheetProps {
+  panelID: PanelID | null;
+  /** A saved result to edit in place. Omit for a new test. */
+  editID?: string | null;
+  onClose: () => void;
+}
+
+/** Enter or edit one dated test for a panel. Values are typed in display units and stored canonically. */
+export function ResultSheet({ panelID, editID, onClose }: ResultSheetProps) {
+  if (!panelID) return null;
+  return <ResultForm key={`${panelID}:${editID ?? 'new'}`} panelID={panelID} editID={editID} onClose={onClose} />;
+}
+
+type Form = ReturnType<typeof useResultForm>;
+
+function grouped(markers: MarkerDef[]): { title?: string; list: MarkerDef[] }[] {
+  const out: { title?: string; list: MarkerDef[] }[] = [{ list: markers.filter((mk) => !mk.group) }];
+  for (const g of GROUP_ORDER) out.push({ title: g, list: markers.filter((mk) => mk.group === g) });
+  return out.filter((g) => g.list.length > 0);
+}
+
+function MarkerField({ mk, f }: { mk: MarkerDef; f: Form }) {
+  const spec = markerSpec(mk, f.units);
+  const hasValue = (f.text[mk.key] ?? '').trim() !== '';
+  const alias = aliasHint(mk);
+  const range = `Range ${fmtRange(effectiveRange(mk, f.overrides), spec)}`;
   return (
-    <Sheet open={panelID !== null} onClose={close} title={`New ${panelByID(id).short} results`} subtitle="Leave a field blank if it wasn't tested." footer={<MintButton label="Save results" icon="check" onPress={save} disabled={!filled} />}>
-      <View className="gap-3">
-        <DateField label="Test date" value={date} onChange={setDate} maximumDate={new Date()} />
-        <FieldInput label="Fasting hours at draw" value={fasting} onChangeText={setFasting} numeric unit="h" placeholder="12" />
-        {markers.length === 0 ? <Text className="text-xs text-muted">Add a biomarker to this panel first.</Text> : null}
-        {markers.map((mk) => {
-          const spec = markerSpec(mk, units);
-          const hasValue = (text[mk.key] ?? '').trim() !== '';
-          return (
-            <View key={mk.key} className="gap-2">
-              <FieldInput
-                label={mk.label}
-                hint={`Range ${fmtRange(effectiveRange(mk, overrides), spec)}`}
-                value={text[mk.key] ?? ''}
-                onChangeText={(t) => setText({ ...text, [mk.key]: t })}
-                numeric
-                unit={spec.label}
-              />
-              {hasValue ? (
-                <FieldInput
-                  label="Printed range (optional)"
-                  hint={`As shown on your report, in ${spec.label || 'the same units'}`}
-                  value={printed[mk.key] ?? ''}
-                  onChangeText={(t) => setPrinted({ ...printed, [mk.key]: t })}
-                  placeholder="e.g. < 200 or 3.5–5.1"
-                />
-              ) : null}
-            </View>
-          );
-        })}
+    <View className="gap-2">
+      <FieldInput label={mk.label} hint={alias ? `${range} · ${alias}` : range} value={f.text[mk.key] ?? ''} onChangeText={(t) => f.setValue(mk.key, t)} numeric unit={spec.label} />
+      {hasValue ? (
+        <FieldInput
+          label="Printed range (optional)"
+          hint={`As shown on your report, in ${spec.label || 'the same units'}`}
+          value={f.printed[mk.key] ?? ''}
+          onChangeText={(t) => f.setPrintedValue(mk.key, t)}
+          placeholder="e.g. < 200 or 3.5–5.1"
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function MarkerGroups({ markers, f }: { markers: MarkerDef[]; f: Form }) {
+  return (
+    <View className="gap-3">
+      {grouped(markers).map((g) => (
+        <View key={g.title ?? 'main'} className="gap-3">
+          {g.title ? <Text className="text-xs font-semibold uppercase text-muted">{g.title}</Text> : null}
+          {g.list.map((mk) => (
+            <MarkerField key={mk.key} mk={mk} f={f} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ResultForm({ panelID, editID, onClose }: { panelID: PanelID; editID?: string | null; onClose: () => void }) {
+  const f = useResultForm(panelID, editID, onClose);
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={f.title}
+      subtitle={f.original ? 'Untouched fields keep their saved value. Clear a field to remove it.' : "Leave a field blank if it wasn't tested."}
+      footer={<MintButton label={f.original ? 'Save changes' : 'Save results'} icon="check" onPress={f.save} disabled={!f.canSave} />}>
+      <View className="gap-4">
+        <DateField label="Test date" value={f.date} onChange={f.setDate} maximumDate={new Date()} />
+        <View className="flex-row gap-2">
+          <FieldInput className="flex-1" label="Lab or clinic (optional)" value={f.labName} onChangeText={f.setLabName} placeholder="CentraCare" />
+          <FieldInput className="w-28" label="Fasting" value={f.fasting} onChangeText={f.setFasting} numeric unit="h" placeholder="12" />
+        </View>
+        {f.siblings > 1 ? (
+          <View className="flex-row items-center gap-3">
+            <Text className="flex-1 text-sm text-foreground">Apply date and lab to all {f.siblings} panels from this report</Text>
+            <Switch value={f.wholeReport} onValueChange={f.setWholeReport} trackColor={{ true: Palette.mint }} />
+          </View>
+        ) : null}
+        {f.core.length === 0 && f.expanded.length === 0 ? <Text className="text-xs text-muted">No biomarkers in this panel yet. Create one below.</Text> : null}
+        <MarkerGroups markers={f.core} f={f} />
+        {f.expanded.length > 0 ? (
+          <View className="gap-3">
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: f.showExpanded }} onPress={() => f.setShowExpanded(!f.showExpanded)} className="flex-row items-center gap-2 border-t border-border pt-3">
+              <Text className="flex-1 text-sm font-semibold text-foreground">Expanded · {f.expanded.length} more</Text>
+              <Text className="text-xs text-muted">Ratios, differentials, calculated</Text>
+              <Icon name={f.showExpanded ? 'chevron-up' : 'chevron-down'} size={20} color={Palette.muted} />
+            </Pressable>
+            {f.showExpanded ? <MarkerGroups markers={f.expanded} f={f} /> : null}
+          </View>
+        ) : null}
+        {f.extraMarkers.length > 0 ? (
+          <View className="gap-3 border-t border-border pt-3">
+            <Text className="text-xs font-semibold uppercase text-muted">Also on this report</Text>
+            {f.extraMarkers.map((mk) => (
+              <MarkerField key={mk.key} mk={mk} f={f} />
+            ))}
+          </View>
+        ) : null}
+        {f.picking ? (
+          <AddMarkerPicker markers={f.pickable} onPick={f.addExtra} onCreate={f.createExtra} onCancel={() => f.setPicking(false)} />
+        ) : (
+          <MintButton label="Add another marker" icon="plus" variant="ghost" onPress={() => f.setPicking(true)} />
+        )}
+        <FieldInput label="Note (optional)" value={f.note} onChangeText={f.setNote} multiline placeholder="Anything about this draw" />
       </View>
     </Sheet>
   );

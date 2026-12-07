@@ -14,6 +14,7 @@ import { VisitPresetsCard } from '@/features/export/components/visit-presets-car
 import { JournalTextRow } from '@/features/export/components/journal-text-row';
 import { SectionToggleRow } from '@/features/export/components/section-toggle-row';
 import { useExportScreen } from '@/features/export/hooks/use-export-screen';
+import { BeforeVisitCard } from '@/features/reminders/components/before-visit-card';
 import type { RangePreset } from '@/features/export/types/export';
 
 const PRESETS: RangePreset[] = ['7', '30', 'all'];
@@ -30,6 +31,8 @@ export default function ExportScreen() {
         </View>
         <Image source={require('../../assets/images/art/mascot-export.png')} className="h-24 w-20" contentFit="contain" accessibilityIgnoresInvertColors />
       </View>
+
+      <BeforeVisitCard />
 
       <Card compact>
         <View className="flex-row items-center gap-2.5">

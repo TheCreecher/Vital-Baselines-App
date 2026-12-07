@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { FieldInput } from '@/components/field-input';
+import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { MintButton } from '@/components/mint-button';
 import { Sheet } from '@/components/sheet';
+import { Palette } from '@/constants/theme';
 import { CommonPanelsList } from '@/features/labs/components/common-panels-list';
 import { DeltaPill } from '@/features/labs/components/delta-pill';
+import { PinMarkerList } from '@/features/labs/components/pin-marker-list';
 import { RangeBar } from '@/features/labs/components/range-bar';
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
 import type { LabResult, MarkerDef, PanelID, Range } from '@/features/labs/types/labs';
@@ -20,10 +23,10 @@ import { fmtDate } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { parseNumber, trimNumber } from '@/lib/units';
 
-type PanelSheetProps = { panelID: PanelID | null; onClose: () => void; onAddResult: (id: PanelID) => void };
+type PanelSheetProps = { panelID: PanelID | null; onClose: () => void; onAddResult: (id: PanelID) => void; onEditResult: (id: PanelID, resultID: string) => void };
 
 /** Every marker in a panel: latest value, change vs the prior test and vs range, editable ranges and the test history. */
-export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
+export function PanelSheet({ panelID, onClose, onAddResult, onEditResult }: PanelSheetProps) {
   const profile = useActiveProfile();
   const units = useUnits();
   const results = useLabsStore((s) => s.results);
@@ -33,6 +36,7 @@ export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
   const removeCustomMarker = useLabsStore((s) => s.removeCustomMarker);
   const [editing, setEditing] = useState<string | null>(null);
   const [showCommon, setShowCommon] = useState(false);
+  const [pinning, setPinning] = useState(false);
   const id = panelID ?? 'cmp';
   const panel = panelByID(id);
   const list = panelResults(results, profile.id, id);
@@ -45,6 +49,7 @@ export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
       onClose={() => {
         setEditing(null);
         setShowCommon(false);
+        setPinning(false);
         onClose();
       }}
       title={panel.title}
@@ -75,14 +80,29 @@ export function PanelSheet({ panelID, onClose, onAddResult }: PanelSheetProps) {
           <Text className="text-xs text-lavender">{showCommon ? 'Hide common panels' : 'Common panels: what a CMP, BMP or CBC includes'}</Text>
         </Pressable>
         {showCommon ? <CommonPanelsList /> : null}
+        {markers.length > 0 ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: pinning }} onPress={() => setPinning(!pinning)} className="flex-row items-center gap-2">
+            <Icon name="pin-outline" size={16} color={Palette.lavender} />
+            <Text className="text-xs text-lavender">{pinning ? 'Hide marker pin' : 'Pin a marker to the Lab panels row'}</Text>
+          </Pressable>
+        ) : null}
+        {pinning ? <PinMarkerList panelID={id} onDone={() => setPinning(false)} /> : null}
         {list.length > 0 ? (
           <View className="gap-1.5">
             <Text className="text-xs uppercase text-muted">Test history</Text>
             {list.map((res) => (
-              <View key={res.id} className="flex-row items-center justify-between rounded-xl bg-inset px-3 py-2">
-                <Text className="text-sm text-foreground">{fmtDate(res.date)}</Text>
-                <Text className="text-xs text-muted">{Object.keys(res.values).length} values</Text>
+              <View key={res.id} className="flex-row items-center gap-3 rounded-xl bg-inset px-3 py-2">
+                <View className="flex-1">
+                  <Text className="text-sm text-foreground">{fmtDate(res.date)}</Text>
+                  <Text className="text-xs text-muted" numberOfLines={1}>
+                    {Object.keys(res.values).length} values{res.labName ? ` · ${res.labName}` : ''}
+                  </Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Edit test from ${fmtDate(res.date)}`} onPress={() => onEditResult(id, res.id)} className="px-1 py-1">
+                  <Text className="text-xs font-semibold text-lavender">Edit</Text>
+                </Pressable>
                 <Pressable
+                  className="px-1 py-1"
                   accessibilityRole="button"
                   accessibilityLabel={`Delete test from ${fmtDate(res.date)}`}
                   onPress={() => confirmDelete({ title: 'Delete this test?', message: `All ${panel.short} values from ${fmtDate(res.date)} will be removed.`, onConfirm: () => deleteResult(res.id) })}>

@@ -10,7 +10,6 @@ import { Pressable } from '@/components/pressable';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
 import { LabPanelsCard } from '@/features/exams/components/lab-panels-card';
-import { RxSummaryCard } from '@/features/exams/components/rx-summary-card';
 import { MeasureCadenceCard } from '@/features/log/components/measure-cadence-card';
 import { PapSummaryCard } from '@/features/log/components/pap-summary-card';
 import { SaveEntryButton } from '@/features/log/components/save-entry-button';
@@ -198,7 +197,6 @@ export default function LogScreen() {
       ) : null}
       {cadence === 'exams' ? (
         <>
-          {allowed('vision') ? <RxSummaryCard entries={entries} now={now} /> : null}
           {allowed('vision') ? drawer('vision') : null}
           {!sel.active || labKeys ? <LabPanelsCard /> : null}
         </>

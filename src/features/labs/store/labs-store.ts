@@ -19,16 +19,43 @@ export const useLabsStore = create<LabsState>()(
       topics: [],
       checkedTopics: {},
       prepNotes: {},
+      pins: {},
+      retakes: {},
+      setPin: (profileID, panelID, markerKey) => {
+        const mine = { ...(get().pins[profileID] ?? {}) };
+        if (markerKey === null) delete mine[panelID];
+        else mine[panelID] = markerKey;
+        set({ pins: { ...get().pins, [profileID]: mine } });
+      },
+      setRetake: (profileID, panelID, date) => {
+        const mine = { ...(get().retakes[profileID] ?? {}) };
+        if (date === null) delete mine[panelID];
+        else mine[panelID] = date;
+        set({ retakes: { ...get().retakes, [profileID]: mine } });
+      },
+      updateResult: (id, patch) => set({ results: get().results.map((r) => (r.id === id ? { ...r, ...patch, id: r.id, profileID: r.profileID } : r)) }),
+      updateReport: (reportID, patch) => {
+        const clean: { date?: string; labName?: string } = {};
+        if (patch.date !== undefined) clean.date = patch.date;
+        if (patch.labName !== undefined) clean.labName = patch.labName.trim() || undefined;
+        set({ results: get().results.map((r) => (r.reportID === reportID ? { ...r, ...clean } : r)) });
+      },
       setPrepNotes: (profileID, text) => set({ prepNotes: { ...get().prepNotes, [profileID]: text } }),
-      addResult: (r) => set({ results: [...get().results, { ...r, id: uid('lr') }] }),
+      addResult: (r) => {
+        const id = uid('lr');
+        set({ results: [...get().results, { ...r, id }] });
+        return id;
+      },
       deleteResult: (id) => set({ results: get().results.filter((r) => r.id !== id) }),
       setRange: (profileID, key, range) => {
         const mine = { ...(get().ranges[profileID] ?? {}), [key]: range };
         set({ ranges: { ...get().ranges, [profileID]: mine } });
       },
       addCustomMarker: (marker) => {
-        set({ customMarkers: [...get().customMarkers, { ...marker, key: `cm_${uid('k')}`, panelID: 'custom' }] });
+        const key = `cm_${uid('k')}`;
+        set({ customMarkers: [...get().customMarkers, { ...marker, key, panelID: 'custom' }] });
         useSelectionStore.getState().enable(marker.profileID, ['panel:custom']);
+        return key;
       },
       removeCustomMarker: (key) => set({ customMarkers: get().customMarkers.filter((c) => c.key !== key) }),
       upsertMed: (med) => {

@@ -120,11 +120,20 @@ export interface LabsState {
   topics: Topic[];
   checkedTopics: Record<string, boolean>;
   prepNotes: Record<string, string>;
+  /** Marker shown on each panel row, per profile. Falls back to the panel's key marker. */
+  pins: Record<string, Partial<Record<PanelID, string>>>;
+  /** Target retake date (YYYY-MM-DD) per profile and panel. */
+  retakes: Record<string, Partial<Record<PanelID, string>>>;
+  setPin: (profileID: string, panelID: PanelID, markerKey: string | null) => void;
+  setRetake: (profileID: string, panelID: PanelID, date: string | null) => void;
+  updateResult: (id: string, patch: Partial<Omit<LabResult, 'id' | 'profileID'>>) => void;
+  /** Change the date or lab name on every panel saved from one report. */
+  updateReport: (reportID: string, patch: { date?: string; labName?: string }) => void;
   setPrepNotes: (profileID: string, text: string) => void;
-  addResult: (r: Omit<LabResult, 'id'>) => void;
+  addResult: (r: Omit<LabResult, 'id'>) => string;
   deleteResult: (id: string) => void;
   setRange: (profileID: string, key: string, range: Range) => void;
-  addCustomMarker: (m: Omit<CustomMarker, 'key' | 'panelID'>) => void;
+  addCustomMarker: (m: Omit<CustomMarker, 'key' | 'panelID'>) => string;
   removeCustomMarker: (key: string) => void;
   upsertMed: (m: Omit<Med, 'id'> & { id?: string }) => void;
   deleteMed: (id: string) => void;
