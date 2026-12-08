@@ -2,28 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewsletterSignup } from "@/components/site/newsletter-signup";
-import { ALPHA_MAILTO, SUPPORT_EMAIL } from "@/lib/copy";
+import { APK_URL, APK_VERSION, SUPPORT_EMAIL } from "@/lib/copy";
 
 export const metadata: Metadata = {
   title: "Get the Alpha",
-  description: "Vital Baselines is in an Android .apk alpha. Here's where things stand and how to install it.",
+  description: "Download the Vital Baselines Android .apk alpha and see how to install it.",
 };
 
 const status = [
-  { platform: "Android", state: "Alpha via .apk", tone: "bg-primary text-primary-foreground" },
+  { platform: "Android", state: "Alpha via .apk (v0.5.2-alpha)", tone: "bg-primary text-primary-foreground" },
   { platform: "iOS", state: "Preview builds in internal testing. No public install yet.", tone: "border border-border text-muted-foreground" },
   { platform: "App Store / Google Play", state: "Not released", tone: "border border-border text-muted-foreground" },
 ];
 
 const steps = [
   {
-    title: "Request access",
+    title: "Download the .apk",
     body: (
       <>
-        <a href={ALPHA_MAILTO} className="font-medium text-primary hover:underline">
-          Email {SUPPORT_EMAIL}
-        </a>{" "}
-        to request alpha access. You&apos;ll get a download link by email.
+        On your Android phone,{" "}
+        <a href={APK_URL} download className="font-medium text-primary hover:underline">
+          download Vital_Baselines_v0.5.2_Alpha.apk
+        </a>
+        . No sign-up needed.
       </>
     ),
   },
@@ -53,14 +54,15 @@ export default function AlphaPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-14 px-5 py-16 sm:py-20">
       <header className="flex flex-col gap-4">
         <span className="font-mono text-xs uppercase tracking-[0.2em] text-sub">Get the Alpha</span>
-        <h1 className="font-display text-5xl font-bold">Android alpha, by request.</h1>
+        <h1 className="font-display text-5xl font-bold">Android alpha, ready to install.</h1>
         <p className="text-lg leading-relaxed text-muted-foreground">
           Vital Baselines isn&apos;t in the app stores yet. Android testers can install the alpha directly from an .apk file.
         </p>
-        <div>
-          <a href={ALPHA_MAILTO} className="inline-block rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
-            Request alpha access
+        <div className="flex flex-col gap-2">
+          <a href={APK_URL} download className="w-fit rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
+            Download .apk ({APK_VERSION})
           </a>
+          <span className="font-mono text-xs text-muted-foreground">Hosted on GitHub Releases. No email or sign-up required.</span>
         </div>
       </header>
 
@@ -104,13 +106,13 @@ export default function AlphaPage() {
       </section>
 
       <section aria-labelledby="help" className="flex flex-col gap-3 rounded-2xl border border-border p-6">
-        <h2 id="help" className="font-display text-xl font-semibold">Need help with the alpha?</h2>
+        <h2 id="help" className="font-display text-xl font-semibold">Bugs, suggestions and questions</h2>
         <p className="leading-relaxed text-muted-foreground">
           Email{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-primary hover:underline">
             {SUPPORT_EMAIL}
-          </a>
-          . See{" "}
+          </a>{" "}
+          for bug reports, feature suggestions and questions. See{" "}
           <Link href="/support" className="font-medium text-primary hover:underline">
             Support
           </Link>{" "}

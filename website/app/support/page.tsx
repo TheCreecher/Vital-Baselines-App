@@ -37,8 +37,8 @@ export default function SupportPage() {
           Email{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary hover:underline">
             {SUPPORT_EMAIL}
-          </a>
-          . In the app, Settings &gt; Feedback opens your mail app with the address filled in.
+          </a>{" "}
+          for bug reports, feature suggestions and questions. You don&apos;t need to email to get the alpha. In the app, Settings &gt; Feedback opens your mail app with the address filled in.
         </p>
         <h3 className="mt-6 font-semibold">What to include</h3>
         <ul className="mt-3 flex flex-col gap-2 text-muted-foreground">

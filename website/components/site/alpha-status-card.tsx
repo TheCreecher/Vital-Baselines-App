@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { ALPHA_MAILTO } from "@/lib/copy";
+import { APK_URL, APK_VERSION } from "@/lib/copy";
 
 export function AlphaStatusCard() {
   return (
@@ -15,10 +15,11 @@ export function AlphaStatusCard() {
       </p>
       <p className="mt-3 max-w-2xl leading-relaxed text-foreground/90">
         Vital Baselines is not on the App Store or Google Play yet. iOS and Android preview builds are being tested now. Android testers can join the alpha by installing an .apk file directly.
+        <span className="mt-1 block font-mono text-sm text-sub">Current build: {APK_VERSION}</span>
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
-        <a href={ALPHA_MAILTO} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
-          Request alpha access
+        <a href={APK_URL} download className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
+          Download .apk ({APK_VERSION})
         </a>
         <Link href="/alpha" className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-background">
           How the alpha works

@@ -1,6 +1,8 @@
 export const SUPPORT_EMAIL = "support@vitalbaselines.com";
 export const NEWSLETTER_EMAIL = "newsletter@vitalbaselines.com";
-export const ALPHA_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=Alpha%20access%20request`;
+export const APK_VERSION = "v0.5.2-alpha";
+export const APK_URL =
+  "https://github.com/TheCreecher/Vital-Baselines-App/releases/download/v0.5.2-alpha/Vital_Baselines_v0.5.2_Alpha.apk";
 export const SUBSCRIBE_MAILTO = `mailto:${NEWSLETTER_EMAIL}?subject=Subscribe`;
 
 export const APP_LOCK =
