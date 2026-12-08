@@ -4,37 +4,61 @@
 
 @layer base {
   :root {
-    --background: 222 53% 6%;
-    --foreground: 210 40% 96%;
-    --card: 221 46% 11%;
-    --card-foreground: 210 40% 96%;
-    --primary: 188 86% 53%;
-    --primary-foreground: 222 53% 6%;
-    --secondary: 221 40% 15%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 221 40% 15%;
-    --muted-foreground: 218 20% 66%;
-    --accent: 158 64% 52%;
-    --accent-foreground: 222 53% 6%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 221 35% 20%;
-    --input: 221 35% 20%;
-    --ring: 188 86% 53%;
+    color-scheme: dark;
+    --background: 11 18 32;
+    --foreground: 248 250 252;
+    --card: 22 32 51;
+    --card-foreground: 248 250 252;
+    --primary: 0 194 224;
+    --primary-foreground: 11 18 32;
+    --secondary: 22 32 51;
+    --secondary-foreground: 248 250 252;
+    --muted: 22 32 51;
+    --muted-foreground: 148 163 184;
+    --accent: 56 189 248;
+    --accent-foreground: 11 18 32;
+    --sub: 56 189 248;
+    --destructive: 239 68 68;
+    --destructive-foreground: 250 250 250;
+    --border: 36 50 77;
+    --input: 36 50 77;
+    --ring: 0 194 224;
     --radius: 0.75rem;
     --brand: 188;
   }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --background: 253 248 249;
+      --foreground: 31 23 26;
+      --card: 249 237 240;
+      --card-foreground: 31 23 26;
+      --primary: 200 30 74;
+      --primary-foreground: 255 255 255;
+      --secondary: 249 237 240;
+      --secondary-foreground: 31 23 26;
+      --muted: 249 237 240;
+      --muted-foreground: 107 91 97;
+      --accent: 159 18 57;
+      --accent-foreground: 255 255 255;
+      --sub: 159 18 57;
+      --border: 234 214 220;
+      --input: 234 214 220;
+      --ring: 200 30 74;
+      --brand: 344;
+    }
+  }
 
   * {
-    border-color: hsl(var(--border));
+    border-color: rgb(var(--border));
   }
   html {
     /* Smooth scroll for in-page anchor nav. */
     scroll-behavior: smooth;
   }
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+    background-color: rgb(var(--background));
+    color: rgb(var(--foreground));
     font-feature-settings: "ss01" 1, "cv11" 1, "rlig" 1, "calt" 1;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -51,14 +75,14 @@
   /* Subtle dotted background -- works on any --background. Agent uses
      <div className="bg-dots ..."> on hero sections. */
   .bg-dots {
-    background-image: radial-gradient(hsl(var(--foreground) / 0.08) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(var(--foreground) / 0.08) 1px, transparent 1px);
     background-size: 24px 24px;
   }
   /* Soft squared grid for tech/SaaS aesthetics. */
   .bg-grid {
     background-image:
-      linear-gradient(to right, hsl(var(--foreground) / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--foreground) / 0.06) 1px, transparent 1px);
+      linear-gradient(to right, rgb(var(--foreground) / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--foreground) / 0.06) 1px, transparent 1px);
     background-size: 48px 48px;
   }
   /* Aurora wash -- two soft brand-tinted blobs, ideal for hero behind type.
@@ -133,7 +157,7 @@
     background: linear-gradient(
       to right,
       transparent,
-      hsl(var(--foreground) / 0.18),
+      rgb(var(--foreground) / 0.18),
       transparent
     );
   }
@@ -145,8 +169,8 @@
 @layer utilities {
   /* Instrument-panel ruler ticks along an edge. */
   .ticks {
-    background-image: repeating-linear-gradient(to right, hsl(var(--foreground) / 0.22) 0 1px, transparent 1px 12px),
-      repeating-linear-gradient(to right, hsl(var(--foreground) / 0.4) 0 1px, transparent 1px 60px);
+    background-image: repeating-linear-gradient(to right, rgb(var(--foreground) / 0.22) 0 1px, transparent 1px 12px),
+      repeating-linear-gradient(to right, rgb(var(--foreground) / 0.4) 0 1px, transparent 1px 60px);
     background-size: 100% 6px, 100% 12px;
     background-repeat: no-repeat;
     background-position: bottom left, bottom left;
@@ -184,4 +208,73 @@
   .animate-rise {
     animation: none;
   }
+}
+
+/* Buttondown embed, styled with the site tokens. */
+.vb-newsletter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.vb-newsletter-form label {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.vb-newsletter-form input[type="email"] {
+  flex: 1 1 14rem;
+  min-width: 0;
+  height: 2.875rem;
+  padding: 0 1rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgb(var(--border));
+  background: rgb(var(--background));
+  color: rgb(var(--foreground));
+  font: inherit;
+  font-size: 1rem;
+}
+.vb-newsletter-form input[type="email"]::placeholder {
+  color: rgb(var(--muted-foreground));
+}
+.vb-newsletter-form input[type="email"]:focus {
+  outline: 2px solid rgb(var(--ring));
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.vb-newsletter-form input[type="submit"] {
+  height: 2.875rem;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.vb-newsletter-form input[type="submit"]:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+.vb-newsletter-form input[type="submit"]:focus-visible {
+  outline: 2px solid rgb(var(--ring));
+  outline-offset: 2px;
+}
+.vb-newsletter-form p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgb(var(--muted-foreground));
+}
+.vb-newsletter-form p a {
+  color: rgb(var(--muted-foreground));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.vb-newsletter-form p a:hover {
+  color: rgb(var(--primary));
 }

@@ -1,39 +1,64 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
+
+import { SUPPORT_EMAIL } from "@/lib/copy";
 
 export const metadata: Metadata = {
   title: "Support",
-  description: "Help with Vital Baselines: backups, lab imports, reports and your data.",
+  description: "Help with Vital Baselines: the alpha, backups, lab imports, reports and your data.",
 };
 
-// The support address the app owner provides. Keep it empty until a real, monitored inbox exists.
-const SUPPORT_EMAIL = "support@vitalbaselines.com";
+const include = [
+  "Your phone model, for example Galaxy S24 Ultra or iPhone 15",
+  "The app version (shown in Copy diagnostic info)",
+  "What you did, what you expected, and what happened instead",
+  "The diagnostic info from Settings > Feedback > Copy diagnostic info",
+];
 
 export default function SupportPage() {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-20">
-      <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Support</span>
-      <h1 className="mt-3 font-display text-5xl font-bold">How can we help?</h1>
+    <div className="mx-auto flex max-w-3xl flex-col gap-10 px-5 py-16 sm:py-20">
+      <header className="flex flex-col gap-3">
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-sub">Support</span>
+        <h1 className="font-display text-5xl font-bold">How can we help?</h1>
+      </header>
 
-      <div className="mt-10 rounded-2xl border border-border bg-card/60 p-7">
+      <aside role="note" className="flex gap-4 rounded-2xl border-2 border-primary bg-primary/10 p-6">
+        <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0 text-primary" strokeWidth={2} aria-hidden />
+        <p className="leading-relaxed">
+          <strong>Please don&apos;t email lab reports, screenshots of results, or other health records to {SUPPORT_EMAIL}.</strong> Describe the issue and use Copy diagnostic info in Settings &gt; Feedback. It includes no health values.
+        </p>
+      </aside>
+
+      <section className="rounded-2xl border border-border bg-card p-7">
         <h2 className="font-display text-xl font-semibold">Contact</h2>
-        {SUPPORT_EMAIL ? (
-          <p className="mt-3 leading-relaxed text-muted-foreground">
-            Email{" "}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary hover:underline">
-              {SUPPORT_EMAIL}
-            </a>{" "}
-            with your phone model and app version. Please don&apos;t send lab reports or other health records by email.
-          </p>
-        ) : (
-          <p className="mt-3 leading-relaxed text-muted-foreground">A support email address will be posted here soon.</p>
-        )}
-      </div>
+        <p className="mt-3 leading-relaxed text-muted-foreground">
+          Email{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary hover:underline">
+            {SUPPORT_EMAIL}
+          </a>
+          . In the app, Settings &gt; Feedback opens your mail app with the address filled in.
+        </p>
+        <h3 className="mt-6 font-semibold">What to include</h3>
+        <ul className="mt-3 flex flex-col gap-2 text-muted-foreground">
+          {include.map((i) => (
+            <li key={i} className="flex gap-3 leading-relaxed">
+              <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+              <span>{i}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <p className="mt-12 text-sm text-muted-foreground">
-        Vital Baselines doesn&apos;t give medical advice. For questions about your results, talk with your clinician. See{" "}
+      <p className="text-sm text-muted-foreground">
+        Want to try the Android alpha? See{" "}
+        <Link href="/alpha" className="text-primary hover:underline">
+          Get the Alpha
+        </Link>
+        . Vital Baselines doesn&apos;t give medical advice. For questions about your results, talk with your clinician. See{" "}
         <Link href="/privacy" className="text-primary hover:underline">
-          privacy &amp; terms
+          Privacy &amp; Terms
         </Link>
         .
       </p>

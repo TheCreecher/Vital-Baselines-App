@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 
+import { APP_LOCK, NEWSLETTER_EMAIL, SUPPORT_EMAIL } from "@/lib/copy";
+
 export const metadata: Metadata = {
   title: "Privacy & terms",
   description: "What Vital Baselines stores, what it sends, and the terms for using it.",
 };
 
-const updated = "December 7, 2026";
+const updated = "December 8, 2026";
 
 function Block({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -19,7 +21,7 @@ function Block({ id, title, children }: { id: string; title: string; children: R
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-20">
-      <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Last updated {updated}</span>
+      <span className="font-mono text-xs uppercase tracking-[0.2em] text-sub">Last updated {updated}</span>
       <h1 className="mt-3 font-display text-5xl font-bold">Privacy &amp; terms</h1>
       <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
         Vital Baselines is built to keep your health records on your phone. This page explains exactly what the app stores, the little it sends, and the terms for using it.
@@ -74,12 +76,21 @@ export default function PrivacyPage() {
       <Block id="permissions" title="Permissions">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Face ID, fingerprint or device passcode</strong> is used only if you turn on App lock, to unlock the app and confirm exports. The check runs on your device through the system, and the app never sees or stores biometric data.
+            <strong>App lock.</strong> {APP_LOCK} The check runs on your device through the system, and the app never sees or stores biometric data.
           </li>
           <li>
             <strong>Files</strong> are only accessed when you choose a lab report, Oura export or backup file to open.
           </li>
         </ul>
+      </Block>
+
+      <Block id="emails" title="Emails you send us">
+        <p>
+          Messages to <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a> are handled as support requests and used only to answer you. Please don&apos;t send lab reports, screenshots of results or other health records. Describe the issue and use Copy diagnostic info in Settings &gt; Feedback, which includes no health values.
+        </p>
+        <p>
+          <strong>Newsletter.</strong> Subscriptions to Alpha &amp; Release Updates are handled through Buttondown, which stores your email address to send the updates. You can also subscribe by emailing <a href={`mailto:${NEWSLETTER_EMAIL}`} className="text-primary hover:underline">{NEWSLETTER_EMAIL}</a>. Every update includes an unsubscribe link.
+        </p>
       </Block>
 
       <Block id="children" title="Children">
@@ -105,7 +116,7 @@ export default function PrivacyPage() {
           <strong>Changes.</strong> If this policy changes, the updated version will be posted here with a new date.
         </p>
         <p>
-          <strong>Contact.</strong> Questions about this policy: <a href="mailto:support@vitalbaselines.com" className="text-primary hover:underline">support@vitalbaselines.com</a>.
+          <strong>Contact.</strong> Questions about this policy: <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a>.
         </p>
       </Block>
     </div>

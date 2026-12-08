@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import "./globals.css";
 import { pairFor } from "@/lib/fonts";
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${pairFor("bold")} dark`} style={{ "--brand": "188" } as CSSProperties}>
+    <html lang="en" className={pairFor("bold")}>
       <body className="font-body min-h-screen antialiased">
         <SiteHeader />
         <main>{children}</main>

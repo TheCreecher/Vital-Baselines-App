@@ -1,27 +1,37 @@
 import Link from "next/link";
 
 import { NewlyAttribution } from "@/components/ui/newly-attribution";
+import { NAV, NEWSLETTER_EMAIL, SUPPORT_EMAIL } from "@/lib/copy";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/60">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-2">
+    <footer className="border-t border-border">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 md:grid-cols-[1.2fr_1fr_1fr]">
+        <div className="flex flex-col gap-3">
           <span className="font-display text-base font-semibold">Vital Baselines</span>
           <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-            A personal record-keeping tool. It does not diagnose, treat or give medical advice. Talk with a clinician about your results.
+            Not medical advice. Vital Baselines is a personal record-keeping tool. It doesn&apos;t diagnose, treat or recommend treatments. Talk with a qualified clinician about your health.
           </p>
         </div>
-        <div className="flex flex-col gap-3 sm:items-end">
-          <nav className="flex gap-5 text-sm text-muted-foreground">
-            <Link href="/privacy" className="hover:text-foreground">
-              Privacy &amp; terms
+        <nav aria-label="Footer" className="flex flex-col gap-2 text-sm">
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-sub">Pages</span>
+          {NAV.map((item) => (
+            <Link key={item.href} href={item.href} className="w-fit text-muted-foreground hover:text-foreground">
+              {item.label}
             </Link>
-            <Link href="/support" className="hover:text-foreground">
-              Support
-            </Link>
-          </nav>
-          <NewlyAttribution />
+          ))}
+        </nav>
+        <div className="flex flex-col gap-2 text-sm">
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-sub">Email</span>
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="w-fit break-all text-muted-foreground hover:text-primary">
+            {SUPPORT_EMAIL}
+          </a>
+          <a href={`mailto:${NEWSLETTER_EMAIL}`} className="w-fit break-all text-muted-foreground hover:text-primary">
+            {NEWSLETTER_EMAIL}
+          </a>
+          <div className="pt-4">
+            <NewlyAttribution />
+          </div>
         </div>
       </div>
     </footer>
