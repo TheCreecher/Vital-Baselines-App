@@ -22,7 +22,7 @@ const steps = [
       <>
         On your Android phone,{" "}
         <a href={APK_URL} download className="font-medium text-primary hover:underline">
-          download Vital_Baselines_v0.5.2_Alpha.apk
+          download Vital_Baselines_v0.5.2-alpha.apk
         </a>
         . No sign-up needed.
       </>
