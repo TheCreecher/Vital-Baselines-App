@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewsletterSignup } from "@/components/site/newsletter-signup";
-import { APK_URL, APK_VERSION, SUPPORT_EMAIL } from "@/lib/copy";
+import { APK_URL, APK_VERSION, DOWNLOAD_VERSION, SUPPORT_EMAIL } from "@/lib/copy";
 
 export const metadata: Metadata = {
   title: "Get the Alpha",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const status = [
-  { platform: "Android", state: "Alpha via .apk (v0.5.2-alpha)", tone: "bg-primary text-primary-foreground" },
+  { platform: "Android", state: `Alpha via .apk (${APK_VERSION})`, tone: "bg-primary text-primary-foreground" },
   { platform: "iOS", state: "Preview builds in internal testing. No public install yet.", tone: "border border-border text-muted-foreground" },
   { platform: "App Store / Google Play", state: "Not released", tone: "border border-border text-muted-foreground" },
 ];
@@ -22,7 +22,7 @@ const steps = [
       <>
         On your Android phone,{" "}
         <a href={APK_URL} download className="font-medium text-primary hover:underline">
-          download Vital_Baselines_v0.5.2-alpha.apk
+          download Vital_Baselines_{DOWNLOAD_VERSION}.apk
         </a>
         . No sign-up needed.
       </>
@@ -60,7 +60,7 @@ export default function AlphaPage() {
         </p>
         <div className="flex flex-col gap-2">
           <a href={APK_URL} download className="w-fit rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
-            Download .apk ({APK_VERSION})
+            Download .apk ({DOWNLOAD_VERSION})
           </a>
           <span className="font-mono text-xs text-muted-foreground">Hosted on GitHub Releases. No email or sign-up required.</span>
         </div>
