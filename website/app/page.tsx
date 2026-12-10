@@ -118,6 +118,12 @@ const features: Feature[] = [
   },
 ];
 
+const screens = [
+  { file: "dashboard", title: "Dashboard", caption: "Averages for the chosen range, compared with the previous range.", alt: "Vital Baselines Dashboard showing sample weight, body fat, heart rate and blood pressure averages" },
+  { file: "medical", title: "Medical", caption: "Lab panels with the reference range labels you set.", alt: "Vital Baselines Medical tab showing sample lab panels with reference range labels" },
+  { file: "reports", title: "Reports", caption: "Pick a date range and visit preset, then prepare a report to share yourself.", alt: "Vital Baselines Reports tab showing the date range picker and visit presets" },
+];
+
 const privacy: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Smartphone, title: "Data only on the phone", body: "Everything you enter is saved in the app's private storage and works with no connection." },
   { icon: UserX, title: "No account", body: "There's nothing to sign up for and no server holding your records." },
@@ -202,6 +208,40 @@ export default function Home() {
 
         <div className="animate-rise mx-auto max-w-6xl px-5 pb-20" style={{ animationDelay: "0.3s" }}>
           <AlphaStatusCard />
+        </div>
+      </section>
+
+      <section className="border-t border-border" aria-labelledby="example-screens">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+          <div className="flex max-w-3xl flex-col gap-3">
+            <span className="font-mono text-xs uppercase tracking-[0.2em] text-sub">Example data</span>
+            <h2 id="example-screens" className="font-display text-4xl font-bold sm:text-5xl">Screens from the app.</h2>
+            <p className="leading-relaxed text-muted-foreground">
+              Example data. Screens from the app with made-up sample values, not real health records. The screens follow your phone&apos;s light or dark setting.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-8 sm:grid-cols-3">
+            {screens.map((s) => (
+              <figure key={s.file} className="flex flex-col gap-3">
+                <div className="relative overflow-hidden rounded-[2rem] border border-border bg-card p-2">
+                  <span className="absolute left-4 top-4 z-10 rounded-full bg-background/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-sub">
+                    Sample values
+                  </span>
+                  <picture>
+                    <source srcSet={`/screens/${s.file}-light.webp`} media="(prefers-color-scheme: light)" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/screens/${s.file}-dark.webp`} alt={s.alt} width={540} height={1134} loading="lazy" className="h-auto w-full rounded-[1.5rem]" />
+                  </picture>
+                </div>
+                <figcaption className="text-sm text-muted-foreground">
+                  <span className="font-semibold text-foreground">{s.title}.</span> {s.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="mt-8 rounded-xl border border-border bg-card/60 px-4 py-3 text-sm leading-relaxed text-foreground/90">
+            For personal record-keeping only. Not medical advice. Everything you enter is stored on your device only.
+          </p>
         </div>
       </section>
 
