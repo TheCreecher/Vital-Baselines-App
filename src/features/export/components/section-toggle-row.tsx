@@ -29,7 +29,7 @@ export function SectionToggleRow({ icon, color, title, subtitle, summary, value,
         accessibilityLabel={`Include ${title}`}
         value={value}
         onValueChange={onToggle}
-        trackColor={{ true: Palette.indigo, false: Palette.inset }}
+        trackColor={{ true: Palette.sky, false: Palette.inset }}
         thumbColor={Palette.white}
         ios_backgroundColor={Palette.inset}
       />

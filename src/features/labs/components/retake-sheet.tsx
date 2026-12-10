@@ -62,7 +62,7 @@ function RetakeForm({ panelID, onClose }: { panelID: PanelID; onClose: () => voi
           <Text className="text-sm text-foreground">{existing ? 'Move my Lab retake reminder' : 'Add a Lab retake reminder'}</Text>
           <Text className="text-xs text-muted">Shows in Reminders on the Medical tab.</Text>
         </View>
-        <Switch value={remind} onValueChange={setRemind} trackColor={{ true: Palette.indigo }} />
+        <Switch value={remind} onValueChange={setRemind} trackColor={{ true: Palette.sky }} />
       </View>
     </Sheet>
   );

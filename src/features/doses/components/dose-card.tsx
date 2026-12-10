@@ -32,7 +32,7 @@ export function DoseCard({ profileID, day, today, title }: DoseCardProps) {
     <Card compact>
       <View className="gap-2">
         <View className="flex-row items-center gap-2">
-          <IconBadge icon="pill" tint="rose" size="sm" />
+          <IconBadge icon="pill" tint="violet" size="sm" />
           <Text className="flex-1 text-sm font-semibold text-foreground">{heading}</Text>
           {total > 0 ? (
             <Text className="text-xs text-muted">

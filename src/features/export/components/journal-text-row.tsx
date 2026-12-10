@@ -19,7 +19,7 @@ export function JournalTextRow({ value, onChange }: Props) {
         accessibilityLabel="Include journal text"
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: Palette.indigo, false: Palette.inset }}
+        trackColor={{ true: Palette.sky, false: Palette.inset }}
         thumbColor={Palette.white}
         ios_backgroundColor={Palette.inset}
       />

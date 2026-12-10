@@ -157,7 +157,7 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
               accessibilityLabel="Mental health"
               value={category === 'mental'}
               onValueChange={(v) => setCategory(v ? 'mental' : 'general')}
-              trackColor={{ true: Palette.indigo, false: Palette.inset }}
+              trackColor={{ true: Palette.sky, false: Palette.inset }}
               thumbColor={Palette.white}
               ios_backgroundColor={Palette.inset}
             />
@@ -197,7 +197,7 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
                   accessibilityLabel="Allow combined dose"
                   value={allowCombined}
                   onValueChange={setAllowCombined}
-                  trackColor={{ true: Palette.indigo, false: Palette.inset }}
+                  trackColor={{ true: Palette.sky, false: Palette.inset }}
                   thumbColor={Palette.white}
                   ios_backgroundColor={Palette.inset}
                 />
@@ -208,7 +208,7 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
         <DateField label="Started" value={start} onChange={setStart} maximumDate={new Date()} />
         <View className="flex-row items-center justify-between">
           <Text className="text-sm text-foreground">{therapy ? 'Stopped going' : 'Stopped taking it'}</Text>
-          <Switch value={stopped} onValueChange={setStopped} trackColor={{ true: Palette.indigo, false: Palette.inset }} thumbColor={Palette.white} />
+          <Switch value={stopped} onValueChange={setStopped} trackColor={{ true: Palette.sky, false: Palette.inset }} thumbColor={Palette.white} />
         </View>
         {stopped ? <DateField label="Stopped" value={stop} onChange={setStop} /> : null}
       </View>

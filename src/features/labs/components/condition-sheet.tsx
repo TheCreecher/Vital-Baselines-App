@@ -78,7 +78,7 @@ export function ConditionSheet({ target, onClose }: { target: Condition | 'new' 
         </View>
         <View className="flex-row items-center justify-between">
           <Text className="text-sm text-foreground">Resolved</Text>
-          <Switch value={resolved} onValueChange={setResolved} trackColor={{ true: Palette.indigo, false: Palette.inset }} thumbColor={Palette.white} />
+          <Switch value={resolved} onValueChange={setResolved} trackColor={{ true: Palette.sky, false: Palette.inset }} thumbColor={Palette.white} />
         </View>
         {resolved ? <DateField label="Resolved on" value={resolvedAt} onChange={setResolvedAt} /> : null}
       </View>

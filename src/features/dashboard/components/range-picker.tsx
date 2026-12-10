@@ -29,8 +29,8 @@ export function RangePicker({ value, onChange, custom, onCustomChange, caption }
             accessibilityLabel={`Range ${r}`}
             accessibilityState={{ selected: value === r }}
             onPress={() => onChange(r)}
-            className={cn('items-center rounded-full px-3.5 py-2', value === r ? 'bg-indigo' : 'bg-surface')}>
-            <Text className={cn('text-sm font-semibold', value === r ? 'text-white' : 'text-lavender')}>{r}</Text>
+            className={cn('items-center rounded-full px-3.5 py-2', value === r ? 'bg-accent' : 'bg-surface')}>
+            <Text className={cn('text-sm font-semibold', value === r ? 'text-on-accent' : 'text-lavender')}>{r}</Text>
           </Pressable>
         ))}
       </ScrollView>

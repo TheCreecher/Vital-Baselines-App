@@ -22,7 +22,7 @@ export default function DashboardScreen() {
     <ScrollView className="flex-1 bg-background" contentContainerClassName="px-3 pt-safe-offset-2 pb-safe-offset-22 gap-2.5" keyboardShouldPersistTaps="handled">
       <TopBar />
       <RangePicker value={d.range} onChange={d.setRange} custom={d.custom} onCustomChange={d.setCustom} caption={d.resolved.label} />
-      <MintButton icon="chart-line" variant="indigo" label="View charts" sublabel="Plot any tracked metric over time" onPress={d.openCharts} />
+      <MintButton icon="chart-line" label="View charts" sublabel="Plot any tracked metric over time" onPress={d.openCharts} />
       <DoseCard profileID={d.profile.id} day={d.today} today={d.today} />
       {d.doses ? (
         <Card compact className="gap-1 px-3">
