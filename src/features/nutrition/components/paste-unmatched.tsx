@@ -39,7 +39,6 @@ export function PasteUnmatched({ line, targets, onMap }: PasteUnmatchedProps) {
       </View>
       {open ? (
         <View className="gap-2">
-          <FieldInput value={query} onChangeText={setQuery} placeholder="Find a metric (e.g. omega-3, choline)" />
           <View className="flex-row flex-wrap gap-2">
             {matches.map((t) => (
               <Chip
@@ -60,6 +59,8 @@ export function PasteUnmatched({ line, targets, onMap }: PasteUnmatchedProps) {
               onPress={() => setRemember(!remember)}
             />
           )}
+          {/* The search field sits below its results, so the keyboard never covers the chips. */}
+          <FieldInput value={query} onChangeText={setQuery} placeholder="Find a metric (e.g. omega-3, choline)" />
           {failed ? <Text className="text-xs text-amber">No amount on this line could be read as that metric.</Text> : null}
         </View>
       ) : null}

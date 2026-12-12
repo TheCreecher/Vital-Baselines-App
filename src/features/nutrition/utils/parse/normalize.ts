@@ -71,7 +71,8 @@ export function cleanLine(raw: string): CleanLine | null {
   const indent = (raw.match(/^[ \t]*/)?.[0] ?? '').replace(/\t/g, '  ').length;
   const lead = raw.trimStart();
   const plusSub = /^\+\s/.test(lead);
-  const fixed = fixNumbers(fixOCR(raw));
+  // "Fiber 3gProtein 10g": two lines pasted without the break between them.
+  const fixed = fixNumbers(fixOCR(raw)).replace(/(\d\s*(?:mcg|mg|µg|ug|g|kcal|kj|iu|ml|%))(?=[A-Z][a-z])/g, '$1; ');
   const aligned = /\|/.test(fixed) || /\t/.test(fixed.trim());
   const rawCells = aligned
     ? fixed.trim().replace(/^\|/, '').replace(/\|$/, '').split(/\s*[|\t]\s*/)

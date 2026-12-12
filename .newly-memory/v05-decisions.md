@@ -24,3 +24,10 @@ metadata:
 **How to apply:** Any new per-profile store must be added to wipeProfile. Keep the typed phrase before confirmDelete. Re-run both check scripts after any parser or catalog change.
 
 - Nutrition Phase 1 (2026-12-12): SCHEMA_VERSION 4. The nutrition persist version is 1 (migrateNutrition fills createdAt/updatedAt/source and keeps every meal). Total fiber is stored as fiberTotal. The shared net-carb rule (netCarbRule; default: subtract fiber, sugar alcohols by type, erythritol/allulose 100% and others 50%, and an untyped legacy total counts at the others rate) is edited in net-carb-sheet and read by Dashboard, Charts and Reports. Primary/Secondary/Hidden tiers live per profile (tiers[pid]); Hidden means not in the selection. Ceilings are a rose bar with the "Over the ceiling you set by X" wording. The DaySwitcher plus Today/Yesterday chips appear on Nutrition and in the meal sheets. Quick log saves source 'quick' with a 'rough' flag. Repeat recent shows the last 10 distinct meals. A saved meal can be renamed and logged with a serving multiplier (source 'repeat'). Reports columns were left as they were, at the user's request.
+- Nutrition Phase 2 (2026-12-12): Quick Paste runs fully on the device, in src/features/nutrition/utils/parse/ (normalize, units, aliases, parse-text, serving, parse-result). scripts/check-nutrition-parser.ts (157 checks, 7 formats) must pass after any parser or catalog change. Behavior:
+  - "Add a meal" opens the Add food menu (add-menu-sheet). Scan label and From recipe are "Coming soon". PasteReviewSheet takes source 'ocr' as the Phase 4 hook, and "Add to recipe" is disabled until Phase 3.
+  - The review freezes the alias index when it opens. Derived rows are shown but never stored. %DV-only rows are recorded only after an FDA convert tap.
+  - Meals save source 'paste', serving.base at 1x and flags.
+  - Save as preset stores the 1x values through addSaved, which replaces an existing preset with the same name.
+  - Map to… "Remember" saves to pasteAliases[pid] (included in wipeProfile) and applies from the next paste.
+  - A unit glued to the next capitalized word ("3gProtein") is split.

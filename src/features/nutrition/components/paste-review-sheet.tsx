@@ -57,7 +57,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
       ...nutrients,
       profileID,
       slotID: slot,
-      name: m === 1 ? label : `${label} × ${trimNumber(m, 2)}`,
+      name: label,
       eatenAt: at.toISOString(),
       source,
       serving: { label: s.label, grams: s.grams, ml: s.ml, multiplier: m, base },
@@ -82,20 +82,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
       title="Check what was read"
       subtitle="Read on this phone from your text. Check each number against the label; nothing is saved until you choose below."
       footer={
-        <View className="gap-2">
-          <MintButton label={empty ? 'Nothing to log yet' : `Log as meal · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={log} disabled={empty} />
-          <View className="flex-row gap-2">
-            <MintButton
-              label={savedPreset ? 'Saved as preset' : 'Save as preset'}
-              icon={savedPreset ? 'bookmark-check' : 'bookmark-outline'}
-              variant="ghost"
-              className="flex-1"
-              onPress={savePreset}
-              disabled={empty}
-            />
-            <MintButton label="Add to recipe" sublabel="Coming soon" icon="chef-hat" variant="ghost" className="flex-1" onPress={() => undefined} disabled />
-          </View>
-        </View>
+        <MintButton label={empty ? 'Nothing to log yet' : `Log as meal · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={log} disabled={empty} />
       }>
       <FieldInput label="Name" value={name} onChangeText={setName} placeholder="Pasted food" />
       <View className="gap-2">
@@ -195,6 +182,17 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
         </View>
       ) : null}
 
+      <View className="gap-2">
+        <MintButton
+          label={savedPreset ? 'Saved as preset' : 'Save as preset'}
+          icon={savedPreset ? 'bookmark-check' : 'bookmark-outline'}
+          variant="ghost"
+          onPress={savePreset}
+          disabled={empty}
+        />
+        <MintButton label="Add to recipe" sublabel="Coming soon" icon="chef-hat" variant="ghost" onPress={() => undefined} disabled />
+      </View>
+      {savedPreset ? <Text className="text-xs text-mint">Saved at 1 serving. Find it under From preset or Saved meals.</Text> : null}
       {onBack ? <MintButton label="Back to the text" icon="arrow-left" variant="ghost" onPress={onBack} /> : null}
       <Text className="text-xs text-dim">
         Informational record only. Values come from the text you pasted and may contain reading errors; this is not medical or dietary advice.

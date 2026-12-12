@@ -409,5 +409,9 @@ check('Map to: label text', labelTextOf('Fish Oil 1000 mg †') === 'fish oil', 
 const custom = parseText('Fish Oil 1000 mg', buildAliasIndex([], { 'fish oil': 'omega3' }));
 expect('Custom alias', custom, [{ key: 'omega3', value: 1 }]);
 
+// Two lines pasted without the break between them
+const glued = parseText('Dietary Fiber 3gProtein 10g', index);
+expect('Glued lines', glued, [{ key: 'fiberTotal', value: 3 }, { key: 'protein', value: 10 }]);
+
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);
