@@ -4,6 +4,7 @@ import type { LogEntry } from '@/features/log/types/log';
 import { fieldByKey } from '@/features/log/utils/catalog';
 import { netCarbs } from '@/features/nutrition/store/nutrition-store';
 import type { Meal } from '@/features/nutrition/types/nutrition';
+import { fiberOf } from '@/features/nutrition/utils/net-carbs';
 import type { Units } from '@/features/profile/types/profile';
 import type { OuraDay } from '@/features/wearables/types/wearables';
 import type { ResolvedRange } from '@/features/dashboard/types/range';
@@ -82,7 +83,7 @@ const NUTRITION: Record<string, { unit: string; pick: (m: Meal) => number }> = {
   n_protein: { unit: 'g', pick: (m) => m.protein },
   n_net: { unit: 'g', pick: (m) => netCarbs(m) },
   n_fat: { unit: 'g', pick: (m) => m.fat },
-  n_fiber: { unit: 'g', pick: (m) => m.fiberSoluble + m.fiberInsoluble },
+  n_fiber: { unit: 'g', pick: (m) => fiberOf(m) },
 };
 
 const OURA: Record<string, { unit: string; digits: number; pick: (d: OuraDay) => number | undefined }> = {

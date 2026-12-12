@@ -20,6 +20,13 @@ import { useSelection, useSelectionStore } from '@/features/selection/store/sele
 import { fmtShort } from '@/lib/dates';
 import { formatNumber, parseNumber, trimNumber } from '@/lib/units';
 
+const MACRO_CEILINGS = [
+  { key: 'calories', label: 'Calories', unit: 'kcal' },
+  { key: 'carbs', label: 'Total carbs', unit: 'g' },
+  { key: 'netCarbs', label: 'Net carbs', unit: 'g' },
+  { key: 'fat', label: 'Fat', unit: 'g' },
+];
+
 export function TargetsSheet({ open, onClose, profileID, targets }: { open: boolean; onClose: () => void; profileID: string; targets: Targets }) {
   if (!open) return null;
   return <Body onClose={onClose} profileID={profileID} targets={targets} />;
@@ -50,6 +57,14 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
     return f;
   });
   const [newMicro, setNewMicro] = useState({ label: '', unit: 'mg' });
+  const [macroUp, setMacroUp] = useState<Record<string, string>>(() => {
+    const f: Record<string, string> = {};
+    for (const m of MACRO_CEILINGS) {
+      const up = targets.upper?.[m.key];
+      f[m.key] = up === undefined ? '' : trimNumber(up, 1);
+    }
+    return f;
+  });
 
   const metabolic = fromForm(met, imperial);
   const cal = parseNumber(calories) ?? targets.calories;
@@ -79,6 +94,11 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
     for (const m of micros) {
       nextMicros[m.key] = parseNumber(micro[m.key]) ?? targets.micros[m.key] ?? 0;
       const up = parseNumber(micro[`${m.key}_up`]);
+      if (up === undefined) delete upper[m.key];
+      if (up !== undefined) upper[m.key] = up;
+    }
+    for (const m of MACRO_CEILINGS) {
+      const up = parseNumber(macroUp[m.key]);
       if (up === undefined) delete upper[m.key];
       if (up !== undefined) upper[m.key] = up;
     }
@@ -112,7 +132,7 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
       open
       onClose={onClose}
       title="Daily targets"
-      subtitle="Templates and arithmetic only, not advice. Net carbs = max(0, carbs − fiber)."
+      subtitle="Templates and arithmetic only, not advice. Net carbs follow the rule set in Nutrition."
       footer={<MintButton label="Save targets" icon="check" onPress={save} />}>
       <CalorieCalculator
         form={met}
@@ -240,15 +260,25 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
         </View>
       )}
 
+      <Text className="text-sm font-semibold text-foreground">Macro ceilings</Text>
+      <Text className="text-xs text-muted">Optional. A day over a ceiling you set shows a rose bar. Leave blank for none.</Text>
+      <View className="flex-row flex-wrap gap-y-3">
+        {MACRO_CEILINGS.map((m) => (
+          <View key={m.key} className="w-1/2 pr-2">
+            <FieldInput label={`${m.label} ceiling`} unit={m.unit} numeric value={macroUp[m.key] ?? ''} onChangeText={(v) => setMacroUp((f) => ({ ...f, [m.key]: v }))} placeholder="None" />
+          </View>
+        ))}
+      </View>
+
       <Text className="text-sm font-semibold text-foreground">Micronutrients</Text>
-      <Text className="text-xs text-muted">Target and an optional upper bound. Leave the bound blank for none.</Text>
+      <Text className="text-xs text-muted">Target and an optional ceiling. Leave the ceiling blank for none.</Text>
       {micros.length === 0 ? <Text className="text-xs text-muted">No micronutrients are tracked. Add them from Settings › Choose tracked metrics.</Text> : null}
       {micros.map((m) => (
         <View key={m.key} className="flex-row gap-2">
           <FieldInput className="flex-1" label={m.label} unit={m.unit} numeric value={micro[m.key] ?? ''} onChangeText={(v) => setMicro((f) => ({ ...f, [m.key]: v }))} hint={m.hint} />
           <FieldInput
             className="flex-1"
-            label="Upper bound"
+            label="Ceiling"
             unit={m.unit}
             numeric
             value={micro[`${m.key}_up`] ?? ''}

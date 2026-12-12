@@ -1,6 +1,7 @@
 import type { DailySeries } from '@/features/dashboard/types/dashboard';
 import { netCarbs } from '@/features/nutrition/store/nutrition-store';
 import type { Meal } from '@/features/nutrition/types/nutrition';
+import { fiberOf } from '@/features/nutrition/utils/net-carbs';
 import type { MetricDef } from '@/features/trends/types/trends';
 import { dayKey } from '@/lib/dates';
 
@@ -9,7 +10,7 @@ const PICK: Record<string, { unit: string; pick: (m: Meal) => number }> = {
   n_protein: { unit: 'g', pick: (m) => m.protein },
   n_net: { unit: 'g', pick: (m) => netCarbs(m) },
   n_fat: { unit: 'g', pick: (m) => m.fat },
-  n_fiber: { unit: 'g', pick: (m) => m.fiberSoluble + m.fiberInsoluble },
+  n_fiber: { unit: 'g', pick: (m) => fiberOf(m) },
 };
 
 /** Logged meals summed per day. Unlike Charts, today counts too, as a running total. */

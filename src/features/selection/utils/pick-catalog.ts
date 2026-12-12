@@ -29,6 +29,7 @@ export const SESSION_ITEMS: PickItem[] = [
 export const MACRO_ITEMS: PickItem[] = [
   { key: 'macro:calories', label: 'Calories' },
   { key: 'macro:protein', label: 'Protein' },
+  { key: 'macro:carbs', label: 'Total carbs' },
   { key: 'macro:netCarbs', label: 'Net carbs' },
   { key: 'macro:fat', label: 'Fat' },
   { key: 'macro:fiber', label: 'Fiber' },
@@ -40,7 +41,7 @@ export const MIND_EXTRA_ITEMS: PickItem[] = [
   { key: 'mind:tags', label: 'Condition tags' },
 ];
 
-const CORE_MICROS = ['sodium', 'potassium', 'magnesium', 'calcium', 'iron', 'zinc', 'vitamin_d', 'b12', 'omega3', 'sat_fat', 'added_sugar'];
+const CORE_MICROS = ['sodium', 'potassium', 'magnesium', 'calcium', 'iron', 'zinc', 'vitamin_d', 'b12', 'omega3', 'sat_fat', 'added_sugar', 'total_sugar', 'natural_sugar', 'sugar_alcohol', 'cholesterol'];
 
 export type AddKind = 'field' | 'micro' | 'marker' | null;
 

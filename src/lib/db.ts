@@ -16,7 +16,7 @@ export const sqliteStorage: StateStorage = {
 export const STORE_KEYS = ['vl-profiles', 'vl-log', 'vl-nutrition', 'vl-labs', 'vl-prefs', 'vl-wearables', 'vl-settings', 'vl-selection', 'vl-annotations', 'vl-mind', 'vl-doses', 'vl-clinicians', 'vl-reminders'] as const;
 
 /** Bump with every data-shape change; `migrate` runs once per step. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 const SCHEMA_KEY = 'vl-schema-version';
 const SAFETY_KEY = 'vl-safety-backup';
 
@@ -70,6 +70,7 @@ export function migrateStorage(): void {
   if (from >= SCHEMA_VERSION) return;
   writeSafetyBackup(`Upgrade from schema ${from} to ${SCHEMA_VERSION}`);
   if (from < 3) purgeAutoSample();
+  if (from < 4) addPhase1SelectionKeys();
   Storage.setItemSync(SCHEMA_KEY, String(SCHEMA_VERSION));
 }
 
@@ -169,4 +170,22 @@ export function countRecords(stores: Record<string, unknown>): { label: string; 
     ...(stores['vl-clinicians'] === undefined ? [] : [{ label: 'Clinicians', count: pick('vl-clinicians', 'clinicians') }]),
     ...(stores['vl-reminders'] === undefined ? [] : [{ label: 'Reminders', count: pick('vl-reminders', 'reminders') }]),
   ];
+}
+
+/**
+ * Schema 4: total carbs and the sugar breakdown join the catalog. Profiles that already picked
+ * their metrics get only these new keys turned on; nothing they chose before changes.
+ */
+function addPhase1SelectionKeys(): void {
+  const raw = Storage.getItemSync('vl-selection');
+  if (!raw) return;
+  const parsed = JSON.parse(raw) as { state?: { byProfile?: Record<string, string[]> } };
+  const byProfile = parsed.state?.byProfile;
+  if (!byProfile) return;
+  const added = ['macro:carbs', 'micro:total_sugar', 'micro:natural_sugar'];
+  for (const [pid, keys] of Object.entries(byProfile)) {
+    if (!Array.isArray(keys)) continue;
+    byProfile[pid] = [...keys, ...added.filter((k) => !keys.includes(k))];
+  }
+  Storage.setItemSync('vl-selection', JSON.stringify(parsed));
 }

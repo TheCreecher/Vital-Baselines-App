@@ -66,9 +66,19 @@ export function MealSlotCard({ view, index, onRepeat, onMenu, onOpenMeal, onAdd 
               </View>
             )}
             <View className="flex-1 gap-0.5">
-              <Text className="text-sm text-foreground">
-                {m.name}
-              </Text>
+              <View className="flex-row items-center gap-1.5">
+                <Text className="shrink text-sm text-foreground">{m.name}</Text>
+                {m.flags?.includes('rough') ? (
+                  <View className="rounded-full bg-inset px-2 py-0.5">
+                    <Text className="text-xs font-medium text-amber">rough</Text>
+                  </View>
+                ) : null}
+                {m.serving && m.serving.multiplier !== 1 ? (
+                  <View className="rounded-full bg-inset px-2 py-0.5">
+                    <Text className="text-xs font-medium text-lavender">× {m.serving.multiplier}</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text className="text-xs text-foreground">
                 {Math.round(m.calories)} cal{'  '}
                 <Text className="text-lavender">
@@ -84,7 +94,7 @@ export function MealSlotCard({ view, index, onRepeat, onMenu, onOpenMeal, onAdd 
       {meals.length === 0 ? (
         <Pressable accessibilityRole="button" onPress={onAdd} className="flex-row items-center gap-2 rounded-xl border border-dashed border-border px-3 py-3">
           <Icon name="plus" size={16} color={Palette.lavender} />
-          <Text className="flex-1 text-sm text-muted">{last ? `Last time: ${last.name}` : 'Nothing logged yet today'}</Text>
+          <Text className="flex-1 text-sm text-muted">{last ? `Last time: ${last.name}` : 'Nothing logged yet'}</Text>
         </Pressable>
       ) : null}
     </Card>

@@ -1,29 +1,13 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Meal, MicroDef, Nutrients, NutritionState, Targets } from '@/features/nutrition/types/nutrition';
+import type { Meal, NetCarbRule, Nutrients, NutritionState, Targets } from '@/features/nutrition/types/nutrition';
+import { POLYOL_KEYS } from '@/features/nutrition/utils/metric-catalog';
+import { computeNetCarbs, DEFAULT_NET_CARB_RULE, fiberOf, sugarAlcoholTotal } from '@/features/nutrition/utils/net-carbs';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
-export const MICROS: MicroDef[] = [
-  { key: 'vitamin_d', label: 'Vitamin D', unit: 'µg', hint: '1 µg = 40 IU' },
-  { key: 'calcium', label: 'Calcium', unit: 'mg' },
-  { key: 'iron', label: 'Iron', unit: 'mg' },
-  { key: 'potassium', label: 'Potassium', unit: 'mg' },
-  { key: 'sodium', label: 'Sodium', unit: 'mg' },
-  { key: 'magnesium', label: 'Magnesium', unit: 'mg' },
-  { key: 'zinc', label: 'Zinc', unit: 'mg' },
-  { key: 'b12', label: 'Vitamin B12', unit: 'µg' },
-  { key: 'vitamin_c', label: 'Vitamin C', unit: 'mg' },
-  { key: 'omega3', label: 'Omega-3 (EPA + DHA)', unit: 'g', hint: '1 g = 1,000 mg' },
-  { key: 'sat_fat', label: 'Saturated fat', unit: 'g' },
-  { key: 'mono_fat', label: 'Monounsaturated fat', unit: 'g' },
-  { key: 'poly_fat', label: 'Polyunsaturated fat', unit: 'g' },
-  { key: 'trans_fat', label: 'Trans fat', unit: 'g' },
-  { key: 'cholesterol', label: 'Cholesterol', unit: 'mg' },
-  { key: 'added_sugar', label: 'Added sugars', unit: 'g' },
-  { key: 'sugar_alcohol', label: 'Sugar alcohols', unit: 'g' },
-];
+export { MICROS } from '@/features/nutrition/utils/metric-catalog';
 
 export const DEFAULT_TARGETS: Targets = {
   calories: 2200,
@@ -52,21 +36,39 @@ export const DEFAULT_TARGETS: Targets = {
   },
 };
 
-export const netCarbs = (n: Nutrients) => Math.max(0, n.carbs - n.fiberSoluble - n.fiberInsoluble);
+/** Net carbs under the shared rule set in Nutrition (Dashboard, Charts and Reports all read this). */
+export const netCarbs = (n: Nutrients, rule: NetCarbRule = useNutritionStore.getState().netCarbRule ?? DEFAULT_NET_CARB_RULE) =>
+  computeNetCarbs(n, rule);
 
 export const useNutritionStore = create<NutritionState>()(
   persist(
     (set, get) => ({
       meals: [],
+      netCarbRule: DEFAULT_NET_CARB_RULE,
+      tiers: {},
+      // A fresh meals array makes every screen that derives net carbs from meals recompute.
+      setNetCarbRule: (netCarbRule) => set({ netCarbRule, meals: [...get().meals] }),
+      setTier: (profileID, key, tier) =>
+        set({ tiers: { ...get().tiers, [profileID]: { ...(get().tiers[profileID] ?? {}), [key]: tier } } }),
+      resetTiers: (profileID) => {
+        const { [profileID]: _gone, ...rest } = get().tiers;
+        set({ tiers: rest });
+      },
+      renameSaved: (id, name) => set({ saved: get().saved.map((s) => (s.id === id ? { ...s, name } : s)) }),
       slots: [],
       saved: [],
       targets: {},
       addMeal: (meal) => {
         const id = uid('m');
-        set({ meals: [...get().meals, { ...meal, id }] });
+        const now = new Date().toISOString();
+        set({ meals: [...get().meals, { source: 'manual', ...meal, id, createdAt: now, updatedAt: now }] });
         return id;
       },
-      updateMeal: (id, patch) => set({ meals: get().meals.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
+      updateMeal: (id, patch) => {
+        const { createdAt: _keep, ...rest } = patch;
+        const now = new Date().toISOString();
+        set({ meals: get().meals.map((m) => (m.id === id ? { ...m, ...rest, updatedAt: now } : m)) });
+      },
       deleteMeal: (id) => set({ meals: get().meals.filter((m) => m.id !== id) }),
       addSlot: (profileID, label) => {
         const mine = get().slots.filter((s) => s.profileID === profileID);
@@ -85,7 +87,7 @@ export const useNutritionStore = create<NutritionState>()(
         const m = get().meals.find((x) => x.id === mealID);
         if (!m) return;
         if (get().saved.some((s) => s.profileID === m.profileID && s.name === m.name)) return;
-        const { id: _id, slotID: _slot, eatenAt: _at, notes: _notes, ...rest } = m;
+        const { id: _id, slotID: _slot, eatenAt: _at, notes: _notes, createdAt: _c, updatedAt: _u, source: _s, flags: _f, serving: _sv, ...rest } = m;
         set({ saved: [...get().saved, { ...rest, id: uid('sv') }] });
       },
       deleteSaved: (id) => set({ saved: get().saved.filter((s) => s.id !== id) }),
@@ -98,20 +100,55 @@ export const useNutritionStore = create<NutritionState>()(
       },
       removeCustomMicro: (key) => set({ customMicros: get().customMicros.filter((m) => m.key !== key) }),
     }),
-    { name: 'vl-nutrition', storage: createJSONStorage(() => sqliteStorage) },
+    {
+      name: 'vl-nutrition',
+      storage: createJSONStorage(() => sqliteStorage),
+      version: 1,
+      // Runs on launch and on every restored backup. Adds the new fields; never changes a logged value.
+      migrate: (persisted, from) => migrateNutrition(persisted, from) as unknown as NutritionState,
+    },
   ),
 );
 
+interface PersistedNutrition {
+  meals?: Meal[];
+  [k: string]: unknown;
+}
+
+export function migrateNutrition(persisted: unknown, from: number): PersistedNutrition {
+  const state = (persisted ?? {}) as PersistedNutrition;
+  if (from >= 1) return state;
+  const meals = (state.meals ?? []).map((m) => ({
+    ...m,
+    createdAt: m.createdAt ?? m.eatenAt,
+    updatedAt: m.updatedAt ?? m.eatenAt,
+    source: m.source ?? 'manual',
+  }));
+  return { ...state, meals, netCarbRule: state.netCarbRule ?? DEFAULT_NET_CARB_RULE, tiers: state.tiers ?? {} };
+}
+
+/** Micros with the calculated ones filled: sugar alcohols at least their subtypes, natural sugars = total − added. */
+export function effectiveMicros(micros: Record<string, number>): Record<string, number> {
+  const out = { ...micros };
+  const hasPolyol = POLYOL_KEYS.some((k) => out[k] !== undefined);
+  if (hasPolyol || out.sugar_alcohol !== undefined) out.sugar_alcohol = sugarAlcoholTotal(out);
+  if (out.total_sugar !== undefined && out.natural_sugar === undefined) out.natural_sugar = Math.max(0, out.total_sugar - (out.added_sugar ?? 0));
+  const k12 = (out.vitamin_k1 ?? 0) + (out.vitamin_k2 ?? 0);
+  if (k12 > 0) out.vitamin_k = Math.max(out.vitamin_k ?? 0, k12);
+  return out;
+}
+
 export function sumNutrients(meals: Meal[]): Nutrients {
-  const total: Nutrients = { calories: 0, protein: 0, carbs: 0, fiberSoluble: 0, fiberInsoluble: 0, fat: 0, micros: {} };
+  const total: Nutrients = { calories: 0, protein: 0, carbs: 0, fiberSoluble: 0, fiberInsoluble: 0, fiberTotal: 0, fat: 0, micros: {} };
   for (const m of meals) {
     total.calories += m.calories;
     total.protein += m.protein;
     total.carbs += m.carbs;
     total.fiberSoluble += m.fiberSoluble;
     total.fiberInsoluble += m.fiberInsoluble;
+    total.fiberTotal = (total.fiberTotal ?? 0) + fiberOf(m);
     total.fat += m.fat;
-    for (const [k, v] of Object.entries(m.micros)) total.micros[k] = (total.micros[k] ?? 0) + v;
+    for (const [k, v] of Object.entries(effectiveMicros(m.micros ?? {}))) total.micros[k] = (total.micros[k] ?? 0) + v;
   }
   return total;
 }

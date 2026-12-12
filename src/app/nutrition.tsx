@@ -8,32 +8,45 @@ import { MintButton } from '@/components/mint-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
+import { DaySwitcher } from '@/features/nutrition/components/day-switcher';
 import { HydrationCard } from '@/features/nutrition/components/hydration-card';
 import { MealSheet } from '@/features/nutrition/components/meal-sheet';
 import { MealSlotCard } from '@/features/nutrition/components/meal-slot-card';
+import { MetricTiersSheet } from '@/features/nutrition/components/metric-tiers-sheet';
 import { MicrosCard } from '@/features/nutrition/components/micros-card';
+import { NetCarbSheet } from '@/features/nutrition/components/net-carb-sheet';
+import { QuickLogSheet } from '@/features/nutrition/components/quick-log-sheet';
+import { RepeatRecentSheet } from '@/features/nutrition/components/repeat-recent-sheet';
 import { SavedMealsCard } from '@/features/nutrition/components/saved-meals-card';
 import { SlotSheet } from '@/features/nutrition/components/slot-sheet';
 import { TargetsSheet } from '@/features/nutrition/components/targets-sheet';
 import { TargetsCard } from '@/features/nutrition/components/targets-card';
+import { UseSavedSheet } from '@/features/nutrition/components/use-saved-sheet';
 import { useNutritionScreen } from '@/features/nutrition/hooks/use-nutrition-screen';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Meal, MealSlot, SavedMeal } from '@/features/nutrition/types/nutrition';
+import { fmtDate } from '@/lib/dates';
 
 interface MealEditor {
   meal?: Meal;
-  template?: SavedMeal;
+  template?: Parameters<typeof MealSheet>[0]['template'];
   slotID?: string;
 }
+
+type Panel = 'targets' | 'rule' | 'tiers' | 'quick' | 'recent' | null;
 
 export default function NutritionScreen() {
   const s = useNutritionScreen();
   const deleteSaved = useNutritionStore((st) => st.deleteSaved);
   const [editor, setEditor] = useState<MealEditor | null>(null);
   const [slotTarget, setSlotTarget] = useState<MealSlot | 'new' | null>(null);
-  const [targetsOpen, setTargetsOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [using, setUsing] = useState<SavedMeal | null>(null);
   const slots = s.slotViews.map((v) => v.slot);
   const nextSlot = s.slotViews.find((v) => v.meals.length === 0)?.slot ?? slots[slots.length - 1];
+  const close = () => setPanel(null);
+  const editorSlot = slots.find((x) => x.id === editor?.slotID);
+  const dayLabel = s.isToday ? 'today' : fmtDate(s.day);
 
   return (
     <KeyboardAwareScrollView
@@ -43,7 +56,22 @@ export default function NutritionScreen() {
       keyboardShouldPersistTaps="handled">
       <TopBar />
       <ScreenHeader icon="food-apple" iconColor={Palette.mint} title="Nutrition" subtitle="Fuel your goals" art={require('../../assets/images/art/mascot-nutrition.png')} />
-      <TargetsCard total={s.total} net={s.net} fiber={s.fiber} targets={s.targets} lastMealAt={s.lastMealAt} onEdit={() => setTargetsOpen(true)} />
+      <DaySwitcher day={s.day} isToday={s.isToday} onChange={s.setDay} />
+      <TargetsCard
+        total={s.total}
+        net={s.net}
+        targets={s.targets}
+        rule={s.rule}
+        lastMealAt={s.lastMealAt}
+        isToday={s.isToday}
+        onEdit={() => setPanel('targets')}
+        onRule={() => setPanel('rule')}
+        onMetrics={() => setPanel('tiers')}
+      />
+      <View className="flex-row gap-2">
+        <MintButton label="Quick log" icon="lightning-bolt" variant="ghost" onPress={() => setPanel('quick')} className="flex-1" />
+        <MintButton label="Repeat recent" icon="history" variant="ghost" onPress={() => setPanel('recent')} className="flex-1" />
+      </View>
       {s.slotViews.map((v, i) => (
         <MealSlotCard
           key={v.slot.id}
@@ -62,8 +90,8 @@ export default function NutritionScreen() {
         <MintButton label="Add slot" icon="playlist-plus" variant="ghost" onPress={() => setSlotTarget('new')} />
       </View>
       <HydrationCard />
-      <SavedMealsCard saved={s.saved} onUse={(t) => setEditor({ template: t, slotID: nextSlot?.id })} onDelete={deleteSaved} />
-      <MicrosCard total={s.total} targets={s.targets} />
+      <SavedMealsCard saved={s.saved} onUse={setUsing} onDelete={deleteSaved} />
+      <MicrosCard total={s.total} targets={s.targets} rule={s.rule} onEdit={() => setPanel('tiers')} />
       <DisclaimerFooter />
       <MealSheet
         open={editor !== null}
@@ -73,9 +101,25 @@ export default function NutritionScreen() {
         meal={editor?.meal}
         template={editor?.template}
         slotID={editor?.slotID}
+        defaultAt={s.timeOnDay(editorSlot)}
       />
+      <QuickLogSheet open={panel === 'quick'} onClose={close} profileID={s.profile.id} slots={slots} slotID={nextSlot?.id} defaultAt={s.timeOnDay(nextSlot)} />
+      <RepeatRecentSheet open={panel === 'recent'} onClose={close} recent={s.recent} dayLabel={dayLabel} onRepeat={(m) => s.repeatMeal(m)} />
+      <UseSavedSheet
+        saved={using}
+        onClose={() => setUsing(null)}
+        slots={slots}
+        slotID={nextSlot?.id}
+        at={() => s.timeOnDay(nextSlot)}
+        onCustomize={(t) => {
+          setUsing(null);
+          setEditor({ template: { ...t, image: using?.image }, slotID: nextSlot?.id });
+        }}
+      />
+      <NetCarbSheet open={panel === 'rule'} onClose={close} />
+      <MetricTiersSheet open={panel === 'tiers'} onClose={close} />
       <SlotSheet target={slotTarget} profileID={s.profile.id} onClose={() => setSlotTarget(null)} onAddMeal={(slot) => setEditor({ slotID: slot.id })} />
-      <TargetsSheet open={targetsOpen} onClose={() => setTargetsOpen(false)} profileID={s.profile.id} targets={s.targets} />
+      <TargetsSheet open={panel === 'targets'} onClose={close} profileID={s.profile.id} targets={s.targets} />
     </KeyboardAwareScrollView>
   );
 }

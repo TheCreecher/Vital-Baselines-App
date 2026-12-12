@@ -7,8 +7,21 @@ export interface Nutrients {
   fiberSoluble: number;
   fiberInsoluble: number;
   fat: number;
+  /** Total fiber as printed on a label. When present it wins over soluble + insoluble. */
+  fiberTotal?: number;
   /** Micronutrient key → amount in the catalog unit. */
   micros: Record<string, number>;
+}
+
+export type MealSource = 'manual' | 'paste' | 'ocr' | 'recipe' | 'plan' | 'quick' | 'repeat';
+export type MealFlag = 'rough' | 'converted' | 'derived';
+
+/** What one serving was when the meal was logged, so a multiplier can be re-applied later. */
+export interface ServingInfo {
+  label?: string;
+  grams?: number;
+  ml?: number;
+  multiplier: number;
 }
 
 export interface Meal extends Nutrients {
@@ -19,6 +32,11 @@ export interface Meal extends Nutrients {
   eatenAt: string;
   notes?: string;
   image?: MealImage;
+  createdAt?: string;
+  updatedAt?: string;
+  source?: MealSource;
+  serving?: ServingInfo;
+  flags?: MealFlag[];
 }
 
 export interface MealSlot {
@@ -114,8 +132,34 @@ export interface CustomMicro extends MicroDef {
   profileID: string;
 }
 
+export type Tier = 'primary' | 'secondary';
+export type SugarAlcoholMode = 'none' | 'all' | 'byType';
+
+export interface NetCarbRule {
+  subtractFiber: boolean;
+  sugarAlcohols: SugarAlcoholMode;
+  /** Share of each sugar alcohol subtracted, 0–1. other covers every polyol not named and an untyped total. */
+  rates: { erythritol: number; allulose: number; other: number };
+}
+
+export interface MetricDef extends MicroDef {
+  kind: 'macro' | 'micro';
+  group: string;
+  tier: Tier;
+  aliases: string[];
+  /** Calculated from other values rather than typed. */
+  derived?: boolean;
+}
+
 export interface NutritionState {
   meals: Meal[];
+  netCarbRule: NetCarbRule;
+  /** profileID → metric key (macro:x or micro:x) → tier the user picked. Missing keys use the catalog default. */
+  tiers: Record<string, Record<string, Tier>>;
+  setNetCarbRule: (rule: NetCarbRule) => void;
+  setTier: (profileID: string, key: string, tier: Tier) => void;
+  resetTiers: (profileID: string) => void;
+  renameSaved: (id: string, name: string) => void;
   slots: MealSlot[];
   saved: SavedMeal[];
   targets: Record<string, Targets>;
