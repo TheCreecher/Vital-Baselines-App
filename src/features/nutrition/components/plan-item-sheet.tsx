@@ -141,7 +141,22 @@ function Body({ profileID, plan, draft, onClose, onLogged }: PlanItemSheetProps)
       title={plan ? 'Plan item' : 'Plan a meal'}
       subtitle="Planned items are kept apart from what you record. They never count toward totals or ceilings."
       keyboardRoom={40}
-      footer={<MintButton label={plan ? 'Save changes' : 'Add to plan'} icon="check" onPress={save} disabled={!shown || !slotID} />}>
+      footer={
+        plan ? (
+          <View className="flex-row gap-2">
+            <MintButton label="Save changes" icon="check" variant="ghost" onPress={save} disabled={!shown || !slotID} className="flex-1" />
+            <MintButton label="Log as actual" icon="silverware-fork-knife" variant="indigo" onPress={logActual} disabled={!shown || !slotID} className="flex-1" />
+          </View>
+        ) : (
+          <MintButton label="Add to plan" icon="check" onPress={save} disabled={!shown || !slotID} />
+        )
+      }>
+      {plan ? (
+        <View className="gap-3 rounded-xl border border-border px-3 py-3">
+          <Text className="text-xs text-muted">Log as actual records this as a real meal on Nutrition, at the time below. From then on it counts like any meal you log.</Text>
+          <DateField label="Eaten at" value={eatenAt} onChange={setEatenAt} mode="datetime" maximumDate={new Date()} />
+        </View>
+      ) : null}
       <PillToggle values={SOURCES} labels={['Recipe', 'Preset', 'Manual']} value={kind} onChange={setKind} fill />
       {kind === 'recipe' ? (
         recipes.length > 0 ? (
@@ -187,14 +202,6 @@ function Body({ profileID, plan, draft, onClose, onLogged }: PlanItemSheetProps)
         />
       </View>
       <FieldInput label="Notes" value={notes} onChangeText={setNotes} multiline placeholder="Prep, swaps…" />
-      {plan ? (
-        <View className="gap-3 rounded-xl border border-border px-3 py-3">
-          <Text className="text-sm font-semibold text-foreground">Log as actual</Text>
-          <Text className="text-xs text-muted">Records this as a real meal on Nutrition. From then on it counts like any meal you log.</Text>
-          <DateField label="Eaten at" value={eatenAt} onChange={setEatenAt} mode="datetime" maximumDate={new Date()} />
-          <MintButton label="Log as actual" icon="silverware-fork-knife" variant="indigo" onPress={logActual} disabled={!shown || !slotID} />
-        </View>
-      ) : null}
       {plan ? (
         <View className="gap-2">
           <MintButton

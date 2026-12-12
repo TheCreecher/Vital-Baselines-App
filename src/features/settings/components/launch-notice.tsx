@@ -101,7 +101,7 @@ function NoticeBody() {
                   icon: 'text-recognition',
                   color: Palette.amber,
                   title: 'Scan label on Android',
-                  body: "Scan label reads photos with Google's ML Kit, built into the app. ML Kit sends Google usage and performance metrics. Nothing else in the app goes online.",
+                  body: "Scan label reads photos with Google's ML Kit, built into the app. ML Kit sends Google usage and performance metrics, as described on the Scan label screen.",
                 }}
               />
             ) : null}
