@@ -32,7 +32,7 @@ export function goalOf(targets: Targets, kind: 'macro' | 'micro', key: string): 
 export function goalLine(value: number, goal: Goal, unit: string): { text: string; over: boolean } {
   const fmt = (n: number) => `${trimNumber(n, n < 10 ? 1 : 0)} ${unit}`;
   if (goal.ceiling !== undefined && value > goal.ceiling) return { text: `Over the ceiling you set by ${fmt(value - goal.ceiling)}`, over: true };
-  if (goal.ceiling !== undefined) return { text: `${fmt(goal.ceiling - value)} left under your ceiling`, over: false };
+  if (goal.ceiling !== undefined) return { text: `${fmt(goal.ceiling - value)} under ceiling`, over: false };
   if (goal.target > 0 && value < goal.target) return { text: `${fmt(goal.target - value)} remaining`, over: false };
   if (goal.target > 0) return { text: 'Target reached', over: false };
   return { text: 'No target set', over: false };

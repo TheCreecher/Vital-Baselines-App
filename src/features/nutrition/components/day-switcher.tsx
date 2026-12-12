@@ -29,7 +29,7 @@ export function DaySwitcher({ day, isToday, onChange }: DaySwitcherProps) {
       </Pressable>
       <View className="flex-1 items-center">
         <Text className="text-base font-semibold text-foreground">{label(day, isToday)}</Text>
-        {isToday ? null : <Text className="text-xs text-amber">Editing a past day</Text>}
+        {isToday ? null : <Text className="text-xs text-amber">Past day</Text>}
       </View>
       <DayChips value={day} onPick={onChange} />
       <Pressable

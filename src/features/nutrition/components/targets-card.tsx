@@ -52,10 +52,14 @@ export function TargetsCard({ total, net, targets, rule, lastMealAt, isToday, on
         <Icon name="bullseye-arrow" size={26} color={Palette.mint} />
         <View className="flex-1">
           <Text className="text-base font-semibold text-foreground">{isToday ? 'Daily targets' : 'Targets for this day'}</Text>
-          <View className="flex-row items-center gap-1">
-            <Icon name="timer-outline" size={12} color={Palette.mint} />
-            <Text className="text-xs font-medium text-mint">{fasting}</Text>
-          </View>
+          {isToday ? (
+            <View className="flex-row items-center gap-1">
+              <Icon name="timer-outline" size={12} color={Palette.mint} />
+              <Text className="text-xs font-medium text-mint">{fasting}</Text>
+            </View>
+          ) : (
+            <Text className="text-xs text-muted">Totals for the day shown above</Text>
+          )}
         </View>
         <Pressable accessibilityRole="button" onPress={onEdit} className="rounded-full bg-inset px-3 py-1.5">
           <Text className="text-xs font-medium text-foreground">Edit targets</Text>
@@ -90,7 +94,7 @@ export function TargetsCard({ total, net, targets, rule, lastMealAt, isToday, on
       <View className="flex-row gap-2">
         <Pressable accessibilityRole="button" accessibilityLabel="Net-carb rule" onPress={onRule} className="flex-1 flex-row items-center gap-2 rounded-xl bg-inset px-3 py-2">
           <Icon name="calculator-variant-outline" size={14} color={Palette.sky} />
-          <Text className="flex-1 text-xs text-muted" numberOfLines={2}>
+          <Text className="flex-1 text-xs text-muted">
             Net carbs: {describeRule(rule)}
           </Text>
         </Pressable>

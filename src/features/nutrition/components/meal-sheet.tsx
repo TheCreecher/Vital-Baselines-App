@@ -176,7 +176,7 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
         <View className="gap-2">
           <MintButton label={meal ? 'Save changes' : 'Log meal'} icon="check" onPress={() => save(false)} />
           <View className="flex-row gap-2">
-            <MintButton label="Log & save meal" icon="bookmark-plus-outline" variant="ghost" onPress={() => save(true)} className="flex-1" />
+            <MintButton label={meal ? 'Save & add to Saved' : 'Log & save meal'} icon="bookmark-plus-outline" variant="ghost" onPress={() => save(true)} className="flex-1" />
             {meal ? (
               <MintButton
                 label="Delete"

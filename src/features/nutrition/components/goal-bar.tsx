@@ -26,7 +26,7 @@ export function GoalBar({ label, value, goal, unit, tone, tag, className }: Goal
     <View className={cn('gap-1', className)} accessible accessibilityLabel={`${label}: ${trimNumber(value, 1)} ${unit}. ${line.text}`}>
       <View className="flex-row items-center gap-1">
         {line.over ? <Icon name="alert-circle-outline" size={12} color={Palette.rose} /> : null}
-        <Text numberOfLines={1} className="shrink text-xs text-muted">
+        <Text className="shrink text-xs text-muted">
           {label}
           {tag ? <Text className="text-dim"> · {tag}</Text> : null}
         </Text>
@@ -36,7 +36,7 @@ export function GoalBar({ label, value, goal, unit, tone, tag, className }: Goal
         <Text className="text-muted"> / {limit > 0 ? trimNumber(limit, limit < 10 ? 1 : 0) : '—'} {unit}</Text>
       </Text>
       <ProgressBar value={limit ? value / limit : 0} tone={line.over ? 'rose' : tone} />
-      <Text numberOfLines={2} className={line.over ? 'text-xs font-medium text-rose' : 'text-xs text-dim'}>
+      <Text className={line.over ? 'text-xs font-medium text-rose' : 'text-xs text-dim'}>
         {line.text}
       </Text>
     </View>

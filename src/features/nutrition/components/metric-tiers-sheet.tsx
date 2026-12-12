@@ -55,7 +55,7 @@ function MetricTiersBody({ open, onClose }: MetricTiersSheetProps) {
           {items.map((m) => (
             <View key={m.id} className="flex-row items-center gap-3">
               <View className="flex-1">
-                <Text className="text-sm text-foreground" numberOfLines={1}>
+                <Text className="text-sm text-foreground" numberOfLines={2}>
                   {m.def.label}
                 </Text>
                 <Text className="text-xs text-dim">
