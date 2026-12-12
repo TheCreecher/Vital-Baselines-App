@@ -10,7 +10,7 @@ import { ServingMultiplier } from '@/features/nutrition/components/serving-multi
 import { ServingSummary } from '@/features/nutrition/components/serving-summary';
 import { SlotChips } from '@/features/nutrition/components/slot-chips';
 import { timeOnDay } from '@/features/nutrition/hooks/use-nutrition-screen';
-import { useProfileSlots } from '@/features/nutrition/hooks/use-profile-slots';
+import { slotForNow, useProfileSlots } from '@/features/nutrition/hooks/use-profile-slots';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Recipe } from '@/features/nutrition/types/nutrition';
 import { perServing } from '@/features/nutrition/utils/recipe';
@@ -33,7 +33,7 @@ function Body({ recipe, servings, onLogged, onClose }: RecipeLogSheetProps & { r
   const slots = useProfileSlots(recipe.profileID);
   const addMeal = useNutritionStore((s) => s.addMeal);
   const [by, setBy] = useState(servings);
-  const [slotID, setSlotID] = useState(slots[0]?.id ?? '');
+  const [slotID, setSlotID] = useState(slotForNow(slots)?.id ?? '');
   const [at, setAt] = useState(() => new Date());
   const base = perServing(recipe);
   const total = scaleNutrients(base, by);
@@ -60,7 +60,7 @@ function Body({ recipe, servings, onLogged, onClose }: RecipeLogSheetProps & { r
       open
       onClose={onClose}
       title={`Log ${recipe.name}`}
-      subtitle={`Records what you ate as a meal. Makes ${trimNumber(recipe.servings, 2)} servings.`}
+      subtitle={`Records what you ate as a meal. Makes ${trimNumber(recipe.servings, 2)} ${recipe.servings === 1 ? 'serving' : 'servings'}.`}
       footer={<MintButton label={`Log ${trimNumber(by, 2)} ${by === 1 ? 'serving' : 'servings'}`} icon="check" onPress={log} disabled={!slotID} />}>
       <ServingMultiplier serving={{}} value={by} onChange={setBy} label="Servings eaten" />
       <ServingSummary n={total} />

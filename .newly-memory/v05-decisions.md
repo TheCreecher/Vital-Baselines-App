@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-07T00:58:57.535Z
+  modified: 2026-12-12T21:15:29.678Z
 ---
 
 - Vision exams live on the Medical tab (src/app/labs.tsx). Vision comfort stays in the General Health Quick Log.
@@ -31,3 +31,8 @@ metadata:
   - Save as preset stores the 1x values through addSaved, which replaces an existing preset with the same name.
   - Map to… "Remember" saves to pasteAliases[pid] (included in wipeProfile) and applies from the next paste.
   - A unit glued to the next capitalized word ("3gProtein") is split.
+- Nutrition Phase 3 (2026-12-12): the Cookbook (cookbook-screen) and Meal planner (planner-screen) are full-screen overlays mounted in _layout.tsx and opened through nutrition-ui-store (openCookbook({forLog, ingredient}), openPlanner({recipeID, servings})). Recipes and plans are new arrays in nutrition-store (persist version 2), counted in restore as "Recipes" and "Planned meals", and filtered by wipeProfile. Behavior:
+  - Plans are never meals. Every total, ceiling, fasting timer, Dashboard, Charts and Reports reads only `meals`. logPlan creates a real meal (source 'recipe' or 'plan'), sets the plan to logged and links the two.
+  - Recipe ingredients can come from manual entry, Quick Paste (the review's ingredient mode), a preset or the Scan label hook (Coming soon). Per serving = total / yield, using the shared net-carb math.
+  - The recipe log sheet defaults to slotForNow: the slot whose usual time passed most recently.
+  - "Remembered paste aliases" (paste-aliases-sheet) opens from the net-carb rule sheet's footer.
