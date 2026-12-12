@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Purpose, SettingsState, UIState } from '@/features/settings/types/settings-state';
+import { NOTICE_KEY } from '@/lib/app-version';
 import { sqliteStorage } from '@/lib/db';
 
 export const DEFAULT_APP_NAME = 'Vital Baselines';
@@ -25,7 +26,8 @@ export const useSettingsStore = create<SettingsState>()(
       onboarded: false,
       showSteps: false,
       hideLaunchNotice: false,
-      setHideLaunchNotice: (hideLaunchNotice) => set({ hideLaunchNotice }),
+      hideLaunchNoticeFor: '',
+      setHideLaunchNotice: (on) => set({ hideLaunchNotice: on, hideLaunchNoticeFor: on ? NOTICE_KEY : '' }),
       metricsPending: false,
       setMetricsPending: (metricsPending) => set({ metricsPending }),
       setAppName: (appName) => set({ appName }),
@@ -80,4 +82,16 @@ export function useHasPurpose(p: Purpose): boolean {
 
 export function displayName(name: string): string {
   return name.trim() || DEFAULT_APP_NAME;
+}
+
+/** True while the opening notice still has to be read this launch: not yet acknowledged, and not hidden for this version. */
+export function useNoticeDue(): boolean {
+  const hiddenFor = useSettingsStore((s) => s.hideLaunchNoticeFor ?? '');
+  const acked = useUIStore((s) => s.noticeAcked);
+  return !acked && hiddenFor !== NOTICE_KEY;
+}
+
+/** Whether the opening notice is hidden for the version running now. */
+export function useNoticeHidden(): boolean {
+  return useSettingsStore((s) => (s.hideLaunchNoticeFor ?? '') === NOTICE_KEY);
 }

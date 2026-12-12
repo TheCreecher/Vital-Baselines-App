@@ -1,2 +1,6 @@
-/** Release label shown in diagnostics and feedback. app.json keeps the shared preview binary's version. */
-export const APP_VERSION = 'v0.5.5-alpha';
+/** Release label shown in diagnostics, feedback and the launch notice. */
+export const APP_VERSION = 'v0.8.0-alpha';
+/** Matches android.versionCode and ios.buildNumber in app.json. Bump both together on every release. */
+export const APP_BUILD = 800;
+/** The launch notice's "Don't show again" is stored against this key, so every update shows it again. */
+export const NOTICE_KEY = `${APP_VERSION}+${APP_BUILD}`;

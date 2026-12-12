@@ -11,8 +11,11 @@ export interface SettingsState {
   /** False until the first-launch setup is finished or skipped. */
   onboarded: boolean;
   showSteps: boolean;
-  /** "Don't show again on launch" for the privacy and data notice. */
+  /** Kept from before v0.8.0 so old saved settings still load; the notice no longer reads it. */
   hideLaunchNotice: boolean;
+  /** The app version + build the opening notice was hidden for. A new version shows it again. */
+  hideLaunchNoticeFor?: string;
+  /** Hides the opening notice for this version and build only. */
   setHideLaunchNotice: (on: boolean) => void;
   /** True between saving the first profile and finishing Step 3 (metric picker). */
   metricsPending: boolean;

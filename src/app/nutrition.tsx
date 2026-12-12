@@ -46,6 +46,7 @@ export default function NutritionScreen() {
   const deleteSaved = useNutritionStore((st) => st.deleteSaved);
   const openCookbook = useNutritionUIStore((st) => st.openCookbook);
   const openPlanner = useNutritionUIStore((st) => st.openPlanner);
+  const openScan = useNutritionUIStore((st) => st.openScan);
   const [editor, setEditor] = useState<MealEditor | null>(null);
   const [slotTarget, setSlotTarget] = useState<MealSlot | 'new' | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -67,6 +68,11 @@ export default function NutritionScreen() {
     if (choice === 'paste') return setPanel('paste');
     if (choice === 'quick') return setPanel('quick');
     if (choice === 'preset') return setPanel('presets');
+    if (choice === 'scan') {
+      setPanel(null);
+      openScan({ mode: 'meal', profileID: s.profile.id, slotID: nextSlot?.id, defaultAt: s.timeOnDay(nextSlot) });
+      return;
+    }
     if (choice === 'recipe') {
       setPanel(null);
       openCookbook({ forLog: true });

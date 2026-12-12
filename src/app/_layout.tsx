@@ -20,6 +20,7 @@ import { LaunchNotice } from '@/features/settings/components/launch-notice';
 import { LockGate } from '@/features/settings/components/lock-gate';
 import { CookbookScreen } from '@/features/nutrition/components/cookbook-screen';
 import { PlannerScreen } from '@/features/nutrition/components/planner-screen';
+import { ScanScreen } from '@/features/nutrition/components/scan-screen';
 import { SettingsScreen } from '@/features/settings/components/settings-screen';
 import { ChartsScreen } from '@/features/trends/components/charts-screen';
 import { SetupScreen } from '@/features/settings/components/setup-screen';
@@ -106,6 +107,7 @@ function ThemedApp() {
         <ChartsScreen />
         <CookbookScreen />
         <PlannerScreen />
+        <ScanScreen />
         <SettingsScreen />
         <SetupScreen />
         <MetricPickerSheet />

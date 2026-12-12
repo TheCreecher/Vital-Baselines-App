@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
 
@@ -19,6 +19,7 @@ import { ServingSummary } from '@/features/nutrition/components/serving-summary'
 import { useRecipeEditor } from '@/features/nutrition/hooks/use-recipe-editor';
 import { netCarbs, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Recipe, RecipeIngredient, SavedMeal } from '@/features/nutrition/types/nutrition';
+import { useNutritionUIStore } from '@/features/nutrition/store/nutrition-ui-store';
 import { trimNumber } from '@/lib/units';
 
 type RecipeEditorProps = {
@@ -36,6 +37,11 @@ const amountText = (i: RecipeIngredient) => (i.amount !== undefined ? `${trimNum
 
 export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onClose }: RecipeEditorProps) {
   const e = useRecipeEditor(profileID, recipe, pending);
+  const openScan = useNutritionUIStore((st) => st.openScan);
+  const show = (p: Panel) => {
+    Keyboard.dismiss();
+    setPanel(p);
+  };
   const rule = useNutritionStore((s) => s.netCarbRule);
   const saved = useNutritionStore((s) => s.saved).filter((s) => s.profileID === profileID);
   const [panel, setPanel] = useState<Panel>(null);
@@ -54,6 +60,8 @@ export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onCl
     <View className="flex-1">
       <OverlayHeader title={recipe ? 'Edit recipe' : 'New recipe'} subtitle="Saved only on this phone" onBack={onBack} onClose={onClose} closeLabel="Close cookbook" />
       <KeyboardAwareScrollView bottomOffset={96} keyboardShouldPersistTaps="handled" className="flex-1" contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6">
+        {/* Android gives focus back to the first focusable view when a sheet closes; this keeps it off Recipe name. */}
+        <View focusable accessible={false} importantForAccessibility="no" className="h-0" />
         <View className="gap-3">
           <FieldInput label="Recipe name" value={e.name} onChangeText={e.setName} placeholder="e.g. Chipotle chicken bowls" />
           <View className="flex-row gap-2">
@@ -70,7 +78,10 @@ export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onCl
                   key={i.id}
                   title={i.name}
                   subtitle={`${amountText(i)}${Math.round(i.calories)} cal · ${trimNumber(i.protein, 1)} g protein · ${trimNumber(netCarbs(i, rule), 1)} g net`}
-                  onPress={() => setEditing(i)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setEditing(i);
+                  }}
                 />
               ))}
             </Card>
@@ -78,15 +89,23 @@ export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onCl
             <Text className="text-sm text-muted">No ingredients yet. Add them below; the totals update as you go.</Text>
           )}
           <Card list>
-            <ListRow title="Type it in" subtitle="Name, amount and nutrients" left={<IconBadge icon="pencil-outline" tint="violet" size="sm" />} onPress={() => setPanel('manual')} />
-            <ListRow title="Paste text" subtitle="A label or nutrition table, read on this phone" left={<IconBadge icon="clipboard-text-outline" tint="mint" size="sm" />} onPress={() => setPanel('paste')} />
+            <ListRow title="Type it in" subtitle="Name, amount and nutrients" left={<IconBadge icon="pencil-outline" tint="violet" size="sm" />} onPress={() => show('manual')} />
+            <ListRow title="Paste text" subtitle="A label or nutrition table, read on this phone" left={<IconBadge icon="clipboard-text-outline" tint="mint" size="sm" />} onPress={() => show('paste')} />
             <ListRow
               title="From preset"
               subtitle={saved.length > 0 ? 'A meal you saved before' : 'No saved meals yet'}
               left={<IconBadge icon="bookmark-outline" tint="indigo" size="sm" />}
-              onPress={saved.length > 0 ? () => setPanel('presets') : undefined}
+              onPress={saved.length > 0 ? () => show('presets') : undefined}
             />
-            <ListRow title="Scan label" subtitle="Read a Nutrition Facts photo" left={<IconBadge icon="barcode-scan" tint="inset" size="sm" />} right={<Text className="text-xs font-medium text-muted">Coming soon</Text>} />
+            <ListRow
+              title="Scan label"
+              subtitle="Photograph a Nutrition Facts panel, read on this phone"
+              left={<IconBadge icon="barcode-scan" tint="amber" size="sm" />}
+              onPress={() => {
+                Keyboard.dismiss();
+                openScan({ mode: 'ingredient', profileID, onIngredient: e.upsert });
+              }}
+            />
           </Card>
         </Section>
 

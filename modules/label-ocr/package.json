@@ -1,0 +1,10 @@
+{
+  "name": "label-ocr",
+  "version": "0.8.0",
+  "description": "Reads the text of a label photo on the device (Apple Vision on iOS, bundled ML Kit on Android).",
+  "license": "UNLICENSED",
+  "author": "Vital Baselines",
+  "homepage": "https://vitalbaselines.app",
+  "main": "index.ts",
+  "private": true
+}

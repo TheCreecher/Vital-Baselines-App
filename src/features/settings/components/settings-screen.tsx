@@ -28,7 +28,7 @@ import { ensureProfileID, useActiveProfile, useProfileStore } from '@/features/p
 import { loadSampleData, removeSampleData } from '@/features/seed/sample-data';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { legacyKeys } from '@/features/selection/utils/pick-catalog';
-import { DEFAULT_APP_NAME, displayName, PURPOSES, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
+import { DEFAULT_APP_NAME, displayName, PURPOSES, useNoticeHidden, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
 import { diagnosticText } from '@/features/settings/utils/diagnostics';
 import { cn } from '@/lib/cn';
 import { confirmDelete } from '@/lib/confirm';
@@ -73,6 +73,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const lockEnabled = usePrefsStore((p) => p.lockEnabled);
   const openSetup = useUIStore((u) => u.openSetup);
   const openNotice = useUIStore((u) => u.openNotice);
+  const noticeHidden = useNoticeHidden();
   const openMetricPicker = useUIStore((u) => u.openMetricPicker);
   const openDailyForm = useUIStore((u) => u.openDailyForm);
   const switchTheme = useThemeSwitch();
@@ -168,13 +169,13 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           <Card list>
             <ToggleRow label="App lock" body="Ask for your fingerprint, face or passcode when the app opens and before exports." value={lockEnabled} onChange={(v) => void toggleAppLock(v)} />
             <ToggleRow
-              label="Show data notice on launch"
-              body="The privacy, backup and not-medical-advice notice each time the app opens."
-              value={!s.hideLaunchNotice}
+              label="Show opening notice on launch"
+              body="The record-keeping, emergency, 988 and backup notice each time the app opens. Turning it off lasts until the next app update."
+              value={!noticeHidden}
               onChange={(v) => s.setHideLaunchNotice(!v)}
             />
             <ListRow
-              title="View data & privacy notice"
+              title="View opening notice"
               onPress={() => {
                 onClose();
                 openNotice();

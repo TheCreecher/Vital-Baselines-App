@@ -26,6 +26,8 @@ type PasteReviewSheetProps = {
   source: 'paste' | 'ocr';
   onClose: () => void;
   onBack?: () => void;
+  /** Called after a meal or ingredient is saved, instead of onClose (Scan label also discards its photo). */
+  onSaved?: () => void;
   profileID: string;
   slots: MealSlot[];
   slotID?: string;
@@ -41,19 +43,22 @@ export function PasteReviewSheet(props: PasteReviewSheetProps) {
   return <ReviewBody {...props} text={props.text} />;
 }
 
-function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, defaultAt, mode = 'meal', onAddToRecipe }: PasteReviewSheetProps & { text: string }) {
+function ReviewBody({ text, source, onClose, onBack, onSaved, profileID, slots, slotID, defaultAt, mode = 'meal', onAddToRecipe }: PasteReviewSheetProps & { text: string }) {
   const r = usePasteReview(text, profileID);
   const addMeal = useNutritionStore((s) => s.addMeal);
   const addSaved = useNutritionStore((s) => s.addSaved);
-  const [name, setName] = useState(r.result.serving.label ? `Pasted food (${r.result.serving.label})` : 'Pasted food');
+  const fallback = source === 'ocr' ? 'Scanned food' : 'Pasted food';
+  const [name, setName] = useState(r.result.serving.label ? `${fallback} (${r.result.serving.label})` : fallback);
   const [slot, setSlot] = useState(slotID ?? slots[0]?.id ?? '');
   const [at, setAt] = useState(defaultAt);
   const [savedPreset, setSavedPreset] = useState(false);
   const columns = r.result.columns.filter((c) => c.kind !== 'dv');
   const { nutrients, base, flags, count } = r.out;
-  const label = name.trim() || 'Pasted food';
+  const label = name.trim() || fallback;
   const m = r.review.multiplier;
   const empty = count === 0;
+  const fromPhoto = source === 'ocr';
+  const done = onSaved ?? onClose;
 
   const log = () => {
     const now = new Date().toISOString();
@@ -71,13 +76,13 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
       updatedAt: now,
     });
     Presets.System.notificationSuccess();
-    onClose();
+    done();
   };
 
   const asIngredient = () => {
     if (!onAddToRecipe) return;
     const s = r.result.serving;
-    const plain = label === 'Pasted food' && s.label ? s.label : label;
+    const plain = label === fallback && s.label ? s.label : label;
     onAddToRecipe({
       ...nutrients,
       id: uid('ing'),
@@ -88,7 +93,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
       flags,
     });
     Presets.System.notificationSuccess();
-    onClose();
+    done();
   };
   const isIngredient = mode === 'ingredient';
 
@@ -103,7 +108,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
       open
       onClose={onClose}
       title="Check what was read"
-      subtitle="Read on this phone from your text. Check each number against the label; nothing is saved until you choose below."
+      subtitle={`Read on this phone from your ${fromPhoto ? 'photo' : 'text'}. Check each number against the label; nothing is saved until you choose below.`}
       footer={
         isIngredient ? (
           <MintButton label={empty ? 'Nothing to add yet' : `Add as ingredient · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={asIngredient} disabled={empty} />
@@ -111,7 +116,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
           <MintButton label={empty ? 'Nothing to log yet' : `Log as meal · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={log} disabled={empty} />
         )
       }>
-      <FieldInput label={isIngredient ? 'Ingredient' : 'Name'} value={name} onChangeText={setName} placeholder="Pasted food" />
+      <FieldInput label={isIngredient ? 'Ingredient' : 'Name'} value={name} onChangeText={setName} placeholder={fallback} />
       {isIngredient ? null : (
       <View className="gap-2">
         <Text className="text-xs text-muted">Slot</Text>
@@ -186,7 +191,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
           </Card>
         </View>
       ) : (
-        <Text className="text-sm text-muted">No nutrient amounts were found in this text. Map a line below, or go back and paste a different text.</Text>
+        <Text className="text-sm text-muted">No nutrient amounts were found in this {fromPhoto ? 'photo' : 'text'}. Map a line below, or go back and {fromPhoto ? 'retake the photo' : 'paste a different text'}.</Text>
       )}
 
       {r.derived.length > 0 ? (
@@ -222,10 +227,11 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
         />
       </View>
       {savedPreset ? <Text className="text-xs text-mint">Saved at 1 serving. Find it under From preset or Saved meals.</Text> : null}
-      {onBack ? <MintButton label="Back to the text" icon="arrow-left" variant="ghost" onPress={onBack} /> : null}
+      {onBack ? <MintButton label={fromPhoto ? 'Back to the photo' : 'Back to the text'} icon="arrow-left" variant="ghost" onPress={onBack} /> : null}
       <Text className="text-xs text-dim">
-        Informational record only. Values come from the text you pasted and may contain reading errors; this is not medical or dietary advice.
+        Informational record only. Values come from the {fromPhoto ? 'photo you scanned' : 'text you pasted'} and may contain reading errors; this is not medical or dietary advice.
       </Text>
+      <View className="h-20" />
     </Sheet>
   );
 }

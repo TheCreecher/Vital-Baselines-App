@@ -1,4 +1,3 @@
-import { Text } from 'react-native';
 
 import { Card } from '@/components/card';
 import { IconBadge } from '@/components/icon-badge';
@@ -14,9 +13,8 @@ type AddMenuSheetProps = {
   hasPresets: boolean;
 };
 
-const soon = <Text className="text-xs font-medium text-muted">Coming soon</Text>;
 
-/** Every way to add food to the day. Scan label arrives in a later update. */
+/** Every way to add food to the day. */
 export function AddMenuSheet({ open, onClose, onPick, hasPresets }: AddMenuSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Add food" subtitle="Everything is read on this phone. Nothing is sent anywhere.">
@@ -35,7 +33,7 @@ export function AddMenuSheet({ open, onClose, onPick, hasPresets }: AddMenuSheet
           left={<IconBadge icon="bookmark-outline" tint="indigo" size="sm" />}
           onPress={hasPresets ? () => onPick('preset') : undefined}
         />
-        <ListRow title="Scan label" subtitle="Read a Nutrition Facts photo" left={<IconBadge icon="barcode-scan" tint="inset" size="sm" />} right={soon} />
+        <ListRow title="Scan label" subtitle="Photograph a Nutrition Facts panel" left={<IconBadge icon="barcode-scan" tint="amber" size="sm" />} onPress={() => onPick('scan')} />
         <ListRow title="From recipe" subtitle="Log servings of a Cookbook recipe" left={<IconBadge icon="chef-hat" tint="mint" size="sm" />} onPress={() => onPick('recipe')} />
       </Card>
     </Sheet>

@@ -36,6 +36,7 @@ import {
   DEFAULT_PURPOSES,
   displayName,
   PURPOSES,
+  useNoticeDue,
   useSettingsStore,
   useUIStore,
 } from "@/features/settings/store/settings-store";
@@ -72,12 +73,26 @@ type Step = "purpose" | "profile" | "metrics" | "daily";
  * First launch: step 1 picks what to track, step 2 creates the profile. Nothing is saved until
  * the profile step finishes. Reopened from Settings with a profile already saved, it edits purposes only.
  */
+/** Setup opens only after the opening notice is read; iOS shows one Modal at a time, so it waits for the notice's fade. */
+const AFTER_NOTICE_MS = 450;
+
 export function SetupScreen() {
   const onboarded = useSettingsStore((s) => s.onboarded);
   const hasProfile = useProfileStore((s) => s.profiles.length > 0);
   const setupOpen = useUIStore((s) => s.setupOpen);
+  const noticeOpen = useUIStore((s) => s.noticeOpen);
   const metricsPending = useSettingsStore((s) => s.metricsPending);
-  const visible = !onboarded || !hasProfile || setupOpen || metricsPending;
+  const blocked = useNoticeDue() || noticeOpen;
+  const [ready, setReady] = useState(!blocked);
+  useEffect(() => {
+    if (blocked) {
+      setReady(false);
+      return;
+    }
+    const t = setTimeout(() => setReady(true), AFTER_NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [blocked]);
+  const visible = ready && (!onboarded || !hasProfile || setupOpen || metricsPending);
   const close = useUIStore((s) => s.closeSetup);
   const { theme } = useUniwind();
   const inWindow = Platform.OS === "android";

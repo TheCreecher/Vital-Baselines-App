@@ -2,15 +2,18 @@
   "expo": {
     "name": "Vital Baselines",
     "slug": "expo-base",
-    "version": "0.5.5",
+    "version": "0.8.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "expobase",
     "userInterfaceStyle": "automatic",
-    "ios": {},
+    "ios": {
+      "buildNumber": "800"
+    },
     "android": {
       "package": "app.newly.preview",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 800
     },
     "web": {
       "output": "single",
@@ -49,7 +52,15 @@
           "faceIDPermission": "Vital Baselines uses Face ID to protect your health exports."
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Vital Baselines opens the photo you pick of a Nutrition Facts label so it can read the numbers on this phone.",
+          "cameraPermission": "Vital Baselines uses the camera to photograph a Nutrition Facts label so it can read the numbers on this phone.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

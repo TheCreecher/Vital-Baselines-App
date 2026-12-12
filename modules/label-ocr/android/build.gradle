@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.labelocr'
+version = '0.8.0'
+
+android {
+  namespace "expo.modules.labelocr"
+  defaultConfig {
+    versionCode 1
+    versionName '0.8.0'
+  }
+}
+
+dependencies {
+  // The bundled Latin model: it ships inside the app, so reading never downloads a model.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

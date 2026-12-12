@@ -1,61 +1,55 @@
-import { useEffect, useState } from 'react';
-import { Modal, ScrollView, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Modal, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 
 import { Icon, type IconName } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
 import { pressHaptic } from '@/components/pressable';
 import { applyPalette, Palette } from '@/constants/theme';
-import { useProfileStore } from '@/features/profile/store/profile-store';
-import { displayName, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
+import { displayName, useNoticeDue, useNoticeHidden, useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
+import { APP_VERSION } from '@/lib/app-version';
 
-/** Wait after setup closes: iOS presents one Modal at a time, so opening the notice during setup's fade left an invisible Modal swallowing every touch. */
-const AFTER_SETUP_MS = 500;
+type Point = { icon: IconName; color: string; title: string; body: string };
 
-const POINTS: { icon: IconName; title: string; body: string }[] = [
-  {
-    icon: 'cellphone-lock',
-    title: 'Your data stays on this phone',
-    body: '100% of what you enter is saved in a local database on this device. There is no server and no cloud copy, and nobody, including the developer, can see or reach it.',
-  },
-  {
-    icon: 'backup-restore',
-    title: 'No recovery without your own backup',
-    body: 'If this phone is lost, wiped or broken, your history is gone unless you saved a JSON backup yourself. Make one from the Reports tab and keep it somewhere safe.',
-  },
-  {
-    icon: 'calculator-variant-outline',
-    title: 'A logbook and calculator, not medical advice',
-    body: 'This app stores the numbers you type and does plain arithmetic on them. It does not give medical advice, diagnose or treat anything. Talk to your clinician about your results.',
-  },
-];
+const dial = (url: string) => {
+  pressHaptic();
+  void Linking.openURL(url).catch(() => undefined);
+};
 
-/** Privacy and data notice shown on every launch until "I Understand"; reopenable from Settings. */
+/**
+ * The opening notice, shown on every launch before setup and before the app, until "I Understand".
+ * "Don't show again" lasts for this version and build only, so it reappears after each update.
+ * Reopenable from Settings.
+ */
 export function LaunchNotice() {
   const { theme } = useUniwind();
   applyPalette(theme === 'light' ? 'light' : 'dark');
-  const hide = useSettingsStore((s) => s.hideLaunchNotice);
-  const setHide = useSettingsStore((s) => s.setHideLaunchNotice);
-  const appName = useSettingsStore((s) => s.appName);
-  const acked = useUIStore((s) => s.noticeAcked);
+  const due = useNoticeDue();
   const reopened = useUIStore((s) => s.noticeOpen);
-  const ack = useUIStore((s) => s.ackNotice);
-  const onboarded = useSettingsStore((s) => s.onboarded);
-  const hasProfile = useProfileStore((s) => s.profiles.length > 0);
-  const setupOpen = useUIStore((s) => s.setupOpen);
-  const metricsPending = useSettingsStore((s) => s.metricsPending);
-  const setupVisible = !onboarded || !hasProfile || setupOpen || metricsPending;
-  const [clear, setClear] = useState(!setupVisible);
-  useEffect(() => {
-    if (setupVisible) {
-      setClear(false);
-      return;
-    }
-    const t = setTimeout(() => setClear(true), AFTER_SETUP_MS);
-    return () => clearTimeout(t);
-  }, [setupVisible]);
-  const visible = clear && !setupVisible && (reopened || (!hide && !acked));
+  const visible = due || reopened;
   if (!visible) return null;
+  return <NoticeBody />;
+}
+
+function NoticeBody() {
+  const appName = displayName(useSettingsStore((s) => s.appName));
+  const hidden = useNoticeHidden();
+  const setHide = useSettingsStore((s) => s.setHideLaunchNotice);
+  const ack = useUIStore((s) => s.ackNotice);
+  const [skip, setSkip] = useState(hidden);
+
+  const top: Point = {
+    icon: 'notebook-outline',
+    color: Palette.sky,
+    title: 'Personal record-keeping only',
+    body: `${appName} records, organizes, charts and prepares information you enter. It is not a medical device and does not give medical advice. It is not for diagnosing, treating, curing or preventing any condition.`,
+  };
+  const local: Point = {
+    icon: 'cellphone-lock',
+    color: Palette.mint,
+    title: 'Stays on this phone',
+    body: 'Your records are saved only on this device, with no cloud account needed. Export a JSON backup before each update (Reports > Export JSON) and keep it somewhere safe.',
+  };
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => undefined}>
@@ -65,26 +59,62 @@ export function LaunchNotice() {
             <Icon name="shield-check-outline" size={26} color={Palette.sky} />
             <View className="flex-1">
               <Text className="text-lg font-semibold text-foreground">Before you start</Text>
-              <Text className="text-xs text-muted">How {displayName(appName)} handles your data</Text>
+              <Text className="text-xs text-muted">
+                {appName} {APP_VERSION}
+              </Text>
             </View>
           </View>
           <ScrollView contentContainerClassName="gap-4" className="shrink">
-            {POINTS.map((p) => (
-              <View key={p.title} className="flex-row gap-3">
-                <Icon name={p.icon} size={20} color={Palette.sky} />
+            <PointRow p={top} />
+
+            <View className="gap-3 rounded-2xl border border-rose/50 bg-rose/10 p-4">
+              <View className="flex-row gap-3">
+                <Icon name="alarm-light-outline" size={20} color={Palette.rose} />
                 <View className="flex-1 gap-0.5">
-                  <Text className="text-sm font-semibold text-foreground">{p.title}</Text>
-                  <Text className="text-sm text-muted">{p.body}</Text>
+                  <Text className="text-sm font-semibold text-foreground">In a medical emergency, call 911</Text>
+                  <Text className="text-sm text-muted">Call 911 or your local emergency number right away. This app cannot help in an emergency.</Text>
                 </View>
               </View>
-            ))}
+              <MintButton label="Call 911" icon="phone" variant="ghost" onPress={() => dial('tel:911')} />
+            </View>
+
+            <View className="gap-3 rounded-2xl border border-violet/50 bg-violet/10 p-4">
+              <View className="flex-row gap-3">
+                <Icon name="hand-heart-outline" size={20} color={Palette.violet} />
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-sm font-semibold text-foreground">Feeling hopeless, overwhelmed or alone?</Text>
+                  <Text className="text-sm text-muted">
+                    Call or text 988, the U.S. Suicide & Crisis Lifeline. It is free and confidential. Help is available, and you are still wanted and needed.
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row gap-2">
+                <MintButton label="Call 988" icon="phone" variant="ghost" onPress={() => dial('tel:988')} className="flex-1" />
+                <MintButton label="Text 988" icon="message-text-outline" variant="ghost" onPress={() => dial('sms:988')} className="flex-1" />
+              </View>
+            </View>
+
+            <PointRow p={local} />
+            {Platform.OS === 'android' ? (
+              <PointRow
+                p={{
+                  icon: 'text-recognition',
+                  color: Palette.amber,
+                  title: 'Scan label on Android',
+                  body: "Scan label reads photos with Google's ML Kit, built into the app. ML Kit sends Google usage and performance metrics. Nothing else in the app goes online.",
+                }}
+              />
+            ) : null}
           </ScrollView>
           <View className="flex-row items-center gap-3 rounded-2xl bg-inset px-4 py-3">
-            <Text className="flex-1 text-sm text-foreground">{"Don't show again on launch"}</Text>
+            <View className="flex-1 gap-0.5">
+              <Text className="text-sm text-foreground">{"Don't show again"}</Text>
+              <Text className="text-xs text-muted">Until the next app update</Text>
+            </View>
             <Switch
-              accessibilityLabel="Don't show again on launch"
-              value={hide}
-              onValueChange={setHide}
+              accessibilityLabel="Don't show again until the next app update"
+              value={skip}
+              onValueChange={setSkip}
               trackColor={{ true: Palette.sky, false: Palette.border }}
               thumbColor={Palette.white}
               ios_backgroundColor={Palette.border}
@@ -95,11 +125,24 @@ export function LaunchNotice() {
             icon="check"
             onPress={() => {
               pressHaptic();
+              setHide(skip);
               ack();
             }}
           />
         </View>
       </View>
     </Modal>
+  );
+}
+
+function PointRow({ p }: { p: Point }) {
+  return (
+    <View className="flex-row gap-3">
+      <Icon name={p.icon} size={20} color={p.color} />
+      <View className="flex-1 gap-0.5">
+        <Text className="text-sm font-semibold text-foreground">{p.title}</Text>
+        <Text className="text-sm text-muted">{p.body}</Text>
+      </View>
+    </View>
   );
 }
