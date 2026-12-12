@@ -11,7 +11,7 @@ import type { NetCarbRule, SugarAlcoholMode } from '@/features/nutrition/types/n
 import { DEFAULT_NET_CARB_RULE, describeRule } from '@/features/nutrition/utils/net-carbs';
 import { parseNumber, trimNumber } from '@/lib/units';
 
-type NetCarbSheetProps = { open: boolean; onClose: () => void };
+type NetCarbSheetProps = { open: boolean; onClose: () => void; onAliases?: () => void };
 
 export function NetCarbSheet(props: NetCarbSheetProps) {
   if (!props.open) return null;
@@ -20,7 +20,7 @@ export function NetCarbSheet(props: NetCarbSheetProps) {
 
 const pct = (v: number) => trimNumber(v * 100, 0);
 
-function NetCarbBody({ open, onClose }: NetCarbSheetProps) {
+function NetCarbBody({ open, onClose, onAliases }: NetCarbSheetProps) {
   const current = useNutritionStore((s) => s.netCarbRule) ?? DEFAULT_NET_CARB_RULE;
   const setRule = useNutritionStore((s) => s.setNetCarbRule);
   const [fiber, setFiber] = useState(current.subtractFiber);
@@ -69,6 +69,7 @@ function NetCarbBody({ open, onClose }: NetCarbSheetProps) {
             }}
           />
           <MintButton label="Reset to defaults" icon="restore" variant="ghost" onPress={resetDefaults} />
+          {onAliases ? <MintButton label="Remembered paste aliases" icon="tag-text-outline" variant="ghost" onPress={onAliases} /> : null}
         </View>
       }>
       <View className="flex-row items-center gap-3">

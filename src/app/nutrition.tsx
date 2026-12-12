@@ -16,6 +16,7 @@ import { MealSlotCard } from '@/features/nutrition/components/meal-slot-card';
 import { MetricTiersSheet } from '@/features/nutrition/components/metric-tiers-sheet';
 import { MicrosCard } from '@/features/nutrition/components/micros-card';
 import { NetCarbSheet } from '@/features/nutrition/components/net-carb-sheet';
+import { PasteAliasesSheet } from '@/features/nutrition/components/paste-aliases-sheet';
 import { PasteReviewSheet } from '@/features/nutrition/components/paste-review-sheet';
 import { PasteSheet } from '@/features/nutrition/components/paste-sheet';
 import { PresetPickerSheet } from '@/features/nutrition/components/preset-picker-sheet';
@@ -28,6 +29,7 @@ import { TargetsCard } from '@/features/nutrition/components/targets-card';
 import { UseSavedSheet } from '@/features/nutrition/components/use-saved-sheet';
 import { useNutritionScreen } from '@/features/nutrition/hooks/use-nutrition-screen';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
+import { useNutritionUIStore } from '@/features/nutrition/store/nutrition-ui-store';
 import type { Meal, MealSlot, SavedMeal } from '@/features/nutrition/types/nutrition';
 import { fmtDate } from '@/lib/dates';
 
@@ -37,11 +39,13 @@ interface MealEditor {
   slotID?: string;
 }
 
-type Panel = 'targets' | 'rule' | 'tiers' | 'quick' | 'recent' | 'add' | 'paste' | 'presets' | null;
+type Panel = 'targets' | 'rule' | 'tiers' | 'quick' | 'recent' | 'add' | 'paste' | 'presets' | 'aliases' | null;
 
 export default function NutritionScreen() {
   const s = useNutritionScreen();
   const deleteSaved = useNutritionStore((st) => st.deleteSaved);
+  const openCookbook = useNutritionUIStore((st) => st.openCookbook);
+  const openPlanner = useNutritionUIStore((st) => st.openPlanner);
   const [editor, setEditor] = useState<MealEditor | null>(null);
   const [slotTarget, setSlotTarget] = useState<MealSlot | 'new' | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -63,6 +67,10 @@ export default function NutritionScreen() {
     if (choice === 'paste') return setPanel('paste');
     if (choice === 'quick') return setPanel('quick');
     if (choice === 'preset') return setPanel('presets');
+    if (choice === 'recipe') {
+      setPanel(null);
+      openCookbook({ forLog: true });
+    }
   };
 
   return (
@@ -105,6 +113,10 @@ export default function NutritionScreen() {
       <View className="flex-row gap-2">
         <MintButton label="Add a meal" icon="plus" variant="indigo" onPress={() => setPanel('add')} className="flex-1" />
         <MintButton label="Add slot" icon="playlist-plus" variant="ghost" onPress={() => setSlotTarget('new')} />
+      </View>
+      <View className="flex-row gap-2">
+        <MintButton label="Cookbook" sublabel="Recipes" icon="chef-hat" variant="ghost" onPress={() => openCookbook()} className="flex-1" />
+        <MintButton label="Meal planner" sublabel="Week ahead" icon="calendar-week" variant="ghost" onPress={() => openPlanner()} className="flex-1" />
       </View>
       <HydrationCard />
       <SavedMealsCard saved={s.saved} onUse={setUsing} onDelete={deleteSaved} />
@@ -159,6 +171,7 @@ export default function NutritionScreen() {
         slots={slots}
         slotID={nextSlot?.id}
         defaultAt={s.timeOnDay(nextSlot)}
+        onAddToRecipe={(ingredient) => openCookbook({ ingredient })}
       />
       <PresetPickerSheet
         open={panel === 'presets'}
@@ -169,7 +182,8 @@ export default function NutritionScreen() {
           setUsing(saved);
         }}
       />
-      <NetCarbSheet open={panel === 'rule'} onClose={close} />
+      <NetCarbSheet open={panel === 'rule'} onClose={close} onAliases={() => setPanel('aliases')} />
+      <PasteAliasesSheet open={panel === 'aliases'} profileID={s.profile.id} onClose={close} />
       <MetricTiersSheet open={panel === 'tiers'} onClose={close} />
       <SlotSheet target={slotTarget} profileID={s.profile.id} onClose={() => setSlotTarget(null)} onAddMeal={(slot) => setEditor({ slotID: slot.id })} />
       <TargetsSheet open={panel === 'targets'} onClose={close} profileID={s.profile.id} targets={s.targets} />

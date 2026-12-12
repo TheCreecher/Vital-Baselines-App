@@ -18,6 +18,8 @@ import { MetricPickerSheet } from '@/features/selection/components/metric-picker
 import { DailyFormSheet } from '@/features/log/components/daily-form-sheet';
 import { LaunchNotice } from '@/features/settings/components/launch-notice';
 import { LockGate } from '@/features/settings/components/lock-gate';
+import { CookbookScreen } from '@/features/nutrition/components/cookbook-screen';
+import { PlannerScreen } from '@/features/nutrition/components/planner-screen';
 import { SettingsScreen } from '@/features/settings/components/settings-screen';
 import { ChartsScreen } from '@/features/trends/components/charts-screen';
 import { SetupScreen } from '@/features/settings/components/setup-screen';
@@ -102,6 +104,8 @@ function ThemedApp() {
         </View>
         <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
         <ChartsScreen />
+        <CookbookScreen />
+        <PlannerScreen />
         <SettingsScreen />
         <SetupScreen />
         <MetricPickerSheet />

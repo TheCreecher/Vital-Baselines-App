@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Meal, NetCarbRule, Nutrients, NutritionState, Targets } from '@/features/nutrition/types/nutrition';
+import type { Meal, NetCarbRule, Nutrients, NutritionState, PlannedMeal, Recipe, Targets } from '@/features/nutrition/types/nutrition';
 import { POLYOL_KEYS } from '@/features/nutrition/utils/metric-catalog';
 import { computeNetCarbs, DEFAULT_NET_CARB_RULE, fiberOf, sugarAlcoholTotal } from '@/features/nutrition/utils/net-carbs';
+import { scaleNutrients } from '@/features/nutrition/utils/scale';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
@@ -44,6 +45,48 @@ export const useNutritionStore = create<NutritionState>()(
   persist(
     (set, get) => ({
       meals: [],
+      recipes: [],
+      addRecipe: (recipe) => {
+        const id = uid('rc');
+        const now = new Date().toISOString();
+        set({ recipes: [...(get().recipes ?? []), { ...recipe, id, createdAt: now, updatedAt: now }] });
+        return id;
+      },
+      updateRecipe: (id, patch) => {
+        const now = new Date().toISOString();
+        set({ recipes: (get().recipes ?? []).map((r) => (r.id === id ? { ...r, ...patch, updatedAt: now } : r)) });
+      },
+      // Plans keep their own copy of the nutrients, so deleting a recipe leaves them readable.
+      deleteRecipe: (id) => set({ recipes: (get().recipes ?? []).filter((r) => r.id !== id) }),
+      plans: [],
+      addPlan: (plan) => {
+        const id = uid('pl');
+        const now = new Date().toISOString();
+        set({ plans: [...(get().plans ?? []), { ...plan, id, status: 'planned', createdAt: now, updatedAt: now }] });
+        return id;
+      },
+      updatePlan: (id, patch) => {
+        const now = new Date().toISOString();
+        set({ plans: (get().plans ?? []).map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now } : p)) });
+      },
+      deletePlan: (id) => set({ plans: (get().plans ?? []).filter((p) => p.id !== id) }),
+      logPlan: (id, eatenAt, slotID) => {
+        const plan = (get().plans ?? []).find((p) => p.id === id);
+        if (!plan) return undefined;
+        const total = scaleNutrients(plan.nutrients, plan.servings);
+        const mealID = get().addMeal({
+          ...total,
+          profileID: plan.profileID,
+          slotID: slotID ?? plan.slotID,
+          name: plan.name,
+          eatenAt: eatenAt.toISOString(),
+          notes: plan.notes,
+          source: plan.sourceKind === 'recipe' ? 'recipe' : 'plan',
+          serving: { label: 'serving', multiplier: plan.servings, base: plan.nutrients },
+        });
+        get().updatePlan(id, { status: 'logged', mealID, slotID: slotID ?? plan.slotID });
+        return mealID;
+      },
       netCarbRule: DEFAULT_NET_CARB_RULE,
       tiers: {},
       // A fresh meals array makes every screen that derives net carbs from meals recompute.
@@ -119,7 +162,7 @@ export const useNutritionStore = create<NutritionState>()(
     {
       name: 'vl-nutrition',
       storage: createJSONStorage(() => sqliteStorage),
-      version: 1,
+      version: 2,
       // Runs on launch and on every restored backup. Adds the new fields; never changes a logged value.
       migrate: (persisted, from) => migrateNutrition(persisted, from) as unknown as NutritionState,
     },
@@ -128,19 +171,23 @@ export const useNutritionStore = create<NutritionState>()(
 
 interface PersistedNutrition {
   meals?: Meal[];
+  recipes?: Recipe[];
+  plans?: PlannedMeal[];
   [k: string]: unknown;
 }
 
 export function migrateNutrition(persisted: unknown, from: number): PersistedNutrition {
   const state = (persisted ?? {}) as PersistedNutrition;
-  if (from >= 1) return state;
+  // Version 2 adds the cookbook and planner; a backup from before them restores with both empty.
+  const withPhase3 = (st: PersistedNutrition): PersistedNutrition => ({ ...st, recipes: st.recipes ?? [], plans: st.plans ?? [] });
+  if (from >= 1) return withPhase3(state);
   const meals = (state.meals ?? []).map((m) => ({
     ...m,
     createdAt: m.createdAt ?? m.eatenAt,
     updatedAt: m.updatedAt ?? m.eatenAt,
     source: m.source ?? 'manual',
   }));
-  return { ...state, meals, netCarbRule: state.netCarbRule ?? DEFAULT_NET_CARB_RULE, tiers: state.tiers ?? {} };
+  return withPhase3({ ...state, meals, netCarbRule: state.netCarbRule ?? DEFAULT_NET_CARB_RULE, tiers: state.tiers ?? {} });
 }
 
 /** Micros with the calculated ones filled: sugar alcohols at least their subtypes, natural sugars = total − added. */

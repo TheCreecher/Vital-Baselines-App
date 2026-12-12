@@ -16,7 +16,7 @@ type AddMenuSheetProps = {
 
 const soon = <Text className="text-xs font-medium text-muted">Coming soon</Text>;
 
-/** Every way to add food to the day. Scan label and From recipe arrive in later updates. */
+/** Every way to add food to the day. Scan label arrives in a later update. */
 export function AddMenuSheet({ open, onClose, onPick, hasPresets }: AddMenuSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Add food" subtitle="Everything is read on this phone. Nothing is sent anywhere.">
@@ -36,7 +36,7 @@ export function AddMenuSheet({ open, onClose, onPick, hasPresets }: AddMenuSheet
           onPress={hasPresets ? () => onPick('preset') : undefined}
         />
         <ListRow title="Scan label" subtitle="Read a Nutrition Facts photo" left={<IconBadge icon="barcode-scan" tint="inset" size="sm" />} right={soon} />
-        <ListRow title="From recipe" subtitle="Log a portion of a recipe" left={<IconBadge icon="chef-hat" tint="inset" size="sm" />} right={soon} />
+        <ListRow title="From recipe" subtitle="Log servings of a Cookbook recipe" left={<IconBadge icon="chef-hat" tint="mint" size="sm" />} onPress={() => onPick('recipe')} />
       </Card>
     </Sheet>
   );

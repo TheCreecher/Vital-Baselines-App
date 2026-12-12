@@ -15,8 +15,9 @@ import { PasteUnmatched } from '@/features/nutrition/components/paste-unmatched'
 import { ServingMultiplier } from '@/features/nutrition/components/serving-multiplier';
 import { usePasteReview } from '@/features/nutrition/hooks/use-paste-review';
 import { netCarbs, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
-import type { MealSlot } from '@/features/nutrition/types/nutrition';
+import type { MealSlot, RecipeIngredient } from '@/features/nutrition/types/nutrition';
 import { trimNumber } from '@/lib/units';
+import { uid } from '@/lib/uid';
 
 type PasteReviewSheetProps = {
   /** The text to read. Null keeps the sheet closed. */
@@ -29,6 +30,10 @@ type PasteReviewSheetProps = {
   slots: MealSlot[];
   slotID?: string;
   defaultAt: Date;
+  /** 'ingredient' is the recipe editor: the values become one ingredient instead of a meal. */
+  mode?: 'meal' | 'ingredient';
+  /** Receives the reviewed values as a recipe ingredient (the editor's add, or "Add to recipe" on Nutrition). */
+  onAddToRecipe?: (ingredient: RecipeIngredient) => void;
 };
 
 export function PasteReviewSheet(props: PasteReviewSheetProps) {
@@ -36,7 +41,7 @@ export function PasteReviewSheet(props: PasteReviewSheetProps) {
   return <ReviewBody {...props} text={props.text} />;
 }
 
-function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, defaultAt }: PasteReviewSheetProps & { text: string }) {
+function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, defaultAt, mode = 'meal', onAddToRecipe }: PasteReviewSheetProps & { text: string }) {
   const r = usePasteReview(text, profileID);
   const addMeal = useNutritionStore((s) => s.addMeal);
   const addSaved = useNutritionStore((s) => s.addSaved);
@@ -69,6 +74,24 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
     onClose();
   };
 
+  const asIngredient = () => {
+    if (!onAddToRecipe) return;
+    const s = r.result.serving;
+    const plain = label === 'Pasted food' && s.label ? s.label : label;
+    onAddToRecipe({
+      ...nutrients,
+      id: uid('ing'),
+      name: plain,
+      amount: s.grams ? s.grams * m : m,
+      unit: s.grams ? 'g' : m === 1 ? 'serving' : 'servings',
+      source,
+      flags,
+    });
+    Presets.System.notificationSuccess();
+    onClose();
+  };
+  const isIngredient = mode === 'ingredient';
+
   const savePreset = () => {
     addSaved({ ...base, profileID, name: label });
     Presets.System.notificationSuccess();
@@ -82,9 +105,14 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
       title="Check what was read"
       subtitle="Read on this phone from your text. Check each number against the label; nothing is saved until you choose below."
       footer={
-        <MintButton label={empty ? 'Nothing to log yet' : `Log as meal · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={log} disabled={empty} />
+        isIngredient ? (
+          <MintButton label={empty ? 'Nothing to add yet' : `Add as ingredient · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={asIngredient} disabled={empty} />
+        ) : (
+          <MintButton label={empty ? 'Nothing to log yet' : `Log as meal · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={log} disabled={empty} />
+        )
       }>
-      <FieldInput label="Name" value={name} onChangeText={setName} placeholder="Pasted food" />
+      <FieldInput label={isIngredient ? 'Ingredient' : 'Name'} value={name} onChangeText={setName} placeholder="Pasted food" />
+      {isIngredient ? null : (
       <View className="gap-2">
         <Text className="text-xs text-muted">Slot</Text>
         <View className="flex-row flex-wrap gap-2">
@@ -93,7 +121,8 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
           ))}
         </View>
       </View>
-      <DateField label="Eaten" mode="datetime" value={at} onChange={setAt} maximumDate={new Date()} />
+      )}
+      {isIngredient ? null : <DateField label="Eaten" mode="datetime" value={at} onChange={setAt} maximumDate={new Date()} />}
 
       {columns.length > 1 ? (
         <View className="gap-2">
@@ -105,7 +134,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
           </View>
         </View>
       ) : null}
-      <ServingMultiplier serving={r.result.serving} value={m} onChange={r.setMultiplier} />
+      <ServingMultiplier serving={r.result.serving} value={m} onChange={r.setMultiplier} label={isIngredient ? 'Servings in the recipe' : 'Servings eaten'} />
 
       <View className="gap-0.5 rounded-xl bg-inset px-3 py-2.5">
         <Text className="text-sm font-semibold text-foreground">
@@ -116,7 +145,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
           {m === 1 ? '' : ` · all at × ${trimNumber(m, 2)}`}
         </Text>
       </View>
-      <CeilingPreview profileID={profileID} draft={nutrients} at={at} />
+      {isIngredient ? null : <CeilingPreview profileID={profileID} draft={nutrients} at={at} />}
 
       {r.result.notes.length > 0 ? (
         <View className="gap-1">
@@ -183,6 +212,7 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
       ) : null}
 
       <View className="gap-2">
+        {isIngredient || !onAddToRecipe ? null : <MintButton label="Add to recipe" sublabel="As an ingredient" icon="chef-hat" variant="ghost" onPress={asIngredient} disabled={empty} />}
         <MintButton
           label={savedPreset ? 'Saved as preset' : 'Save as preset'}
           icon={savedPreset ? 'bookmark-check' : 'bookmark-outline'}
@@ -190,7 +220,6 @@ function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, d
           onPress={savePreset}
           disabled={empty}
         />
-        <MintButton label="Add to recipe" sublabel="Coming soon" icon="chef-hat" variant="ghost" onPress={() => undefined} disabled />
       </View>
       {savedPreset ? <Text className="text-xs text-mint">Saved at 1 serving. Find it under From preset or Saved meals.</Text> : null}
       {onBack ? <MintButton label="Back to the text" icon="arrow-left" variant="ghost" onPress={onBack} /> : null}

@@ -10,12 +10,13 @@ type ServingMultiplierProps = {
   serving: ServingParse;
   value: number;
   onChange: (m: number) => void;
+  label?: string;
 };
 
 const PRESETS = [0.5, 1, 1.5, 2];
 
 /** Servings eaten. Every value on the review sheet scales with it; the 1x values are kept on the meal. */
-export function ServingMultiplier({ serving, value, onChange }: ServingMultiplierProps) {
+export function ServingMultiplier({ serving, value, onChange, label = 'Servings eaten' }: ServingMultiplierProps) {
   const [custom, setCustom] = useState(PRESETS.includes(value) ? '' : String(value));
   const [showCustom, setShowCustom] = useState(!PRESETS.includes(value));
   const size = [serving.label, serving.grams ? `${trimNumber(serving.grams, 1)} g` : null, serving.ml ? `${trimNumber(serving.ml, 1)} ml` : null]
@@ -24,7 +25,7 @@ export function ServingMultiplier({ serving, value, onChange }: ServingMultiplie
 
   return (
     <View className="gap-2">
-      <Text className="text-xs text-muted">Servings eaten</Text>
+      <Text className="text-xs text-muted">{label}</Text>
       {size.length > 0 || serving.perContainer ? (
         <Text className="text-xs text-dim">
           {size.length > 0 ? `Serving size: ${size.join(' · ')}` : ''}

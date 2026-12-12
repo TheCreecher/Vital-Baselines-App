@@ -51,6 +51,8 @@ export function wipeProfile(id: string): boolean {
   const n = useNutritionStore.getState();
   useNutritionStore.setState({
     meals: n.meals.filter(mine),
+    recipes: (n.recipes ?? []).filter(mine),
+    plans: (n.plans ?? []).filter(mine),
     slots: n.slots.filter(mine),
     saved: n.saved.filter(mine),
     targets: omit(n.targets, byKey),

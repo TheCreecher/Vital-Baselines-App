@@ -157,6 +157,8 @@ export function countRecords(stores: Record<string, unknown>): { label: string; 
     { label: 'Profiles', count: pick('vl-profiles', 'profiles') },
     { label: 'Log entries', count: pick('vl-log', 'entries') },
     { label: 'Meals', count: pick('vl-nutrition', 'meals') },
+    { label: 'Recipes', count: pick('vl-nutrition', 'recipes') },
+    { label: 'Planned meals', count: pick('vl-nutrition', 'plans') },
     { label: 'Lab results', count: pick('vl-labs', 'results') },
     { label: 'Medications', count: pick('vl-labs', 'meds') },
     { label: 'Chart notes', count: pick('vl-annotations', 'notes') },

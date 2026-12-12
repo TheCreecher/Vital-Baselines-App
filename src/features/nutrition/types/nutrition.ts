@@ -153,8 +153,74 @@ export interface MetricDef extends MicroDef {
   derived?: boolean;
 }
 
+export type IngredientSource = 'manual' | 'paste' | 'preset' | 'ocr';
+
+/** One ingredient of a recipe. Its nutrients are what this amount adds to the whole recipe. */
+export interface RecipeIngredient extends Nutrients {
+  id: string;
+  name: string;
+  amount?: number;
+  unit?: string;
+  source?: IngredientSource;
+  flags?: MealFlag[];
+}
+
+export interface Recipe {
+  id: string;
+  profileID: string;
+  name: string;
+  ingredients: RecipeIngredient[];
+  /** How many servings the whole recipe makes. */
+  servings: number;
+  notes?: string;
+  tags?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PlanStatus = 'planned' | 'logged' | 'skipped';
+export type PlanSourceKind = 'recipe' | 'preset' | 'manual';
+
+/**
+ * A meal prepared ahead on the planner. Kept apart from meals on purpose: nothing planned or skipped
+ * counts toward a day's totals, ceilings, the fasting timer, Dashboard, Charts or Reports.
+ */
+export interface PlannedMeal {
+  id: string;
+  profileID: string;
+  /** dayKey of the planned day. */
+  date: string;
+  slotID: string;
+  name: string;
+  sourceKind: PlanSourceKind;
+  recipeID?: string;
+  savedID?: string;
+  servings: number;
+  /** One serving's nutrients; the planned amount is this times servings. */
+  nutrients: Nutrients;
+  status: PlanStatus;
+  /** The meal logged from this plan. */
+  mealID?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type RecipeInput = Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>;
+export type PlanInput = Omit<PlannedMeal, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'mealID'>;
+
 export interface NutritionState {
   meals: Meal[];
+  recipes: Recipe[];
+  addRecipe: (recipe: RecipeInput) => string;
+  updateRecipe: (id: string, patch: Partial<RecipeInput>) => void;
+  deleteRecipe: (id: string) => void;
+  plans: PlannedMeal[];
+  addPlan: (plan: PlanInput) => string;
+  updatePlan: (id: string, patch: Partial<Omit<PlannedMeal, 'id' | 'createdAt'>>) => void;
+  deletePlan: (id: string) => void;
+  /** Logs the plan as a real meal at the given time, marks it logged and links the two. Returns the meal id. */
+  logPlan: (id: string, eatenAt: Date, slotID?: string) => string | undefined;
   netCarbRule: NetCarbRule;
   /** profileID → metric key (macro:x or micro:x) → tier the user picked. Missing keys use the catalog default. */
   tiers: Record<string, Record<string, Tier>>;
