@@ -18,13 +18,15 @@ type ScanCropProps = {
 };
 
 const MIN = 0.12;
+// Room on every side so the 44 pt corner handles never hang off the screen edge.
+const HANDLE_ROOM = 48;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** The photo fitted to the space, with a crop box: drag a corner to resize, drag inside to move. */
 export function ScanCrop({ photo, crop, onCrop, busy, error, onRotate, onRead, onReadAll }: ScanCropProps) {
   const [area, setArea] = useState({ width: 0, height: 0 });
   const start = useRef<Box>(crop);
-  const scale = Math.min(area.width / photo.width, area.height / photo.height) || 0;
+  const scale = Math.max(0, Math.min((area.width - HANDLE_ROOM) / photo.width, (area.height - HANDLE_ROOM) / photo.height)) || 0;
   const w = photo.width * scale;
   const h = photo.height * scale;
 
@@ -40,7 +42,11 @@ export function ScanCrop({ photo, crop, onCrop, busy, error, onRotate, onRead, o
         const dx = w > 0 ? e.translationX / w : 0;
         const dy = h > 0 ? e.translationY / h : 0;
         if (kind === 'move') {
-          onCrop({ ...s, x: clamp(s.x + dx, 0, 1 - s.width), y: clamp(s.y + dy, 0, 1 - s.height) });
+          onCrop({
+            ...s,
+            x: clamp(s.x + dx, 0, 1 - s.width),
+            y: clamp(s.y + dy, 0, 1 - s.height),
+          });
           return;
         }
         if (kind === 'tl') {
@@ -51,10 +57,18 @@ export function ScanCrop({ photo, crop, onCrop, busy, error, onRotate, onRead, o
           onCrop({ x, y, width: right - x, height: bottom - y });
           return;
         }
-        onCrop({ ...s, width: clamp(s.width + dx, MIN, 1 - s.x), height: clamp(s.height + dy, MIN, 1 - s.y) });
+        onCrop({
+          ...s,
+          width: clamp(s.width + dx, MIN, 1 - s.x),
+          height: clamp(s.height + dy, MIN, 1 - s.y),
+        });
       });
 
-  const onLayout = (e: LayoutChangeEvent) => setArea({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height });
+  const onLayout = (e: LayoutChangeEvent) =>
+    setArea({
+      width: e.nativeEvent.layout.width,
+      height: e.nativeEvent.layout.height,
+    });
   const left = crop.x * w;
   const top = crop.y * h;
   const cw = crop.width * w;
@@ -62,29 +76,49 @@ export function ScanCrop({ photo, crop, onCrop, busy, error, onRotate, onRead, o
 
   return (
     <View className="flex-1 gap-3 pb-safe-offset-4">
-      <View className="flex-1 items-center justify-center bg-inset" onLayout={onLayout}>
-        {scale > 0 ? (
-          <View style={{ width: w, height: h }}>
-            <Image source={{ uri: photo.uri }} className="absolute inset-0" contentFit="fill" />
-            <View pointerEvents="none" className="absolute bg-ink/60" style={{ left: 0, top: 0, width: w, height: top }} />
-            <View pointerEvents="none" className="absolute bg-ink/60" style={{ left: 0, top: top + ch, width: w, height: h - top - ch }} />
-            <View pointerEvents="none" className="absolute bg-ink/60" style={{ left: 0, top, width: left, height: ch }} />
-            <View pointerEvents="none" className="absolute bg-ink/60" style={{ left: left + cw, top, width: w - left - cw, height: ch }} />
-            <GestureDetector gesture={drag('move')}>
-              <View accessibilityLabel="Crop area. Drag to move." className="absolute border-2 border-mint" style={{ left, top, width: cw, height: ch }} />
-            </GestureDetector>
-            <GestureDetector gesture={drag('tl')}>
-              <View accessibilityLabel="Top left corner. Drag to resize." className="absolute size-11 items-center justify-center" style={{ left: left - 22, top: top - 22 }}>
-                <View className="size-5 rounded-full border-2 border-white bg-mint" />
-              </View>
-            </GestureDetector>
-            <GestureDetector gesture={drag('br')}>
-              <View accessibilityLabel="Bottom right corner. Drag to resize." className="absolute size-11 items-center justify-center" style={{ left: left + cw - 22, top: top + ch - 22 }}>
-                <View className="size-5 rounded-full border-2 border-white bg-mint" />
-              </View>
-            </GestureDetector>
-          </View>
-        ) : null}
+      <View className="flex-1 bg-inset p-6">
+        <View className="flex-1 items-center justify-center" onLayout={onLayout}>
+          {scale > 0 ? (
+            <View style={{ width: w, height: h }}>
+              <Image source={{ uri: photo.uri }} className="absolute inset-0" contentFit="fill" />
+              <View pointerEvents="none" className="absolute bg-ink/60" style={{ left: 0, top: 0, width: w, height: top }} />
+              <View
+                pointerEvents="none"
+                className="absolute bg-ink/60"
+                style={{
+                  left: 0,
+                  top: top + ch,
+                  width: w,
+                  height: h - top - ch,
+                }}
+              />
+              <View pointerEvents="none" className="absolute bg-ink/60" style={{ left: 0, top, width: left, height: ch }} />
+              <View
+                pointerEvents="none"
+                className="absolute bg-ink/60"
+                style={{
+                  left: left + cw,
+                  top,
+                  width: w - left - cw,
+                  height: ch,
+                }}
+              />
+              <GestureDetector gesture={drag('move')}>
+                <View accessibilityLabel="Crop area. Drag to move." className="absolute border-2 border-mint" style={{ left, top, width: cw, height: ch }} />
+              </GestureDetector>
+              <GestureDetector gesture={drag('tl')}>
+                <View accessibilityLabel="Top left corner. Drag to resize." className="absolute size-11 items-center justify-center" style={{ left: left - 22, top: top - 22 }}>
+                  <View className="size-5 rounded-full border-2 border-white bg-mint" />
+                </View>
+              </GestureDetector>
+              <GestureDetector gesture={drag('br')}>
+                <View accessibilityLabel="Bottom right corner. Drag to resize." className="absolute size-11 items-center justify-center" style={{ left: left + cw - 22, top: top + ch - 22 }}>
+                  <View className="size-5 rounded-full border-2 border-white bg-mint" />
+                </View>
+              </GestureDetector>
+            </View>
+          ) : null}
+        </View>
       </View>
       <View className="gap-3 px-5">
         <Text className="text-xs text-muted">Drag the corners so the box holds only the Nutrition Facts panel. Rotate until the text reads level.</Text>
