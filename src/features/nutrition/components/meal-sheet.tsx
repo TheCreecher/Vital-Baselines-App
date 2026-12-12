@@ -4,20 +4,17 @@ import { Text, View } from 'react-native';
 import { Chip } from '@/components/chip';
 import { DateField } from '@/components/date-field';
 import { FieldInput } from '@/components/field-input';
-import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
 import { PillToggle } from '@/components/pill-toggle';
 import { Sheet } from '@/components/sheet';
-import { Palette } from '@/constants/theme';
+import { CeilingPreview } from '@/features/nutrition/components/ceiling-preview';
 import { DayChips } from '@/features/nutrition/components/day-chips';
 import { useMetricTiers } from '@/features/nutrition/hooks/use-metric-tiers';
-import { effectiveMicros, netCarbs, sumNutrients, useNutritionStore, DEFAULT_TARGETS } from '@/features/nutrition/store/nutrition-store';
+import { effectiveMicros, netCarbs, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { Meal, MealSlot, MetricDef, Nutrients } from '@/features/nutrition/types/nutrition';
-import { goalLine, goalOf } from '@/features/nutrition/utils/ceilings';
 import { METRIC_GROUPS } from '@/features/nutrition/utils/metric-catalog';
-import { describeRule, fiberOf } from '@/features/nutrition/utils/net-carbs';
+import { describeRule } from '@/features/nutrition/utils/net-carbs';
 import { confirmDelete } from '@/lib/confirm';
-import { dayKey } from '@/lib/dates';
 import { parseNumber, trimNumber } from '@/lib/units';
 
 type MealSheetProps = {
@@ -65,9 +62,7 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
   const updateMeal = useNutritionStore((s) => s.updateMeal);
   const deleteMeal = useNutritionStore((s) => s.deleteMeal);
   const saveMealAsSaved = useNutritionStore((s) => s.saveMealAsSaved);
-  const meals = useNutritionStore((s) => s.meals);
   const rule = useNutritionStore((s) => s.netCarbRule);
-  const targets = useNutritionStore((s) => s.targets[profileID]) ?? DEFAULT_TARGETS;
   const tiers = useMetricTiers();
   const microOf = (want: 'primary' | 'secondary') =>
     tiers.all.filter((m) => m.def.kind === 'micro' && (m.placement === want || (want === 'secondary' && m.placement === 'hidden' && meal?.micros?.[m.def.key] !== undefined)));
@@ -119,26 +114,7 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
   };
 
   const draft = build();
-  const dayMeals = meals.filter((m) => m.profileID === profileID && m.id !== meal?.id && dayKey(m.eatenAt) === dayKey(at));
-  const after = sumNutrients([...dayMeals, { ...draft, id: 'draft' }]);
   const draftMicros = effectiveMicros(draft.micros);
-  const preview = [
-    ...tiers.primary.map((m) => {
-      const key = m.def.key;
-      const macroValues: Record<string, number> = {
-        calories: after.calories,
-        protein: after.protein,
-        fat: after.fat,
-        carbs: after.carbs,
-        netCarbs: netCarbs(after, rule),
-        fiber: fiberOf(after),
-      };
-      const value = m.def.kind === 'macro' ? (macroValues[key] ?? 0) : (after.micros[key] ?? 0);
-      const goal = goalOf(targets, m.def.kind, key);
-      return { id: m.id, label: m.def.label, unit: m.def.unit, value, goal, line: goalLine(value, goal, m.def.unit) };
-    }),
-  ].filter((p) => p.goal.ceiling !== undefined);
-  const overs = preview.filter((p) => p.line.over);
 
   const save = (alsoSave: boolean) => {
     const id = meal ? meal.id : addMeal(draft);
@@ -241,19 +217,7 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
       ) : (
         <Text className="text-xs text-dim">{secondaryMicros.length} more in Expanded.</Text>
       )}
-      {preview.length > 0 ? (
-        <View className="gap-1.5 rounded-xl border border-border px-3 py-2.5">
-          <View className="flex-row items-center gap-1.5">
-            <Icon name={overs.length > 0 ? 'alert-circle-outline' : 'check-circle-outline'} size={14} color={overs.length > 0 ? Palette.rose : Palette.mint} />
-            <Text className="text-xs font-semibold text-foreground">Day after this meal</Text>
-          </View>
-          {preview.map((p) => (
-            <Text key={p.id} className={p.line.over ? 'text-xs font-medium text-rose' : 'text-xs text-muted'}>
-              {p.label}: {trimNumber(p.value, p.value < 10 ? 1 : 0)} {p.unit} · {p.line.text}
-            </Text>
-          ))}
-        </View>
-      ) : null}
+      <CeilingPreview profileID={profileID} draft={draft} at={at} excludeMealID={meal?.id} />
       <View className="flex-row items-center gap-2">
         <Chip label={rough ? 'Rough estimate ✓' : 'Mark as rough estimate'} tone="indigo" selected={rough} onPress={() => setRough((r) => !r)} />
       </View>

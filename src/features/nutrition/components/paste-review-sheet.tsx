@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+import { Presets } from 'react-native-pulsar';
+
+import { Card } from '@/components/card';
+import { Chip } from '@/components/chip';
+import { DateField } from '@/components/date-field';
+import { FieldInput } from '@/components/field-input';
+import { MintButton } from '@/components/mint-button';
+import { Sheet } from '@/components/sheet';
+import { CeilingPreview } from '@/features/nutrition/components/ceiling-preview';
+import { PasteConflict } from '@/features/nutrition/components/paste-conflict';
+import { PasteRow } from '@/features/nutrition/components/paste-row';
+import { PasteUnmatched } from '@/features/nutrition/components/paste-unmatched';
+import { ServingMultiplier } from '@/features/nutrition/components/serving-multiplier';
+import { usePasteReview } from '@/features/nutrition/hooks/use-paste-review';
+import { netCarbs, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
+import type { MealSlot } from '@/features/nutrition/types/nutrition';
+import { trimNumber } from '@/lib/units';
+
+type PasteReviewSheetProps = {
+  /** The text to read. Null keeps the sheet closed. */
+  text: string | null;
+  /** 'ocr' is the hook point for Scan label: the photo's text arrives here the same way. */
+  source: 'paste' | 'ocr';
+  onClose: () => void;
+  onBack?: () => void;
+  profileID: string;
+  slots: MealSlot[];
+  slotID?: string;
+  defaultAt: Date;
+};
+
+export function PasteReviewSheet(props: PasteReviewSheetProps) {
+  if (props.text === null) return null;
+  return <ReviewBody {...props} text={props.text} />;
+}
+
+function ReviewBody({ text, source, onClose, onBack, profileID, slots, slotID, defaultAt }: PasteReviewSheetProps & { text: string }) {
+  const r = usePasteReview(text, profileID);
+  const addMeal = useNutritionStore((s) => s.addMeal);
+  const addSaved = useNutritionStore((s) => s.addSaved);
+  const [name, setName] = useState(r.result.serving.label ? `Pasted food (${r.result.serving.label})` : 'Pasted food');
+  const [slot, setSlot] = useState(slotID ?? slots[0]?.id ?? '');
+  const [at, setAt] = useState(defaultAt);
+  const [savedPreset, setSavedPreset] = useState(false);
+  const columns = r.result.columns.filter((c) => c.kind !== 'dv');
+  const { nutrients, base, flags, count } = r.out;
+  const label = name.trim() || 'Pasted food';
+  const m = r.review.multiplier;
+  const empty = count === 0;
+
+  const log = () => {
+    const now = new Date().toISOString();
+    const s = r.result.serving;
+    addMeal({
+      ...nutrients,
+      profileID,
+      slotID: slot,
+      name: m === 1 ? label : `${label} × ${trimNumber(m, 2)}`,
+      eatenAt: at.toISOString(),
+      source,
+      serving: { label: s.label, grams: s.grams, ml: s.ml, multiplier: m, base },
+      flags,
+      createdAt: now,
+      updatedAt: now,
+    });
+    Presets.System.notificationSuccess();
+    onClose();
+  };
+
+  const savePreset = () => {
+    addSaved({ ...base, profileID, name: label });
+    Presets.System.notificationSuccess();
+    setSavedPreset(true);
+  };
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Check what was read"
+      subtitle="Read on this phone from your text. Check each number against the label; nothing is saved until you choose below."
+      footer={
+        <View className="gap-2">
+          <MintButton label={empty ? 'Nothing to log yet' : `Log as meal · ${count} value${count === 1 ? '' : 's'}`} icon="check" onPress={log} disabled={empty} />
+          <View className="flex-row gap-2">
+            <MintButton
+              label={savedPreset ? 'Saved as preset' : 'Save as preset'}
+              icon={savedPreset ? 'bookmark-check' : 'bookmark-outline'}
+              variant="ghost"
+              className="flex-1"
+              onPress={savePreset}
+              disabled={empty}
+            />
+            <MintButton label="Add to recipe" sublabel="Coming soon" icon="chef-hat" variant="ghost" className="flex-1" onPress={() => undefined} disabled />
+          </View>
+        </View>
+      }>
+      <FieldInput label="Name" value={name} onChangeText={setName} placeholder="Pasted food" />
+      <View className="gap-2">
+        <Text className="text-xs text-muted">Slot</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {slots.map((s) => (
+            <Chip key={s.id} label={s.label ? `${s.name} · ${s.label}` : s.name} selected={slot === s.id} onPress={() => setSlot(s.id)} />
+          ))}
+        </View>
+      </View>
+      <DateField label="Eaten" mode="datetime" value={at} onChange={setAt} maximumDate={new Date()} />
+
+      {columns.length > 1 ? (
+        <View className="gap-2">
+          <Text className="text-xs text-muted">Read values from</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {columns.map((c) => (
+              <Chip key={c.id} label={c.label} tone="indigo" selected={r.review.column === c.id} onPress={() => r.setColumn(c.id)} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+      <ServingMultiplier serving={r.result.serving} value={m} onChange={r.setMultiplier} />
+
+      <View className="gap-0.5 rounded-xl bg-inset px-3 py-2.5">
+        <Text className="text-sm font-semibold text-foreground">
+          {Math.round(nutrients.calories)} cal · {trimNumber(nutrients.protein, 1)} g protein
+        </Text>
+        <Text className="text-xs text-muted">
+          {trimNumber(nutrients.carbs, 1)} g carbs · {trimNumber(netCarbs(nutrients), 1)} g net · {trimNumber(nutrients.fat, 1)} g fat
+          {m === 1 ? '' : ` · all at × ${trimNumber(m, 2)}`}
+        </Text>
+      </View>
+      <CeilingPreview profileID={profileID} draft={nutrients} at={at} />
+
+      {r.result.notes.length > 0 ? (
+        <View className="gap-1">
+          {r.result.notes.map((n) => (
+            <Text key={n} className="text-xs text-muted">
+              {n}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
+      {r.conflicts.length > 0 ? (
+        <View className="gap-2">
+          <Text className="text-xs font-semibold uppercase text-rose">Printed twice · pick one</Text>
+          <Card list>
+            {r.conflicts.map((c) => (
+              <PasteConflict key={c.key} metric={c.key} rows={c.rows} review={r.review} onPick={r.pickConflict} />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+
+      {r.plain.length > 0 ? (
+        <View className="gap-2">
+          <Text className="text-xs font-semibold uppercase text-muted">Values read · {r.plain.length}</Text>
+          <Card list>
+            {r.plain.map((row) => (
+              <PasteRow
+                key={row.id}
+                row={row}
+                review={r.review}
+                onEdit={r.setEdit}
+                onToggleExcluded={r.toggleExcluded}
+                onToggleDV={r.toggleDV}
+                onPickForm={r.pickForm}
+              />
+            ))}
+          </Card>
+        </View>
+      ) : (
+        <Text className="text-sm text-muted">No nutrient amounts were found in this text. Map a line below, or go back and paste a different text.</Text>
+      )}
+
+      {r.derived.length > 0 ? (
+        <View className="gap-2">
+          <Text className="text-xs font-semibold uppercase text-muted">Calculated from the values above</Text>
+          <Card list>
+            {r.derived.map((row) => (
+              <PasteRow key={row.id} row={row} review={r.review} />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+
+      {r.unmatched.length > 0 ? (
+        <View className="gap-2">
+          <Text className="text-xs font-semibold uppercase text-amber">Not matched · {r.unmatched.length}</Text>
+          <Card list>
+            {r.unmatched.map((u) => (
+              <PasteUnmatched key={u.id} line={u} targets={r.targets} onMap={r.mapLine} />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+
+      {onBack ? <MintButton label="Back to the text" icon="arrow-left" variant="ghost" onPress={onBack} /> : null}
+      <Text className="text-xs text-dim">
+        Informational record only. Values come from the text you pasted and may contain reading errors; this is not medical or dietary advice.
+      </Text>
+    </Sheet>
+  );
+}

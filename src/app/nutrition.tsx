@@ -8,6 +8,7 @@ import { MintButton } from '@/components/mint-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
+import { AddMenuSheet, type AddChoice } from '@/features/nutrition/components/add-menu-sheet';
 import { DaySwitcher } from '@/features/nutrition/components/day-switcher';
 import { HydrationCard } from '@/features/nutrition/components/hydration-card';
 import { MealSheet } from '@/features/nutrition/components/meal-sheet';
@@ -15,6 +16,9 @@ import { MealSlotCard } from '@/features/nutrition/components/meal-slot-card';
 import { MetricTiersSheet } from '@/features/nutrition/components/metric-tiers-sheet';
 import { MicrosCard } from '@/features/nutrition/components/micros-card';
 import { NetCarbSheet } from '@/features/nutrition/components/net-carb-sheet';
+import { PasteReviewSheet } from '@/features/nutrition/components/paste-review-sheet';
+import { PasteSheet } from '@/features/nutrition/components/paste-sheet';
+import { PresetPickerSheet } from '@/features/nutrition/components/preset-picker-sheet';
 import { QuickLogSheet } from '@/features/nutrition/components/quick-log-sheet';
 import { RepeatRecentSheet } from '@/features/nutrition/components/repeat-recent-sheet';
 import { SavedMealsCard } from '@/features/nutrition/components/saved-meals-card';
@@ -33,7 +37,7 @@ interface MealEditor {
   slotID?: string;
 }
 
-type Panel = 'targets' | 'rule' | 'tiers' | 'quick' | 'recent' | null;
+type Panel = 'targets' | 'rule' | 'tiers' | 'quick' | 'recent' | 'add' | 'paste' | 'presets' | null;
 
 export default function NutritionScreen() {
   const s = useNutritionScreen();
@@ -42,11 +46,24 @@ export default function NutritionScreen() {
   const [slotTarget, setSlotTarget] = useState<MealSlot | 'new' | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [using, setUsing] = useState<SavedMeal | null>(null);
+  const [pasted, setPasted] = useState('');
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const slots = s.slotViews.map((v) => v.slot);
   const nextSlot = s.slotViews.find((v) => v.meals.length === 0)?.slot ?? slots[slots.length - 1];
   const close = () => setPanel(null);
   const editorSlot = slots.find((x) => x.id === editor?.slotID);
   const dayLabel = s.isToday ? 'today' : fmtDate(s.day);
+
+  const pickAdd = (choice: AddChoice) => {
+    if (choice === 'manual') {
+      setPanel(null);
+      setEditor({ slotID: nextSlot?.id });
+      return;
+    }
+    if (choice === 'paste') return setPanel('paste');
+    if (choice === 'quick') return setPanel('quick');
+    if (choice === 'preset') return setPanel('presets');
+  };
 
   return (
     <KeyboardAwareScrollView
@@ -86,7 +103,7 @@ export default function NutritionScreen() {
         />
       ))}
       <View className="flex-row gap-2">
-        <MintButton label="Add a meal" icon="plus" variant="indigo" onPress={() => setEditor({ slotID: nextSlot?.id })} className="flex-1" />
+        <MintButton label="Add a meal" icon="plus" variant="indigo" onPress={() => setPanel('add')} className="flex-1" />
         <MintButton label="Add slot" icon="playlist-plus" variant="ghost" onPress={() => setSlotTarget('new')} />
       </View>
       <HydrationCard />
@@ -114,6 +131,42 @@ export default function NutritionScreen() {
         onCustomize={(t) => {
           setUsing(null);
           setEditor({ template: { ...t, image: using?.image }, slotID: nextSlot?.id });
+        }}
+      />
+      <AddMenuSheet open={panel === 'add'} onClose={close} onPick={pickAdd} hasPresets={s.saved.length > 0} />
+      <PasteSheet
+        open={panel === 'paste'}
+        initial={pasted}
+        onClose={close}
+        onRead={(t) => {
+          setPasted(t);
+          setPanel(null);
+          setReviewing(t);
+        }}
+      />
+      <PasteReviewSheet
+        text={reviewing}
+        source="paste"
+        onClose={() => {
+          setReviewing(null);
+          setPasted('');
+        }}
+        onBack={() => {
+          setReviewing(null);
+          setPanel('paste');
+        }}
+        profileID={s.profile.id}
+        slots={slots}
+        slotID={nextSlot?.id}
+        defaultAt={s.timeOnDay(nextSlot)}
+      />
+      <PresetPickerSheet
+        open={panel === 'presets'}
+        saved={s.saved}
+        onClose={close}
+        onPick={(saved) => {
+          setPanel(null);
+          setUsing(saved);
         }}
       />
       <NetCarbSheet open={panel === 'rule'} onClose={close} />

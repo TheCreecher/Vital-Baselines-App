@@ -90,7 +90,23 @@ export const useNutritionStore = create<NutritionState>()(
         const { id: _id, slotID: _slot, eatenAt: _at, notes: _notes, createdAt: _c, updatedAt: _u, source: _s, flags: _f, serving: _sv, ...rest } = m;
         set({ saved: [...get().saved, { ...rest, id: uid('sv') }] });
       },
+      addSaved: (saved) => {
+        const same = get().saved.find((s) => s.profileID === saved.profileID && s.name === saved.name);
+        const id = same?.id ?? uid('sv');
+        set({ saved: [...get().saved.filter((s) => s.id !== id), { ...saved, id }] });
+        return id;
+      },
       deleteSaved: (id) => set({ saved: get().saved.filter((s) => s.id !== id) }),
+      pasteAliases: {},
+      setPasteAlias: (profileID, alias, key) => {
+        const all = get().pasteAliases ?? {};
+        set({ pasteAliases: { ...all, [profileID]: { ...(all[profileID] ?? {}), [alias.toLowerCase().trim()]: key } } });
+      },
+      removePasteAlias: (profileID, alias) => {
+        const all = get().pasteAliases ?? {};
+        const { [alias]: _gone, ...rest } = all[profileID] ?? {};
+        set({ pasteAliases: { ...all, [profileID]: rest } });
+      },
       setTargets: (profileID, targets) => set({ targets: { ...get().targets, [profileID]: targets } }),
       customMicros: [],
       addCustomMicro: (profileID, label, unit) => {

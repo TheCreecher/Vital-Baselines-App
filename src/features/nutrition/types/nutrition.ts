@@ -22,6 +22,8 @@ export interface ServingInfo {
   grams?: number;
   ml?: number;
   multiplier: number;
+  /** One serving's nutrients (1x), so the multiplier can be changed later without re-reading the label. */
+  base?: Nutrients;
 }
 
 export interface Meal extends Nutrients {
@@ -170,7 +172,13 @@ export interface NutritionState {
   renameSlot: (id: string, label: string) => void;
   deleteSlot: (id: string) => void;
   saveMealAsSaved: (mealID: string) => void;
+  /** Saves a preset directly (Quick Paste). Returns the id; an existing preset of the same name is replaced. */
+  addSaved: (saved: Omit<SavedMeal, 'id'>) => string;
   deleteSaved: (id: string) => void;
+  /** profileID → pasted label text (lowercase) → metric key, saved from "Map to…". */
+  pasteAliases: Record<string, Record<string, string>>;
+  setPasteAlias: (profileID: string, alias: string, key: string) => void;
+  removePasteAlias: (profileID: string, alias: string) => void;
   setTargets: (profileID: string, targets: Targets) => void;
   customMicros: CustomMicro[];
   addCustomMicro: (profileID: string, label: string, unit: string) => string;
