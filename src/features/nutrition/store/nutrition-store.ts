@@ -130,8 +130,9 @@ export const useNutritionStore = create<NutritionState>()(
         const m = get().meals.find((x) => x.id === mealID);
         if (!m) return;
         if (get().saved.some((s) => s.profileID === m.profileID && s.name === m.name)) return;
-        const { id: _id, slotID: _slot, eatenAt: _at, notes: _notes, createdAt: _c, updatedAt: _u, source: _s, flags: _f, serving: _sv, ...rest } = m;
-        set({ saved: [...get().saved, { ...rest, id: uid('sv') }] });
+        const { id: _id, slotID: _slot, eatenAt: _at, notes: _notes, createdAt: _c, updatedAt: _u, source: _s, flags: _f, serving: _sv, drink, ...rest } = m;
+        // The preset keeps the whole entry's nutrients, so a drink keeps the whole entry's volume with them.
+        set({ saved: [...get().saved, { ...rest, ...(drink ? { drink: { ...drink } } : {}), id: uid('sv') }] });
       },
       addSaved: (saved) => {
         const same = get().saved.find((s) => s.profileID === saved.profileID && s.name === saved.name);
@@ -158,6 +159,8 @@ export const useNutritionStore = create<NutritionState>()(
         return key;
       },
       removeCustomMicro: (key) => set({ customMicros: get().customMicros.filter((m) => m.key !== key) }),
+      drinksHelpHidden: false,
+      setDrinksHelpHidden: (drinksHelpHidden) => set({ drinksHelpHidden }),
     }),
     {
       name: 'vl-nutrition',
@@ -221,6 +224,8 @@ export function latestMealAt(meals: Meal[], profileID: string, before = Date.now
   for (const m of meals) {
     if (m.profileID !== profileID) continue;
     if (new Date(m.eatenAt).getTime() > before) continue;
+    // Water, black coffee and other zero-calorie drinks leave the fasting window alone.
+    if (m.drink && m.calories < 1) continue;
     if (!best || m.eatenAt > best) best = m.eatenAt;
   }
   return best;

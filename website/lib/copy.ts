@@ -1,6 +1,6 @@
 export const SUPPORT_EMAIL = "support@vitalbaselines.com";
 export const NEWSLETTER_EMAIL = "newsletter@vitalbaselines.com";
-export const APK_VERSION: string = "v0.8.1-alpha";
+export const APK_VERSION: string = "v0.8.5-alpha";
 /** The newest .apk actually uploaded to GitHub Releases. Set to APK_VERSION once that release is published. */
 export const DOWNLOAD_VERSION: string = "v0.5.2-alpha";
 export const APK_URL = `https://github.com/TheCreecher/Vital-Baselines-App/releases/download/${DOWNLOAD_VERSION}/Vital_Baselines_${DOWNLOAD_VERSION}.apk`;

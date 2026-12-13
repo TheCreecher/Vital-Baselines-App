@@ -14,6 +14,7 @@ export const METRIC_GROUPS = [
   'Trace minerals',
   'Vitamins',
   'Fluids',
+  'Drinks',
 ] as const;
 
 /** Macros, keyed the way the tracked-metrics selection keys them (macro:<key>). */
@@ -98,6 +99,8 @@ export const MICROS: MetricDef[] = [
   micro({ key: 'choline', label: 'Choline', unit: 'mg', group: 'Vitamins', aliases: ['choline'] }),
 
   micro({ key: 'water', label: 'Water in food', unit: 'fl oz', group: 'Fluids', aliases: ['water'] }),
+  micro({ key: 'caffeine', label: 'Caffeine', unit: 'mg', group: 'Drinks', aliases: ['caffeine', 'caffeine content'] }),
+  micro({ key: 'alcohol', label: 'Alcohol', unit: 'g', group: 'Drinks', aliases: ['alcohol', 'ethanol', 'alcohol grams'] }),
 ];
 
 export const POLYOL_KEYS = MICROS.filter((m) => m.key.startsWith('polyol_')).map((m) => m.key);

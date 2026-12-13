@@ -9,6 +9,7 @@ import { FieldInput } from '@/components/field-input';
 import { MintButton } from '@/components/mint-button';
 import { Sheet } from '@/components/sheet';
 import { CeilingPreview } from '@/features/nutrition/components/ceiling-preview';
+import { DrinkReviewSheet } from '@/features/nutrition/components/drink-review-sheet';
 import { PasteConflict } from '@/features/nutrition/components/paste-conflict';
 import { PasteItemsReview } from '@/features/nutrition/components/paste-items-review';
 import { PasteRow } from '@/features/nutrition/components/paste-row';
@@ -36,13 +37,14 @@ type PasteReviewSheetProps = {
   slotID?: string;
   defaultAt: Date;
   /** 'ingredient' is the recipe editor: the values become one ingredient instead of a meal. */
-  mode?: 'meal' | 'ingredient';
+  mode?: 'meal' | 'ingredient' | 'drink';
   /** Receives the reviewed values as recipe ingredients, one per food (the editor's add, or "Add to recipe" on Nutrition). */
   onAddToRecipe?: (ingredients: RecipeIngredient[]) => void;
 };
 
 export function PasteReviewSheet(props: PasteReviewSheetProps) {
   if (props.text === null) return null;
+  if (props.mode === 'drink') return <DrinkReviewSheet {...props} text={props.text} />;
   return <ReviewRouter {...props} text={props.text} />;
 }
 
@@ -52,7 +54,7 @@ function ReviewRouter(props: PasteReviewSheetProps & { text: string }) {
   const [split] = useState(() => splitItems(props.text, index));
   const [asOne, setAsOne] = useState(false);
   const multi = split.items.length >= 2;
-  if (multi && !asOne) return <PasteItemsReview {...props} mode={props.mode ?? 'meal'} split={split} index={index} onReadAsOne={() => setAsOne(true)} />;
+  if (multi && !asOne) return <PasteItemsReview {...props} mode={props.mode === 'ingredient' ? 'ingredient' : 'meal'} split={split} index={index} onReadAsOne={() => setAsOne(true)} />;
   return <ReviewBody {...props} foods={multi ? split.items.length : 0} onSplit={() => setAsOne(false)} />;
 }
 

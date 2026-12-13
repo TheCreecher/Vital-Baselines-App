@@ -35,7 +35,7 @@ export interface ScanWarning {
 
 /** Who opened Scan label and where the reviewed values go. */
 export interface ScanRequest {
-  mode: 'meal' | 'ingredient';
+  mode: 'meal' | 'ingredient' | 'drink';
   profileID: string;
   slotID?: string;
   defaultAt?: Date;

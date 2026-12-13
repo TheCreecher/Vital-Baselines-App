@@ -121,8 +121,11 @@ export function useNutritionScreen() {
     net: netCarbs(total, rule),
     fiber: fiberOf(total),
     slotViews,
-    saved: saved.filter((s) => s.profileID === profile.id),
-    recent: recentDistinct(mine),
+    // Saved and recent drinks live in the Drinks Tracker; the food lists stay food.
+    saved: saved.filter((s) => s.profileID === profile.id && !s.drink),
+    recent: recentDistinct(mine.filter((m) => !m.drink)),
+    savedDrinks: saved.filter((s) => s.profileID === profile.id && s.drink),
+    recentDrinks: recentDistinct(mine.filter((m) => m.drink), 8),
     lastMealAt: latestMealAt(meals, profile.id),
     day,
     isToday,

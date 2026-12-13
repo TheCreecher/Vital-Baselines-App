@@ -39,6 +39,48 @@ export interface Meal extends Nutrients {
   source?: MealSource;
   serving?: ServingInfo;
   flags?: MealFlag[];
+  /** Set on entries logged from the Drinks Tracker: the whole entry's volume, not one serving's. */
+  drink?: DrinkInfo;
+}
+
+export type DrinkKind = 'water' | 'sparkling' | 'flavored_water' | 'water_based' | 'coffee_tea' | 'soda' | 'sports_energy' | 'juice' | 'mixer' | 'alcohol' | 'other';
+
+export interface DrinkInfo {
+  kind: DrinkKind;
+  /** Fluid ounces. On a meal it is the whole entry; on a preset it is one serving. */
+  volumeOz: number;
+  /** Counts toward the water and water-based target. */
+  waterBased: boolean;
+  /** Alcohol by volume, percent, as printed or typed. */
+  abv?: number;
+  /** A combined entry of mixed drinks: the fl oz that were water-based. Wins over waterBased. */
+  waterOz?: number;
+}
+
+export type VolumeUnit = 'oz' | 'ml';
+
+/** The drink fields on a review card or the log sheet, as typed. Volume is one serving. */
+export interface DrinkDraft {
+  volume: string;
+  unit: VolumeUnit;
+  kind: DrinkKind;
+  waterBased: boolean;
+  abv: string;
+}
+
+/** A day's drinks: total fluid across everything, and the part that counts as water-based. */
+export interface DrinkDay {
+  totalOz: number;
+  waterOz: number;
+  count: number;
+  /** Fluids from older Hydration entries, already inside the totals. */
+  legacyOz: number;
+}
+
+export interface DrinkExtras {
+  volumeOz?: number;
+  abv?: number;
+  kind: DrinkKind;
 }
 
 export interface MealSlot {
@@ -56,6 +98,8 @@ export interface SavedMeal extends Nutrients {
   profileID: string;
   name: string;
   image?: MealImage;
+  /** A saved drink; volume is one serving. Saved drinks stay out of the food preset lists. */
+  drink?: DrinkInfo;
 }
 
 export interface Targets {
@@ -69,6 +113,8 @@ export interface Targets {
   upper?: Record<string, number>;
   plan?: NutritionPlan;
   metabolic?: MetabolicInputs;
+  /** Drinks Tracker target for water and water-based drinks, fl oz. */
+  drinks?: { waterOz: number };
 }
 
 export type PlanMode = 'carbCap' | 'weight' | 'split' | 'custom';
@@ -249,6 +295,9 @@ export interface NutritionState {
   customMicros: CustomMicro[];
   addCustomMicro: (profileID: string, label: string, unit: string) => string;
   removeCustomMicro: (key: string) => void;
+  /** The Drinks Tracker help notice was dismissed. It stays one tap away under the info button. */
+  drinksHelpHidden?: boolean;
+  setDrinksHelpHidden: (on: boolean) => void;
 }
 
 /** The metabolic inputs as editable strings, in the profile's own units. */

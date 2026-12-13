@@ -11,6 +11,7 @@ import { SECTIONS } from '@/features/log/utils/catalog';
 import { entryFluid } from '@/features/log/utils/day-totals';
 import { netCarbs, sumNutrients } from '@/features/nutrition/store/nutrition-store';
 import type { Meal } from '@/features/nutrition/types/nutrition';
+import { kindDef, waterPortion } from '@/features/nutrition/utils/drinks';
 import { dayKey, fmtDate, fmtHoursMinutes, fmtTime, localTime } from '@/lib/dates';
 import { trimNumber, unitSpec } from '@/lib/units';
 
@@ -527,7 +528,7 @@ function doseTallies(input: ReportInput, meds: Med[]): { med: Med; line: string 
 export function buildCSV(input: ReportInput): string {
   const { entries, meals } = sliceInput(input);
   const u = input.profile.units;
-  const rows: (string | number)[][] = [['timestamp', 'category', 'metric', 'value', 'unit']];
+  const rows: (string | number)[][] = [['effective_at', 'category', 'metric', 'value', 'unit', 'created_at', 'updated_at']];
   const on = input.sections;
   const CSV_SECTION: Record<SectionID, boolean> = {
     vitals: on.body,
@@ -558,15 +559,40 @@ export function buildCSV(input: ReportInput): string {
     }
     for (const t of on.body ? e.tags : []) rows.push([e.measuredAt, 'Symptoms', 'Tag', t, '']);
   }
+  const flc = unitSpec('fluid', undefined, u);
   for (const m of on.fasting ? meals : []) {
-    const base = [m.eatenAt, 'Nutrition'];
-    rows.push([...base, `${m.name} · calories`, m.calories, 'cal']);
-    rows.push([...base, `${m.name} · protein`, m.protein, 'g']);
-    rows.push([...base, `${m.name} · carbs`, m.carbs, 'g']);
-    rows.push([...base, `${m.name} · net carbs`, netCarbs(m), 'g']);
-    rows.push([...base, `${m.name} · fiber soluble`, m.fiberSoluble, 'g']);
-    rows.push([...base, `${m.name} · fiber insoluble`, m.fiberInsoluble, 'g']);
-    rows.push([...base, `${m.name} · fat`, m.fat, 'g']);
+    const stamp = [m.createdAt ?? m.eatenAt, m.updatedAt ?? m.createdAt ?? m.eatenAt];
+    const push = (cat: string, metric: string, value: string | number, unit: string) => rows.push([m.eatenAt, cat, `${m.name} · ${metric}`, value, unit, ...stamp]);
+    const cat = m.drink ? 'Drinks' : 'Nutrition';
+    if (m.drink) {
+      push(cat, 'volume', trimNumber(flc.toDisplay(m.drink.volumeOz), flc.digits), flc.label);
+      push(cat, 'water-based volume', trimNumber(flc.toDisplay(waterPortion(m.drink)), flc.digits), flc.label);
+      push(cat, 'drink type', kindDef(m.drink.kind).label, '');
+      if (m.drink.abv !== undefined) push(cat, 'ABV', m.drink.abv, '%');
+      if (m.micros.caffeine !== undefined) push(cat, 'caffeine', m.micros.caffeine, 'mg');
+      if (m.micros.alcohol !== undefined) push(cat, 'alcohol', m.micros.alcohol, 'g');
+      if (m.micros.total_sugar !== undefined) push(cat, 'total sugars', m.micros.total_sugar, 'g');
+      if (m.micros.sodium !== undefined) push(cat, 'sodium', m.micros.sodium, 'mg');
+    }
+    push(cat, 'calories', m.calories, 'cal');
+    push(cat, 'protein', m.protein, 'g');
+    push(cat, 'carbs', m.carbs, 'g');
+    push(cat, 'net carbs', netCarbs(m), 'g');
+    push(cat, 'fiber soluble', m.fiberSoluble, 'g');
+    push(cat, 'fiber insoluble', m.fiberInsoluble, 'g');
+    push(cat, 'fat', m.fat, 'g');
+  }
+  const drinkDays = new Map<string, { total: number; water: number; count: number }>();
+  for (const m of on.fasting || on.hydration ? meals : []) {
+    if (!m.drink) continue;
+    const k = dayKey(m.eatenAt);
+    const d = drinkDays.get(k) ?? { total: 0, water: 0, count: 0 };
+    drinkDays.set(k, { total: d.total + m.drink.volumeOz, water: d.water + waterPortion(m.drink), count: d.count + 1 });
+  }
+  for (const [k, d] of [...drinkDays].sort((a, b) => a[0].localeCompare(b[0]))) {
+    rows.push([k, 'Drinks Tracker (daily total)', 'Total fluid, all drinks', trimNumber(flc.toDisplay(d.total), flc.digits), flc.label, '', '']);
+    rows.push([k, 'Drinks Tracker (daily total)', 'Water and water-based', trimNumber(flc.toDisplay(d.water), flc.digits), flc.label, '', '']);
+    rows.push([k, 'Drinks Tracker (daily total)', 'Drinks logged', d.count, '', '', '']);
   }
   const labs = inWindow(
     input.labs.results.filter((r) => r.profileID === input.profile.id),
@@ -623,5 +649,6 @@ export function buildCSV(input: ReportInput): string {
     for (const j of input.includeJournalText ? journal : []) rows.push([j.date, 'Journal', `${j.slot}${j.tags.length ? ` · ${j.tags.join('; ')}` : ''}`, j.text, '']);
     if (!input.includeJournalText && journal.length) rows.push(['', 'Journal', 'Entries in period (text kept private)', journal.length, '']);
   }
-  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+  // Log entries carry no separate created/updated times; their two stamp columns stay empty.
+  return rows.map((r) => [...r, ...new Array(Math.max(0, 7 - r.length)).fill('')].map(csvCell).join(',')).join('\n');
 }

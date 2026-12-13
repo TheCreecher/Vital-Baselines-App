@@ -92,7 +92,7 @@ export function HydrationCard() {
 }
 
 /** "16 oz fluids · Sodium 300 mg" for one saved entry. */
-function entrySummary(e: LogEntry, fluidSpec: ReturnType<typeof unitSpec>): string {
+export function entrySummary(e: LogEntry, fluidSpec: ReturnType<typeof unitSpec>): string {
   const parts: string[] = [];
   const fluid = entryFluid(e.values);
   if (fluid !== undefined) parts.push(`${trimNumber(fluidSpec.toDisplay(fluid), fluidSpec.digits)} ${fluidSpec.label} fluids`);
@@ -105,7 +105,7 @@ function entrySummary(e: LogEntry, fluidSpec: ReturnType<typeof unitSpec>): stri
   return parts.join(' · ');
 }
 
-function HydrationSheet({ onClose }: { onClose: () => void }) {
+export function HydrationSheet({ onClose }: { onClose: () => void }) {
   const profile = useActiveProfile();
   const draft = useDraft(profile.id);
   const allEntries = useLogStore((s) => s.entries);

@@ -20,6 +20,7 @@ const TOTAL_RE = /^(?:(?:meal|day|daily|grand|overall|combined|lunch|dinner|brea
 const ENERGY_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|calories)\b/gi;
 const MASS_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|mcg|µg|ug|mg|g)\b/i;
 const NUMBER_RE = /\d+(?:\.\d+)?/g;
+const VOLUME_RE = /\d+(?:\.\d+)?\s*(?:fl\.?\s*oz|fluid\s+ounces?|ml|cl|l|lit(?:er|re)s?|oz|ounces?|cups?)\b/gi;
 const SEPARATOR_RE = /\s*(?::|=|\s[-–—]\s)\s*/;
 const LETTERS = /[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/;
 
@@ -32,17 +33,24 @@ const tidyName = (s: string) =>
 
 const withoutParens = (s: string) => s.replace(/\([^)]*\)/g, ' ');
 
-/** Where the first nutrient starts: a label, or an amount with a nutrient unit. */
-function firstNutrient(text: string, index: AliasIndex): number | undefined {
+export interface SplitOptions {
+  /** Drinks: a volume ("12 fl oz", "355 mL") counts as one of a line's values. */
+  volume?: boolean;
+}
+
+/** Where the first nutrient starts: a label, or an amount with a nutrient unit (or a volume, for drinks). */
+function firstNutrient(text: string, index: AliasIndex, opts: SplitOptions): number | undefined {
   const label = findLabels(text, index)[0]?.start;
   const mass = text.search(MASS_RE);
-  const found = [label, mass >= 0 ? mass : undefined].filter((n): n is number => n !== undefined);
+  const vol = opts.volume ? text.search(new RegExp(VOLUME_RE.source, 'i')) : -1;
+  const found = [label, mass >= 0 ? mass : undefined, vol >= 0 ? vol : undefined].filter((n): n is number => n !== undefined);
   return found.length === 0 ? undefined : Math.min(...found);
 }
 
 /** Text that names a food: letters, no nutrient labels, not a heading, serving or column line. */
-function isName(text: string, cl: CleanLine | null, index: AliasIndex): boolean {
+function isName(text: string, cl: CleanLine | null, index: AliasIndex, opts: SplitOptions = {}): boolean {
   const t = tidyName(text);
+  if (opts.volume && new RegExp(VOLUME_RE.source, 'i').test(withoutParens(t)) && /^\d/.test(t)) return false;
   if (t.length < 2 || t.length > 80 || !LETTERS.test(t)) return false;
   if (TOTAL_RE.test(t)) return false;
   if (findLabels(t, index).length > 0 || symbolAtStart(t, index)) return false;
@@ -56,9 +64,9 @@ function isName(text: string, cl: CleanLine | null, index: AliasIndex): boolean 
 }
 
 /** "Eggs (2 large): 140 kcal, 12 g protein" → the name and the nutrient part, or undefined. */
-function oneLiner(cl: CleanLine, index: AliasIndex): SplitItem | undefined {
+function oneLiner(cl: CleanLine, index: AliasIndex, opts: SplitOptions): SplitItem | undefined {
   const text = cl.text;
-  const at = firstNutrient(text, index);
+  const at = firstNutrient(text, index, opts);
   if (at === undefined || at === 0) return undefined;
   const sep = text.slice(0, at).match(SEPARATOR_RE);
   const cut = sep?.index !== undefined && sep.index > 0 ? sep.index : at;
@@ -66,8 +74,11 @@ function oneLiner(cl: CleanLine, index: AliasIndex): SplitItem | undefined {
   const rest = text.slice(cut).replace(/^\s*(?::|=|[-–—])\s*/, '');
   if (!isName(head, null, index)) return undefined;
   const numbers = rest.match(NUMBER_RE) ?? [];
-  const nutrients = findLabels(rest, index).length + (rest.match(ENERGY_RE) ?? []).length;
-  if (numbers.length < 2 || nutrients < 2) return undefined;
+  const volumes = opts.volume ? (rest.match(VOLUME_RE) ?? []).length : 0;
+  const nutrients = findLabels(rest, index).length + (rest.match(ENERGY_RE) ?? []).length + volumes;
+  // A drink line may be only a volume ("Water: 16 fl oz"); a food line needs two values.
+  const need = volumes > 0 ? 1 : 2;
+  if (numbers.length < need || nutrients < need) return undefined;
   return { name: tidyName(head), text: rest };
 }
 
@@ -90,7 +101,7 @@ function tableHeader(cl: CleanLine, index: AliasIndex): string[] | undefined {
  * food column. Anything that does not clearly list two or more foods comes back empty and is
  * read as one food, as before.
  */
-export function splitItems(raw: string, index: AliasIndex): SplitResult {
+export function splitItems(raw: string, index: AliasIndex, opts: SplitOptions = {}): SplitResult {
   const items: SplitItem[] = [];
   const totals: string[] = [];
   let block: { name: string; lines: string[]; total: boolean } | null = null;
@@ -131,19 +142,20 @@ export function splitItems(raw: string, index: AliasIndex): SplitResult {
       block = { name: '', lines: [], total: true };
       continue;
     }
-    const one = oneLiner(cl, index);
+    const one = oneLiner(cl, index, opts);
     if (one) {
       close();
       items.push(one);
       continue;
     }
-    if (isName(cl.text, cl, index)) {
+    if (isName(cl.text, cl, index, opts)) {
       close();
       block = { name: tidyName(cl.text), lines: [], total: false };
       continue;
     }
     if (block === null) {
-      if (/\d/.test(cl.text) && (findLabels(cl.text, index).length > 0 || MASS_RE.test(cl.text))) preamble = true;
+      const vol = opts.volume && new RegExp(VOLUME_RE.source, 'i').test(cl.text);
+      if (/\d/.test(cl.text) && (findLabels(cl.text, index).length > 0 || MASS_RE.test(cl.text) || vol)) preamble = true;
       continue;
     }
     const current: { lines: string[] } = block;

@@ -10,7 +10,7 @@ import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
 import { AddMenuSheet, type AddChoice } from '@/features/nutrition/components/add-menu-sheet';
 import { DaySwitcher } from '@/features/nutrition/components/day-switcher';
-import { HydrationCard } from '@/features/nutrition/components/hydration-card';
+import { DrinksTrackerCard } from '@/features/nutrition/components/drinks-tracker-card';
 import { MealSheet } from '@/features/nutrition/components/meal-sheet';
 import { MealSlotCard } from '@/features/nutrition/components/meal-slot-card';
 import { MetricTiersSheet } from '@/features/nutrition/components/metric-tiers-sheet';
@@ -124,7 +124,14 @@ export default function NutritionScreen() {
         <MintButton label="Cookbook" sublabel="Recipes" icon="chef-hat" variant="ghost" onPress={() => openCookbook()} className="flex-1" />
         <MintButton label="Meal planner" sublabel="Week ahead" icon="calendar-week" variant="ghost" onPress={() => openPlanner()} className="flex-1" />
       </View>
-      <HydrationCard />
+      <DrinksTrackerCard
+        day={s.day}
+        isToday={s.isToday}
+        defaultAt={s.timeOnDay()}
+        savedDrinks={s.savedDrinks}
+        recentDrinks={s.recentDrinks}
+        onAddToRecipe={(ingredients) => openCookbook({ ingredients })}
+      />
       <SavedMealsCard saved={s.saved} onUse={setUsing} onDelete={deleteSaved} />
       <MicrosCard total={s.total} targets={s.targets} rule={s.rule} onEdit={() => setPanel('tiers')} />
       <DisclaimerFooter />
