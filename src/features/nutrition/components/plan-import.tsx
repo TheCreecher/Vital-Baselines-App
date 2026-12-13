@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { Keyboard, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
@@ -7,7 +8,7 @@ import { Card } from '@/components/card';
 import { FieldInput } from '@/components/field-input';
 import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
-import { Pressable } from '@/components/pressable';
+import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { Palette } from '@/constants/theme';
 import { useImportRaw } from '@/features/import-kit/hooks/use-import-raw';
@@ -68,6 +69,19 @@ export function PlanImport({ profileID, onBack, onClose, onSaved }: PlanImportPr
     );
   };
 
+  const pasteClip = async () => {
+    pressHaptic();
+    const clip = await Clipboard.getStringAsync();
+    if (clip.trim() === '') {
+      setNote('The clipboard is empty. Copy an example in the guide, or text from another app, then try again.');
+      return;
+    }
+    const f = formatOf('', clip);
+    setText(clip);
+    setFormat(f);
+    read(clip, f, 'the clipboard');
+  };
+
   const pick = async () => {
     const file = await pickFile();
     if (!file) return;
@@ -110,8 +124,9 @@ export function PlanImport({ profileID, onBack, onClose, onSaved }: PlanImportPr
           multiline
           placeholder={'## Monday\nBreakfast: Greek yogurt bowl\nLunch: Turkey chili x2\n\n## 2026-12-20\nDinner: Salmon and rice'}
         />
+        <MintButton label="Paste from clipboard" sublabel="Reads it right away" icon="clipboard-arrow-down-outline" onPress={pasteClip} />
         <View className="flex-row gap-2">
-          <MintButton className="flex-1" label="Read text" icon="text-search" onPress={() => read(text, format, 'the text')} disabled={text.trim() === ''} />
+          <MintButton className="flex-1" label="Read text" icon="text-search" variant="ghost" onPress={() => read(text, format, 'the text')} disabled={text.trim() === ''} />
           <MintButton className="flex-1" label="Open a file" icon="file-document-outline" variant="ghost" onPress={pick} />
         </View>
         {note !== '' ? <Text className="text-sm text-muted">{note}</Text> : null}

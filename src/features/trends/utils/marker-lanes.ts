@@ -1,5 +1,5 @@
 /** Height of one badge row on the chart, in points (text-xs line plus vertical padding, plus a gap). */
-export const LANE_STEP = 21;
+export const LANE_STEP = 24;
 const MAX_LANES = 3;
 const GAP = 4;
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { Keyboard, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
@@ -8,7 +9,7 @@ import { Chip } from '@/components/chip';
 import { FieldInput } from '@/components/field-input';
 import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
-import { Pressable } from '@/components/pressable';
+import { Pressable, pressHaptic } from '@/components/pressable';
 import { Section } from '@/components/section';
 import { Palette } from '@/constants/theme';
 import { useImportRaw } from '@/features/import-kit/hooks/use-import-raw';
@@ -50,6 +51,19 @@ export function RecipeImport({ profileID, onBack, onClose, onSaved }: RecipeImpo
     setNote(found.length === 0 ? `No recipe found in ${source}. A recipe needs a title and an Ingredients or Steps list; see the examples in the guide.` : `Read ${found.length} ${found.length === 1 ? 'recipe' : 'recipes'} from ${source}. Check them before saving.`);
   };
 
+  const pasteClip = async () => {
+    pressHaptic();
+    const clip = await Clipboard.getStringAsync();
+    if (clip.trim() === '') {
+      setNote('The clipboard is empty. Copy an example in the guide, or text from another app, then try again.');
+      return;
+    }
+    const f = formatOf('', clip);
+    setText(clip);
+    setFormat(f);
+    read(clip, f, 'the clipboard');
+  };
+
   const pick = async () => {
     const file = await pickFile();
     if (!file) return;
@@ -86,8 +100,9 @@ export function RecipeImport({ profileID, onBack, onClose, onSaved }: RecipeImpo
           multiline
           placeholder={'# Seed turkey chili\nServings: 4\nPrep: 15 min\n\n## Ingredients\n- 1 lb ground turkey\n- 1 can black beans\n\n## Steps\n1. Brown the turkey.\n2. Simmer 20 min.'}
         />
+        <MintButton label="Paste from clipboard" sublabel="Reads it right away" icon="clipboard-arrow-down-outline" onPress={pasteClip} />
         <View className="flex-row gap-2">
-          <MintButton className="flex-1" label="Read text" icon="text-search" onPress={() => read(text, format, 'the text')} disabled={text.trim() === ''} />
+          <MintButton className="flex-1" label="Read text" icon="text-search" variant="ghost" onPress={() => read(text, format, 'the text')} disabled={text.trim() === ''} />
           <MintButton className="flex-1" label="Open a file" icon="file-document-outline" variant="ghost" onPress={pick} />
         </View>
         {note !== '' ? <Text className="text-sm text-muted">{note}</Text> : null}

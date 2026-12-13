@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Modal, Pressable as RNPressable, ScrollView, Text, View } from 'react-native';
-import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView, KeyboardAwareScrollView, useKeyboardState } from 'react-native-keyboard-controller';
 
 import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
@@ -26,6 +26,10 @@ type SheetProps = {
 /** Bottom sheet used for every editor (meals, labs, meds, profile, targets). */
 export function Sheet({ open, onClose, title, subtitle, children, footer, keyboardRoom = 0, scrollToField = true }: SheetProps) {
   const [footerHeight, setFooterHeight] = useState(0);
+  const typing = useKeyboardState((k) => k.isVisible);
+  // While typing, the buttons ride at the end of the content so the field keeps the whole visible area.
+  const inline = typing && !!footer;
+  const tail = inline ? <View className="gap-2 border-t border-border pt-3">{footer}</View> : null;
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
@@ -41,15 +45,17 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, keyboa
             </Pressable>
           </View>
           {scrollToField ? (
-            <KeyboardAwareScrollView bottomOffset={footerHeight + 16 + keyboardRoom} keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-4 gap-4">
+            <KeyboardAwareScrollView bottomOffset={(inline ? 0 : footerHeight) + 16 + keyboardRoom} keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-4 gap-4">
               {children}
+              {tail}
             </KeyboardAwareScrollView>
           ) : (
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-4 gap-4">
               {children}
+              {tail}
             </ScrollView>
           )}
-          {footer ? (
+          {footer && !inline ? (
             <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)} className="border-t border-border px-5 pt-3 pb-safe-offset-4">{footer}</View>
           ) : (
             <View className="pb-safe-offset-2" />
