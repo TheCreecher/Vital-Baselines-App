@@ -16,6 +16,7 @@ import type { AliasIndex } from '@/features/nutrition/utils/parse/aliases';
 import type { SplitResult } from '@/features/nutrition/utils/parse/split-items';
 import { trimNumber } from '@/lib/units';
 import { uid } from '@/lib/uid';
+import { savePresets as savePresetsPrompt } from '@/features/nutrition/utils/save-preset';
 
 type PasteItemsReviewProps = {
   split: SplitResult;
@@ -40,7 +41,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function PasteItemsReview({ split, index, source, onClose, onBack, onSaved, onReadAsOne, profileID, slots, slotID, defaultAt, mode, onAddToRecipe }: PasteItemsReviewProps) {
   const r = useMultiPasteReview(split.items, index);
   const addMeal = useNutritionStore((s) => s.addMeal);
-  const addSaved = useNutritionStore((s) => s.addSaved);
   const [slot, setSlot] = useState(slotID ?? slots[0]?.id ?? '');
   const [at, setAt] = useState(defaultAt);
   const [combinedName, setCombinedName] = useState('');
@@ -113,10 +113,11 @@ export function PasteItemsReview({ split, index, source, onClose, onBack, onSave
     done();
   };
 
-  const savePresets = () => {
-    r.chosen.forEach((it, i) => addSaved({ ...it.out.base, profileID, name: nameOf(it, i) }));
+  const savePresets = async () => {
+    const count = await savePresetsPrompt(r.chosen.map((it, i) => ({ ...it.out.base, profileID, name: nameOf(it, i) })));
+    if (count === 0) return;
     Presets.System.notificationSuccess();
-    setSavedPresets(n);
+    setSavedPresets(count);
   };
 
   const footer = isIngredient ? (

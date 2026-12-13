@@ -16,6 +16,7 @@ import { METRIC_GROUPS } from '@/features/nutrition/utils/metric-catalog';
 import { describeRule } from '@/features/nutrition/utils/net-carbs';
 import { confirmDelete } from '@/lib/confirm';
 import { parseNumber, trimNumber } from '@/lib/units';
+import { saveMealAsPreset } from '@/features/nutrition/utils/save-preset';
 
 type MealSheetProps = {
   open: boolean;
@@ -61,7 +62,6 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
   const addMeal = useNutritionStore((s) => s.addMeal);
   const updateMeal = useNutritionStore((s) => s.updateMeal);
   const deleteMeal = useNutritionStore((s) => s.deleteMeal);
-  const saveMealAsSaved = useNutritionStore((s) => s.saveMealAsSaved);
   const rule = useNutritionStore((s) => s.netCarbRule);
   const tiers = useMetricTiers();
   const microOf = (want: 'primary' | 'secondary') =>
@@ -119,8 +119,8 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
   const save = (alsoSave: boolean) => {
     const id = meal ? meal.id : addMeal(draft);
     if (meal) updateMeal(meal.id, draft);
-    if (alsoSave) saveMealAsSaved(id);
     onClose();
+    if (alsoSave) void saveMealAsPreset(id, profileID, draft.name);
   };
 
   const microField = (m: MetricDef) => {

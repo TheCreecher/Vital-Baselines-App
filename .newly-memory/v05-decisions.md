@@ -68,3 +68,12 @@ metadata:
 - Restore: migrateRestored runs the same upgrade (G1); "Restore" keeps stores missing from the file, "Replace everything" is the opt-in wipe (G2). Segments ride in export/restore. CSV log rows now carry ISO created/updated stamps like meals.
 - Wording: Charts card is "Recorded change" (buildSummary, "X went from A on date to B on date, down/up …"); mascot-insight.png renamed mascot-summary.png; layout-limit note no longer says "improving".
 - Checks: scripts/check-migrations (101), check-archive (29), check-restore (19); pass in Chicago/UTC/Auckland/LA. Tiers and "Reset to the 6 core" untouched (Phase 2).
+
+## Native rebuild Phase 2 (2026-12-13)
+- Nutrition persist v3 (pure migrateNutrition in utils/nutrition-migrate.ts, idempotent): snapshots every metric's tier under the old (LEGACY_PRIMARY) defaults so existing profiles see no change; normalizes slot order; presets gain createdAt/updatedAt/categoryIDs (drinks → fixed id cat-drinks-<pid> "Drinks", food → [] Uncategorized); aliases untouched. SCHEMA_VERSION stays 5.
+- New defaults: Primary = Calories, Protein, Total fat, Total carbs, Total sugars, Fiber, Cholesterol (CORE_PRIMARY); Net carbs Secondary. 3rd ring = Net carbs if Primary, else Total carbs. Total carbs has no target field, so its ring says "no target". "Reset to the 6 core" (confirm) clears the profile's tier picks and re-enables the core keys.
+- Slots: new profiles 8:00/13:00/18:00; exactly 2 slots → dismissible "Add a third meal slot" card (thirdSlotHidden per profile). deleteSlot(id, moveTo) moves hot + archived meals and plans, refuses the last slot. Slot sheet has up/down reorder.
+- One "Add food or drink" sheet (Food/Drink toggle; Paste, Scan, File, Quick, Saved, Recipe, Manual) replaces AddMenuSheet; shared ImportGuideSheet "How text, scan and upload work" (Food/Drinks/Recipes/Plans). MicrosCard, SavedMealsCard removed.
+- Import kit in src/features/import-kit: .txt/.md/.csv/.json, JSON rows → "Name\nLabel: value" blocks → existing splitter + review. Fixed splitter bug: "Total fat"/"Total carbohydrate" lines were treated as meal-total lines.
+- Saved Library sheet: search, All/Food/Drinks/Recent/category chips, one tap logs to the shown day, hold → edit/categories/delete (confirm). Duplicate names ask "Replace or keep both?" (keep → "Name (2)").
+- Checks: scripts/check-nutrition-migration.ts (31), check-import-kit.ts (55). Phase 3 (cook view, plan importer, suggestions, grocery list, tour rewrite) not started.

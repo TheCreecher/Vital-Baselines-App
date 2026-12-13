@@ -100,9 +100,22 @@ export interface SavedMeal extends Nutrients {
   image?: MealImage;
   /** A saved drink; volume is one serving. Saved drinks stay out of the food preset lists. */
   drink?: DrinkInfo;
+  /** Library categories this preset sits in. None means Uncategorized. */
+  categoryIDs?: string[];
   createdAt?: string;
   updatedAt?: string;
 }
+
+/** A Saved Library category, per profile. Deleting one leaves its presets in place, uncategorized. */
+export interface SavedCategory {
+  id: string;
+  profileID: string;
+  name: string;
+  order: number;
+}
+
+/** How a preset with a name already in the library is saved. */
+export type SaveMode = 'replace' | 'keep';
 
 export interface Targets {
   calories: number;
@@ -275,6 +288,8 @@ export interface NutritionState {
   setNetCarbRule: (rule: NetCarbRule) => void;
   setTier: (profileID: string, key: string, tier: Tier) => void;
   resetTiers: (profileID: string) => void;
+  /** Clears every tier the profile picked so the six core metrics and Calories are Primary again. */
+  resetTiersToCore: (profileID: string) => void;
   renameSaved: (id: string, name: string) => void;
   slots: MealSlot[];
   saved: SavedMeal[];
@@ -284,10 +299,26 @@ export interface NutritionState {
   deleteMeal: (id: string) => void;
   addSlot: (profileID: string, label: string) => void;
   renameSlot: (id: string, label: string) => void;
-  deleteSlot: (id: string) => void;
-  saveMealAsSaved: (mealID: string) => void;
-  /** Saves a preset directly (Quick Paste). Returns the id; an existing preset of the same name is replaced. */
-  addSaved: (saved: Omit<SavedMeal, 'id'>) => string;
+  /** Moves the slot's meals (archived ones too) and planned meals to moveToSlotID, then removes it. False when it is the last slot. */
+  deleteSlot: (id: string, moveToSlotID: string) => boolean;
+  /** Sets order 1..n in the given sequence. Slots left out keep their place after the listed ones. */
+  reorderSlots: (profileID: string, orderedSlotIDs: string[]) => void;
+  /** Profiles that dismissed the "Add a third meal slot" card. */
+  thirdSlotHidden: Record<string, boolean>;
+  setThirdSlotHidden: (profileID: string, hidden: boolean) => void;
+  saveMealAsSaved: (mealID: string, mode?: SaveMode) => void;
+  /**
+   * Saves a preset. Returns the id. With a same-named preset already saved, 'replace' overwrites it
+   * (keeping its categories) and 'keep' saves this one as "Name (2)". Callers ask the person first.
+   */
+  addSaved: (saved: Omit<SavedMeal, 'id'>, mode?: SaveMode) => string;
+  updateSaved: (id: string, patch: Partial<Omit<SavedMeal, 'id' | 'profileID' | 'createdAt'>>) => void;
+  categories: SavedCategory[];
+  addCategory: (profileID: string, name: string) => string;
+  renameCategory: (id: string, name: string) => void;
+  /** Removes the category and takes it off every preset; the presets stay. */
+  deleteCategory: (id: string) => void;
+  setSavedCategories: (savedID: string, categoryIDs: string[]) => void;
   deleteSaved: (id: string) => void;
   /** profileID → pasted label text (lowercase) → metric key, saved from "Map to…". */
   pasteAliases: Record<string, Record<string, string>>;
@@ -332,3 +363,9 @@ export interface TargetsDraft {
   bodyFatPct?: number;
   presetID: string;
 }
+
+/** The unified add sheet: what is being added and how. */
+export type EntryKind = 'food' | 'drink';
+export type EntryMethod = 'paste' | 'scan' | 'file' | 'quick' | 'saved' | 'recipe' | 'manual';
+/** Saved Library filter chips: the fixed ones, or a category id. */
+export type LibraryFilter = 'all' | 'food' | 'drinks' | 'recent' | string;

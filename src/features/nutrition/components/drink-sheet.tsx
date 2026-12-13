@@ -16,6 +16,7 @@ import { DRINK_SLOT, fromOz, ML_PER_OZ, guessKind, kindDef, waterPortion, withAl
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
 import { parseNumber, trimNumber } from '@/lib/units';
+import { savePreset as savePresetPrompt } from '@/features/nutrition/utils/save-preset';
 
 type DrinkSheetProps = {
   open: boolean;
@@ -70,7 +71,6 @@ function DrinkSheetBody({ onClose, profileID, meal, defaultAt, savedDrinks, rece
   const addMeal = useNutritionStore((s) => s.addMeal);
   const updateMeal = useNutritionStore((s) => s.updateMeal);
   const deleteMeal = useNutritionStore((s) => s.deleteMeal);
-  const addSaved = useNutritionStore((s) => s.addSaved);
   const [base, setBase] = useState<Nutrients>(meal ?? ZERO);
   const [name, setName] = useState(meal?.name ?? '');
   const [draft, setDraft] = useState<DrinkDraft>(() => draftOf(meal?.name ?? '', meal?.drink, unit));
@@ -120,9 +120,9 @@ function DrinkSheetBody({ onClose, profileID, meal, defaultAt, savedDrinks, rece
     };
     if (meal) updateMeal(meal.id, entry);
     else addMeal({ ...entry, source: 'manual' });
-    if (asPreset) addSaved({ ...nutrients, profileID, name: name.trim(), drink: info });
     Presets.System.notificationSuccess();
     onClose();
+    if (asPreset) void savePresetPrompt({ ...nutrients, profileID, name: name.trim(), drink: info });
   };
 
   const remove = () => {

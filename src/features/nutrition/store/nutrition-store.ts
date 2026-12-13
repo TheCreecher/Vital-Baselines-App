@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Meal, NetCarbRule, Nutrients, NutritionState, PlannedMeal, Recipe, Targets } from '@/features/nutrition/types/nutrition';
+import type { Meal, NetCarbRule, Nutrients, NutritionState, SavedMeal, Targets } from '@/features/nutrition/types/nutrition';
 import { POLYOL_KEYS } from '@/features/nutrition/utils/metric-catalog';
+import { drinksCategoryID, migrateNutrition, normalizeOrder } from '@/features/nutrition/utils/nutrition-migrate';
 import { computeNetCarbs, DEFAULT_NET_CARB_RULE, fiberOf, sugarAlcoholTotal } from '@/features/nutrition/utils/net-carbs';
 import { scaleNutrients } from '@/features/nutrition/utils/scale';
 import { archivedRows, editArchived, removeArchivedWhere } from '@/lib/archive';
@@ -98,7 +99,32 @@ export const useNutritionStore = create<NutritionState>()(
         const { [profileID]: _gone, ...rest } = get().tiers;
         set({ tiers: rest });
       },
-      renameSaved: (id, name) => set({ saved: get().saved.map((s) => (s.id === id ? { ...s, name, updatedAt: new Date().toISOString() } : s)) }),
+      // The core metrics are the catalog defaults, so clearing the profile's picks restores them.
+      resetTiersToCore: (profileID) => get().resetTiers(profileID),
+      renameSaved: (id, name) => get().updateSaved(id, { name }),
+      updateSaved: (id, patch) => {
+        const now = new Date().toISOString();
+        set({ saved: get().saved.map((s) => (s.id === id ? { ...s, ...patch, updatedAt: now } : s)) });
+      },
+      categories: [],
+      addCategory: (profileID, name) => {
+        const mine = (get().categories ?? []).filter((c) => c.profileID === profileID);
+        const id = uid('cat');
+        const order = mine.reduce((n, c) => Math.max(n, c.order), 0) + 1;
+        set({ categories: [...(get().categories ?? []), { id, profileID, name: name.trim(), order }] });
+        return id;
+      },
+      renameCategory: (id, name) => set({ categories: (get().categories ?? []).map((c) => (c.id === id ? { ...c, name: name.trim() } : c)) }),
+      deleteCategory: (id) => {
+        const now = new Date().toISOString();
+        set({
+          categories: (get().categories ?? []).filter((c) => c.id !== id),
+          saved: get().saved.map((s) => (s.categoryIDs?.includes(id) ? { ...s, categoryIDs: s.categoryIDs.filter((c) => c !== id), updatedAt: now } : s)),
+        });
+      },
+      setSavedCategories: (savedID, categoryIDs) => get().updateSaved(savedID, { categoryIDs: Array.from(new Set(categoryIDs)) }),
+      thirdSlotHidden: {},
+      setThirdSlotHidden: (profileID, hidden) => set({ thirdSlotHidden: { ...(get().thirdSlotHidden ?? {}), [profileID]: hidden } }),
       slots: [],
       saved: [],
       targets: {},
@@ -124,33 +150,57 @@ export const useNutritionStore = create<NutritionState>()(
       },
       addSlot: (profileID, label) => {
         const mine = get().slots.filter((s) => s.profileID === profileID);
-        const order = mine.length + 1;
-        set({
-          slots: [
-            ...get().slots,
-            { id: uid('s'), profileID, name: `Meal ${order}`, label, defaultMinutes: 12 * 60, order },
-          ],
-        });
+        const order = mine.reduce((n, s) => Math.max(n, s.order), 0) + 1;
+        const names = new Set(mine.map((s) => s.name));
+        let n = mine.length + 1;
+        while (names.has(`Meal ${n}`)) n++;
+        // A third slot added from the prompt sits between the morning and evening meals.
+        const minutes = mine.length === 2 ? 13 * 60 : 12 * 60;
+        set({ slots: [...get().slots, { id: uid('s'), profileID, name: `Meal ${n}`, label, defaultMinutes: minutes, order }] });
       },
       renameSlot: (id, label) => set({ slots: get().slots.map((s) => (s.id === id ? { ...s, label } : s)) }),
-      deleteSlot: (id) => {
-        removeArchivedWhere<Meal>('meals', (m) => m.slotID === id);
-        set({ slots: get().slots.filter((s) => s.id !== id), meals: get().meals.filter((m) => m.slotID !== id) });
+      reorderSlots: (profileID, orderedSlotIDs) => {
+        const mine = get().slots.filter((s) => s.profileID === profileID).sort((a, b) => a.order - b.order);
+        const listed = orderedSlotIDs.filter((id) => mine.some((s) => s.id === id));
+        const rest = mine.filter((s) => !listed.includes(s.id)).map((s) => s.id);
+        const order = new Map([...listed, ...rest].map((id, i) => [id, i + 1]));
+        set({ slots: normalizeOrder(get().slots.map((s) => (order.has(s.id) ? { ...s, order: order.get(s.id) ?? s.order } : s))) });
       },
-      saveMealAsSaved: (mealID) => {
+      deleteSlot: (id, moveToSlotID) => {
+        const slot = get().slots.find((s) => s.id === id);
+        if (!slot) return false;
+        const mine = get().slots.filter((s) => s.profileID === slot.profileID);
+        if (mine.length <= 1) return false;
+        if (moveToSlotID === id || !mine.some((s) => s.id === moveToSlotID)) return false;
+        const now = new Date().toISOString();
+        const move = <T extends { slotID: string }>(r: T): T => ({ ...r, slotID: moveToSlotID, updatedAt: now });
+        const { toHot } = editArchived<Meal>('meals', (m) => m.slotID === id, move);
+        set({
+          meals: [...get().meals.map((m) => (m.slotID === id ? move(m) : m)), ...toHot],
+          plans: (get().plans ?? []).map((p) => (p.slotID === id ? move(p) : p)),
+          slots: normalizeOrder(get().slots.filter((s) => s.id !== id)),
+        });
+        return true;
+      },
+      saveMealAsSaved: (mealID, mode = 'keep') => {
         const m = get().meals.find((x) => x.id === mealID) ?? archivedRows<Meal>('meals', null).find((x) => x.id === mealID);
         if (!m) return;
-        if (get().saved.some((s) => s.profileID === m.profileID && s.name === m.name)) return;
         const { id: _id, slotID: _slot, eatenAt: _at, notes: _notes, createdAt: _c, updatedAt: _u, source: _s, flags: _f, serving: _sv, drink, ...rest } = m;
         // The preset keeps the whole entry's nutrients, so a drink keeps the whole entry's volume with them.
-        const now = new Date().toISOString();
-        set({ saved: [...get().saved, { ...rest, ...(drink ? { drink: { ...drink } } : {}), id: uid('sv'), createdAt: now, updatedAt: now }] });
+        get().addSaved({ ...rest, ...(drink ? { drink: { ...drink } } : {}) }, mode);
       },
-      addSaved: (saved) => {
-        const same = get().saved.find((s) => s.profileID === saved.profileID && s.name === saved.name);
-        const id = same?.id ?? uid('sv');
+      addSaved: (saved, mode = 'keep') => {
         const now = new Date().toISOString();
-        set({ saved: [...get().saved.filter((s) => s.id !== id), { ...saved, id, createdAt: same?.createdAt ?? now, updatedAt: now }] });
+        const same = findSavedByName(get().saved, saved.profileID, saved.name);
+        if (same && mode === 'replace') {
+          const next: SavedMeal = { ...saved, categoryIDs: saved.categoryIDs ?? same.categoryIDs, id: same.id, createdAt: same.createdAt ?? now, updatedAt: now };
+          set({ saved: get().saved.map((s) => (s.id === same.id ? next : s)) });
+          return same.id;
+        }
+        const name = same ? freeName(get().saved, saved.profileID, saved.name) : saved.name;
+        const categoryIDs = saved.categoryIDs ?? (saved.drink ? [ensureDrinksCategory(saved.profileID)] : []);
+        const id = uid('sv');
+        set({ saved: [...get().saved, { ...saved, name, categoryIDs, id, createdAt: now, updatedAt: now }] });
         return id;
       },
       deleteSaved: (id) => set({ saved: get().saved.filter((s) => s.id !== id) }),
@@ -180,32 +230,51 @@ export const useNutritionStore = create<NutritionState>()(
     {
       name: 'vl-nutrition',
       storage: createJSONStorage(() => sqliteStorage),
-      version: 2,
+      version: 3,
       // Runs on launch and on every restored backup. Adds the new fields; never changes a logged value.
-      migrate: (persisted, from) => migrateNutrition(persisted, from) as unknown as NutritionState,
+      migrate: (persisted, from) => migrateNutrition(persisted, from, profileIDsOnDisk()) as unknown as NutritionState,
     },
   ),
 );
 
-interface PersistedNutrition {
-  meals?: Meal[];
-  recipes?: Recipe[];
-  plans?: PlannedMeal[];
-  [k: string]: unknown;
+export { migrateNutrition };
+
+/** Profiles saved on this device, read straight from storage because the profile store may not be loaded yet. */
+function profileIDsOnDisk(): string[] {
+  try {
+    const raw = sqliteStorage.getItem('vl-profiles');
+    if (typeof raw !== 'string') return [];
+    const parsed = JSON.parse(raw) as { state?: { profiles?: { id: string }[] } };
+    return (parsed.state?.profiles ?? []).map((p) => p.id);
+  } catch {
+    return [];
+  }
 }
 
-export function migrateNutrition(persisted: unknown, from: number): PersistedNutrition {
-  const state = (persisted ?? {}) as PersistedNutrition;
-  // Version 2 adds the cookbook and planner; a backup from before them restores with both empty.
-  const withPhase3 = (st: PersistedNutrition): PersistedNutrition => ({ ...st, recipes: st.recipes ?? [], plans: st.plans ?? [] });
-  if (from >= 1) return withPhase3(state);
-  const meals = (state.meals ?? []).map((m) => ({
-    ...m,
-    createdAt: m.createdAt ?? m.eatenAt,
-    updatedAt: m.updatedAt ?? m.eatenAt,
-    source: m.source ?? 'manual',
-  }));
-  return withPhase3({ ...state, meals, netCarbRule: state.netCarbRule ?? DEFAULT_NET_CARB_RULE, tiers: state.tiers ?? {} });
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** A preset in the profile's library with this name, ignoring case and spacing at the ends. */
+export function findSavedByName(saved: SavedMeal[], profileID: string, name: string): SavedMeal | undefined {
+  return saved.find((s) => s.profileID === profileID && sameName(s.name, name));
+}
+
+/** "Name (2)", "Name (3)": the first name not yet in the library. */
+export function freeName(saved: SavedMeal[], profileID: string, name: string): string {
+  const base = name.trim();
+  for (let n = 2; ; n++) {
+    const next = `${base} (${n})`;
+    if (!findSavedByName(saved, profileID, next)) return next;
+  }
+}
+
+/** The profile's Drinks category, created the first time a drink is saved. */
+function ensureDrinksCategory(profileID: string): string {
+  const st = useNutritionStore.getState();
+  const id = drinksCategoryID(profileID);
+  if ((st.categories ?? []).some((c) => c.id === id)) return id;
+  const order = (st.categories ?? []).filter((c) => c.profileID === profileID).reduce((n, c) => Math.max(n, c.order), 0) + 1;
+  useNutritionStore.setState({ categories: [...(st.categories ?? []), { id, profileID, name: 'Drinks', order }] });
+  return id;
 }
 
 /** Micros with the calculated ones filled: sugar alcohols at least their subtypes, natural sugars = total − added. */

@@ -10,32 +10,36 @@ import { Pressable } from '@/components/pressable';
 import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
-import { AddMenuSheet, type AddChoice } from '@/features/nutrition/components/add-menu-sheet';
+import { AddEntrySheet } from '@/features/nutrition/components/add-entry-sheet';
 import { DateBar } from '@/components/date-bar';
+import { DrinkSheet } from '@/features/nutrition/components/drink-sheet';
+import { ImportGuideSheet } from '@/features/nutrition/components/drinks-help';
 import { DrinksTrackerCard } from '@/features/nutrition/components/drinks-tracker-card';
 import { MealSheet } from '@/features/nutrition/components/meal-sheet';
 import { MealSlotCard } from '@/features/nutrition/components/meal-slot-card';
 import { MetricTiersSheet } from '@/features/nutrition/components/metric-tiers-sheet';
-import { MicrosCard } from '@/features/nutrition/components/micros-card';
 import { NetCarbSheet } from '@/features/nutrition/components/net-carb-sheet';
 import { PasteAliasesSheet } from '@/features/nutrition/components/paste-aliases-sheet';
 import { PasteReviewSheet } from '@/features/nutrition/components/paste-review-sheet';
 import { PasteSheet } from '@/features/nutrition/components/paste-sheet';
-import { PresetPickerSheet } from '@/features/nutrition/components/preset-picker-sheet';
 import { QuickLogSheet } from '@/features/nutrition/components/quick-log-sheet';
 import { RepeatRecentSheet } from '@/features/nutrition/components/repeat-recent-sheet';
-import { SavedMealsCard } from '@/features/nutrition/components/saved-meals-card';
+import { SavedLibraryCard } from '@/features/nutrition/components/saved-library-card';
+import { SavedLibrarySheet } from '@/features/nutrition/components/saved-library-sheet';
 import { SpotlightTour } from '@/features/nutrition/components/spotlight-tour';
 import { SlotSheet } from '@/features/nutrition/components/slot-sheet';
 import { TargetsSheet } from '@/features/nutrition/components/targets-sheet';
 import { TargetsCard } from '@/features/nutrition/components/targets-card';
+import { ThirdSlotCard } from '@/features/nutrition/components/third-slot-card';
+import { useImportFile } from '@/features/import-kit/hooks/use-import-file';
 import { UseSavedSheet } from '@/features/nutrition/components/use-saved-sheet';
 import { useNutritionScreen } from '@/features/nutrition/hooks/use-nutrition-screen';
 import { useNutritionTour } from '@/features/nutrition/hooks/use-nutrition-tour';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useNutritionUIStore } from '@/features/nutrition/store/nutrition-ui-store';
-import type { Meal, MealSlot, SavedMeal } from '@/features/nutrition/types/nutrition';
-import { fmtDate } from '@/lib/dates';
+import type { EntryKind, EntryMethod, Meal, MealSlot, SavedMeal } from '@/features/nutrition/types/nutrition';
+import { logPreset } from '@/features/nutrition/utils/log-preset';
+import { dayKey, fmtDate } from '@/lib/dates';
 
 interface MealEditor {
   meal?: Meal;
@@ -43,12 +47,20 @@ interface MealEditor {
   slotID?: string;
 }
 
-type Panel = 'targets' | 'rule' | 'tiers' | 'quick' | 'recent' | 'add' | 'paste' | 'presets' | 'aliases' | null;
+type Panel = 'targets' | 'rule' | 'tiers' | 'quick' | 'recent' | 'add' | 'paste' | 'library' | 'guide' | 'drink' | 'aliases' | null;
+
+interface Review {
+  text: string;
+  kind: EntryKind;
+}
 
 export default function NutritionScreen() {
   const s = useNutritionScreen();
   const tour = useNutritionTour();
-  const deleteSaved = useNutritionStore((st) => st.deleteSaved);
+  const addSlot = useNutritionStore((st) => st.addSlot);
+  const thirdSlotHidden = useNutritionStore((st) => st.thirdSlotHidden?.[s.profile.id] ?? false);
+  const setThirdSlotHidden = useNutritionStore((st) => st.setThirdSlotHidden);
+  const importFile = useImportFile();
   const openCookbook = useNutritionUIStore((st) => st.openCookbook);
   const openPlanner = useNutritionUIStore((st) => st.openPlanner);
   const openScan = useNutritionUIStore((st) => st.openScan);
@@ -57,31 +69,64 @@ export default function NutritionScreen() {
   const [panel, setPanel] = useState<Panel>(null);
   const [using, setUsing] = useState<SavedMeal | null>(null);
   const [pasted, setPasted] = useState('');
-  const [reviewing, setReviewing] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<Review | null>(null);
+  const [kind, setKind] = useState<EntryKind>('food');
+  const [fileNote, setFileNote] = useState('');
+  const [libraryFilter, setLibraryFilter] = useState<'all' | 'food' | 'drinks'>('all');
   const slots = s.slotViews.map((v) => v.slot);
   const nextSlot = s.slotViews.find((v) => v.meals.length === 0)?.slot ?? slots[slots.length - 1];
   const close = () => setPanel(null);
   const editorSlot = slots.find((x) => x.id === editor?.slotID);
   const dayLabel = s.isToday ? 'today' : fmtDate(s.day);
 
-  const pickAdd = (choice: AddChoice) => {
-    if (choice === 'manual') {
+  const todayKey = dayKey(new Date());
+  const shownKey = dayKey(s.day);
+  const slotTitle = (x?: MealSlot) => (x ? (x.label ? `${x.name} · ${x.label}` : x.name) : undefined);
+  const drinkAt = () => s.timeOnDay();
+  const allSaved = [...s.saved, ...s.savedDrinks];
+
+  const openAdd = (k: EntryKind) => {
+    setKind(k);
+    setFileNote('');
+    setPanel('add');
+  };
+
+  const openFile = async () => {
+    const res = await importFile();
+    if (!res) return;
+    if (!res.ok) return setFileNote(res.note);
+    setPanel(null);
+    setReviewing({ text: res.text, kind });
+  };
+
+  const pickAdd = (method: EntryMethod) => {
+    const drink = kind === 'drink';
+    if (method === 'file') return void openFile();
+    if (method === 'paste') return setPanel('paste');
+    if (method === 'quick') return setPanel(drink ? 'drink' : 'quick');
+    if (method === 'saved') {
+      setLibraryFilter(drink ? 'drinks' : 'food');
+      return setPanel('library');
+    }
+    if (method === 'manual') {
+      if (drink) return setPanel('drink');
       setPanel(null);
       setEditor({ slotID: nextSlot?.id });
       return;
     }
-    if (choice === 'paste') return setPanel('paste');
-    if (choice === 'quick') return setPanel('quick');
-    if (choice === 'preset') return setPanel('presets');
-    if (choice === 'scan') {
+    if (method === 'scan') {
       setPanel(null);
+      if (drink) return openScan({ mode: 'drink', profileID: s.profile.id, defaultAt: drinkAt() });
       openScan({ mode: 'meal', profileID: s.profile.id, slotID: nextSlot?.id, defaultAt: s.timeOnDay(nextSlot) });
       return;
     }
-    if (choice === 'recipe') {
-      setPanel(null);
-      openCookbook({ forLog: true });
-    }
+    setPanel(null);
+    openCookbook({ forLog: true });
+  };
+
+  const quickLog = (saved: SavedMeal) => {
+    logPreset(saved, nextSlot?.id, saved.drink ? drinkAt() : s.timeOnDay(nextSlot));
+    Presets.System.notificationSuccess();
   };
 
   return (
@@ -141,9 +186,12 @@ export default function NutritionScreen() {
           card
         );
       })}
-      <View ref={tour.targets.add} collapsable={false} className="flex-row gap-2">
-        <MintButton label="Add a meal" icon="plus" variant="indigo" onPress={() => setPanel('add')} className="flex-1" />
-        <MintButton label="Add slot" icon="playlist-plus" variant="ghost" onPress={() => setSlotTarget('new')} />
+      {slots.length === 2 && !thirdSlotHidden ? (
+        <ThirdSlotCard onAdd={() => addSlot(s.profile.id, '')} onDismiss={() => setThirdSlotHidden(s.profile.id, true)} />
+      ) : null}
+      <View ref={tour.targets.add} collapsable={false} className="gap-2">
+        <MintButton label="Add food or drink" icon="plus" variant="indigo" onPress={() => openAdd('food')} />
+        <MintButton label="Add a meal slot" icon="playlist-plus" variant="ghost" onPress={() => setSlotTarget('new')} />
       </View>
       <View ref={tour.targets.cookbook} collapsable={false} className="flex-row gap-2">
         <MintButton label="Cookbook" sublabel="Recipes" icon="chef-hat" variant="ghost" onPress={() => openCookbook()} className="flex-1" />
@@ -159,8 +207,14 @@ export default function NutritionScreen() {
           onAddToRecipe={(ingredients) => openCookbook({ ingredients })}
         />
       </View>
-      <SavedMealsCard saved={s.saved} onUse={setUsing} onDelete={deleteSaved} />
-      <MicrosCard total={s.total} targets={s.targets} rule={s.rule} onEdit={() => setPanel('tiers')} />
+      <SavedLibraryCard
+        saved={allSaved}
+        onLog={quickLog}
+        onOpen={() => {
+          setLibraryFilter('all');
+          setPanel('library');
+        }}
+      />
       <DisclaimerFooter />
       <MealSheet
         open={editor !== null}
@@ -185,20 +239,62 @@ export default function NutritionScreen() {
           setEditor({ template: { ...t, image: using?.image }, slotID: nextSlot?.id });
         }}
       />
-      <AddMenuSheet open={panel === 'add'} onClose={close} onPick={pickAdd} hasPresets={s.saved.length > 0} />
+      <AddEntrySheet
+        open={panel === 'add'}
+        onClose={close}
+        kind={kind}
+        onKind={(k) => {
+          setKind(k);
+          setFileNote('');
+        }}
+        onPick={pickAdd}
+        onGuide={() => setPanel('guide')}
+        dayKey={shownKey}
+        todayKey={todayKey}
+        slotName={slotTitle(nextSlot)}
+        savedCount={kind === 'drink' ? s.savedDrinks.length : s.saved.length}
+        fileNote={fileNote}
+      />
+      <ImportGuideSheet open={panel === 'guide'} onClose={() => setPanel('add')} topic={kind === 'drink' ? 'drinks' : 'food'} />
+      <SavedLibrarySheet
+        open={panel === 'library'}
+        onClose={close}
+        profileID={s.profile.id}
+        initialFilter={libraryFilter}
+        dayKey={shownKey}
+        todayKey={todayKey}
+        slotID={nextSlot?.id}
+        slotName={slotTitle(nextSlot)}
+        foodAt={() => s.timeOnDay(nextSlot)}
+        drinkAt={drinkAt}
+        onAdjust={(saved) => {
+          setPanel(null);
+          setUsing(saved);
+        }}
+      />
+      <DrinkSheet
+        open={panel === 'drink'}
+        onClose={close}
+        profileID={s.profile.id}
+        defaultAt={drinkAt()}
+        savedDrinks={s.savedDrinks}
+        recentDrinks={s.recentDrinks}
+      />
       <PasteSheet
         open={panel === 'paste'}
+        variant={kind === 'drink' ? 'drinks' : undefined}
         initial={pasted}
         onClose={close}
         onRead={(t) => {
           setPasted(t);
           setPanel(null);
-          setReviewing(t);
+          setReviewing({ text: t, kind });
         }}
       />
       <PasteReviewSheet
-        text={reviewing}
+        text={reviewing?.text ?? null}
         source="paste"
+        mode={reviewing?.kind === 'drink' ? 'drink' : undefined}
         onClose={() => {
           setReviewing(null);
           setPasted('');
@@ -208,19 +304,10 @@ export default function NutritionScreen() {
           setPanel('paste');
         }}
         profileID={s.profile.id}
-        slots={slots}
-        slotID={nextSlot?.id}
-        defaultAt={s.timeOnDay(nextSlot)}
+        slots={reviewing?.kind === 'drink' ? [] : slots}
+        slotID={reviewing?.kind === 'drink' ? undefined : nextSlot?.id}
+        defaultAt={reviewing?.kind === 'drink' ? drinkAt() : s.timeOnDay(nextSlot)}
         onAddToRecipe={(ingredients) => openCookbook({ ingredients })}
-      />
-      <PresetPickerSheet
-        open={panel === 'presets'}
-        saved={s.saved}
-        onClose={close}
-        onPick={(saved) => {
-          setPanel(null);
-          setUsing(saved);
-        }}
       />
       <NetCarbSheet open={panel === 'rule'} onClose={close} onAliases={() => setPanel('aliases')} />
       <PasteAliasesSheet open={panel === 'aliases'} profileID={s.profile.id} onClose={close} />

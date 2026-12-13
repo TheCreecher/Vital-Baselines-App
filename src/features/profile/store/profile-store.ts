@@ -30,7 +30,8 @@ export const useProfileStore = create<ProfilesState>()(
           slots: [
             ...useNutritionStore.getState().slots,
             { id: uid('s'), profileID: id, name: 'Meal 1', label: '', defaultMinutes: 8 * 60, order: 1 },
-            { id: uid('s'), profileID: id, name: 'Meal 2', label: '', defaultMinutes: 18 * 60, order: 2 },
+            { id: uid('s'), profileID: id, name: 'Meal 2', label: '', defaultMinutes: 13 * 60, order: 2 },
+            { id: uid('s'), profileID: id, name: 'Meal 3', label: '', defaultMinutes: 18 * 60, order: 3 },
           ],
         });
         return id;

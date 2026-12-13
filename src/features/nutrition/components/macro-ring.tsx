@@ -40,8 +40,7 @@ export function MacroRing({ value, target, unit, color, icon, size }: MacroRingP
         {unit ? <Text className="text-xs text-muted"> {unit}</Text> : null}
       </Text>
       <Text className="text-xs text-muted">
-        of {Math.round(target).toLocaleString()}
-        {unit ? ` ${unit}` : ' cal'}
+        {target > 0 ? `of ${Math.round(target).toLocaleString()}${unit ? ` ${unit}` : ' cal'}` : 'no target'}
       </Text>
     </View>
   );

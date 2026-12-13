@@ -22,6 +22,7 @@ import type { MealSlot, RecipeIngredient } from '@/features/nutrition/types/nutr
 import { splitItems } from '@/features/nutrition/utils/parse/split-items';
 import { trimNumber } from '@/lib/units';
 import { uid } from '@/lib/uid';
+import { savePreset as savePresetPrompt } from '@/features/nutrition/utils/save-preset';
 
 type PasteReviewSheetProps = {
   /** The text to read. Null keeps the sheet closed. */
@@ -75,7 +76,6 @@ function ReviewBody({
 }: PasteReviewSheetProps & { text: string; foods: number; onSplit: () => void }) {
   const r = usePasteReview(text, profileID);
   const addMeal = useNutritionStore((s) => s.addMeal);
-  const addSaved = useNutritionStore((s) => s.addSaved);
   const fallback = source === 'ocr' ? 'Scanned food' : 'Pasted food';
   const [name, setName] = useState(r.result.serving.label ? `${fallback} (${r.result.serving.label})` : fallback);
   const [slot, setSlot] = useState(slotID ?? slots[0]?.id ?? '');
@@ -128,8 +128,9 @@ function ReviewBody({
   };
   const isIngredient = mode === 'ingredient';
 
-  const savePreset = () => {
-    addSaved({ ...base, profileID, name: label });
+  const savePreset = async () => {
+    const id = await savePresetPrompt({ ...base, profileID, name: label });
+    if (!id) return;
     Presets.System.notificationSuccess();
     setSavedPreset(true);
   };

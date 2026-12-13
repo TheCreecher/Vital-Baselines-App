@@ -1,7 +1,7 @@
 import { useMicros } from '@/features/nutrition/hooks/use-micros';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { MetricDef, Tier } from '@/features/nutrition/types/nutrition';
-import { defaultTier, MACRO_METRICS } from '@/features/nutrition/utils/metric-catalog';
+import { CORE_PRIMARY, defaultTier, MACRO_METRICS } from '@/features/nutrition/utils/metric-catalog';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { useSelection, useSelectionStore } from '@/features/selection/store/selection-store';
 import { seedSelection } from '@/features/selection/utils/seed-selection';
@@ -57,8 +57,15 @@ export function useMetricTiers() {
     setTier(profile.id, id, to);
   };
 
+  // Clears the profile's own picks (the core six plus Calories are the defaults) and turns the core back on.
+  const resetToCore = () => {
+    useNutritionStore.getState().resetTiersToCore(profile.id);
+    useSelectionStore.getState().enable(profile.id, [...CORE_PRIMARY]);
+  };
+
   return {
     all,
+    resetToCore,
     primary: all.filter((m) => m.placement === 'primary'),
     secondary: all.filter((m) => m.placement === 'secondary'),
     tierOf,

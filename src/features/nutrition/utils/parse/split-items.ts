@@ -16,7 +16,8 @@ export interface SplitResult {
   totals: string[];
 }
 
-const TOTAL_RE = /^(?:(?:meal|day|daily|grand|overall|combined|lunch|dinner|breakfast|snack)\s+)?(?:totals?|sum|altogether)\b/i;
+// "Total fat" and "Total carbohydrate" are label rows inside a food, not a meal total.
+const TOTAL_RE = /^(?:(?:meal|day|daily|grand|overall|combined|lunch|dinner|breakfast|snack)\s+)?(?:totals?|sum|altogether)\b(?!\s+(?:fat|carbs?|carbohydrates?|sugars?|fib(?:er|re)|protein|sodium|cholesterol)\b)/i;
 const ENERGY_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|calories)\b/gi;
 const MASS_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|mcg|µg|ug|mg|g)\b/i;
 const NUMBER_RE = /\d+(?:\.\d+)?/g;

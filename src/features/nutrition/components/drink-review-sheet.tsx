@@ -26,6 +26,7 @@ import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { cn } from '@/lib/cn';
 import { trimNumber } from '@/lib/units';
 import { uid } from '@/lib/uid';
+import { savePresets as savePresetsPrompt } from '@/features/nutrition/utils/save-preset';
 
 type DrinkReviewSheetProps = {
   text: string;
@@ -75,7 +76,6 @@ function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultA
   const unit: VolumeUnit = profile.units.fluid === 'oz' ? 'oz' : 'ml';
   const r = useDrinkReview(items, index, unit);
   const addMeal = useNutritionStore((s) => s.addMeal);
-  const addSaved = useNutritionStore((s) => s.addSaved);
   const [at, setAt] = useState(defaultAt);
   const [combinedName, setCombinedName] = useState('');
   const [savedPresets, setSavedPresets] = useState(0);
@@ -149,10 +149,11 @@ function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultA
     done();
   };
 
-  const savePresets = () => {
-    r.chosen.forEach((it, i) => addSaved({ ...it.out.base, profileID, name: nameOf(it, i), drink: { ...it.info, volumeOz: it.perOz ?? 0 } }));
+  const savePresets = async () => {
+    const count = await savePresetsPrompt(r.chosen.map((it, i) => ({ ...it.out.base, profileID, name: nameOf(it, i), drink: { ...it.info, volumeOz: it.perOz ?? 0 } })));
+    if (count === 0) return;
     Presets.System.notificationSuccess();
-    setSavedPresets(n);
+    setSavedPresets(count);
   };
 
   const footer = (

@@ -1,6 +1,4 @@
 import * as Clipboard from 'expo-clipboard';
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -8,7 +6,8 @@ import { FieldInput } from '@/components/field-input';
 import { MintButton } from '@/components/mint-button';
 import { pressHaptic } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
-import { discardPhotos } from '@/features/nutrition/utils/scan/photo-files';
+import { useImportFile } from '@/features/import-kit/hooks/use-import-file';
+import { looksLikeJSON, readImport } from '@/features/import-kit/utils/read-import';
 
 type PasteSheetProps = {
   open: boolean;
@@ -19,8 +18,6 @@ type PasteSheetProps = {
   /** Drinks Tracker wording; the reading itself is the same. */
   variant?: 'food' | 'drinks';
 };
-
-const MAX_FILE_CHARS = 60000;
 
 export function PasteSheet(props: PasteSheetProps) {
   if (!props.open) return null;
@@ -33,25 +30,21 @@ function PasteSheetBody({ onClose, onRead, initial = '', variant = 'food' }: Pas
   const [fileNote, setFileNote] = useState('');
   const drinks = variant === 'drinks';
 
+  const pickFile = useImportFile();
+
   const openFile = async () => {
-    pressHaptic();
-    try {
-      const picked = await DocumentPicker.getDocumentAsync({ type: ['text/plain', 'text/csv', 'text/markdown', 'text/*', '*/*'], copyToCacheDirectory: true });
-      if (picked.canceled || picked.assets.length === 0) return;
-      const asset = picked.assets[0];
-      const file = new File(asset.uri);
-      const body = await file.text();
-      // The copy in the cache is only a stepping stone; the text is all that is kept.
-      discardPhotos([asset.uri]);
-      if (body.trim() === '' || body.includes('\u0000')) {
-        setFileNote(`${asset.name} has no readable text. Plain text, CSV and Markdown files work.`);
-        return;
-      }
-      setText(body.slice(0, MAX_FILE_CHARS));
-      setFileNote(body.length > MAX_FILE_CHARS ? `Read the first part of ${asset.name}. Check it below.` : `Read ${asset.name}. Check the text below.`);
-    } catch {
-      setFileNote("That file couldn't be opened. Plain text, CSV and Markdown files work, or copy the text and paste it.");
-    }
+    const got = await pickFile();
+    if (!got) return;
+    setFileNote(got.note);
+    if (got.ok) setText(got.text);
+  };
+
+  // Pasted JSON is turned into one block per row here, so the review shows each row on its own.
+  const read = () => {
+    if (!looksLikeJSON(text)) return onRead(text);
+    const got = readImport('', text);
+    setFileNote(got.note);
+    if (got.ok) onRead(got.text);
   };
 
   const paste = async () => {
@@ -72,7 +65,7 @@ function PasteSheetBody({ onClose, onRead, initial = '', variant = 'food' }: Pas
       scrollToField={false}
       title={drinks ? 'Paste drinks' : 'Paste text'}
       subtitle="Read on this phone only. You check every number before anything is saved."
-      footer={<MintButton label={drinks ? 'Read drinks' : 'Read nutrients'} icon="text-search" onPress={() => onRead(text)} disabled={text.trim() === ''} />}>
+      footer={<MintButton label={drinks ? 'Read drinks' : 'Read nutrients'} icon="text-search" onPress={read} disabled={text.trim() === ''} />}>
       <View className="flex-row gap-2">
         <MintButton label="Paste from clipboard" icon="clipboard-arrow-down-outline" variant="ghost" onPress={paste} className="flex-1" />
         <MintButton label="Open a file" icon="file-document-outline" variant="ghost" onPress={openFile} className="flex-1" />
@@ -94,8 +87,8 @@ function PasteSheetBody({ onClose, onRead, initial = '', variant = 'food' }: Pas
         <Text className="text-xs font-semibold text-foreground">Works with</Text>
         <Text className="text-xs text-muted">
           {drinks
-            ? 'One drink per line, a name followed by its values, copied tables, a drink label, and plain text, CSV or Markdown files. Lines that start with "Total" are left out so nothing counts twice.'
-            : 'US Nutrition and Supplement Facts, EU per 100 g / per portion tables, Canadian bilingual labels, bulleted summaries, copied tables and text from a photo app.'}
+            ? 'One drink per line, a name followed by its values, copied tables, a drink label, JSON rows, and .txt, .md, .csv or .json files. Lines that start with "Total" are left out so nothing counts twice.'
+            : 'US Nutrition and Supplement Facts, EU per 100 g / per portion tables, Canadian bilingual labels, bulleted summaries, copied tables, JSON rows, text from a photo app, and .txt, .md, .csv or .json files.'}
         </Text>
       </View>
     </Sheet>

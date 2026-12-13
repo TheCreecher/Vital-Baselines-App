@@ -23,7 +23,7 @@ export const MACRO_METRICS: MetricDef[] = [
   macro({ key: 'protein', label: 'Protein', unit: 'g', group: 'Energy & macros', aliases: ['protein', 'prot'] }),
   macro({ key: 'fat', label: 'Total fat', unit: 'g', group: 'Energy & macros', aliases: ['fat', 'total fat', 'total lipid'] }),
   macro({ key: 'carbs', label: 'Total carbs', unit: 'g', group: 'Energy & macros', aliases: ['carbs', 'total carbohydrate', 'carbohydrate', 'total carbs'] }),
-  macro({ key: 'netCarbs', label: 'Net carbs', unit: 'g', group: 'Carbs & fiber', derived: true, aliases: ['net carbs', 'net carbohydrate'] }),
+  macro({ key: 'netCarbs', label: 'Net carbs', unit: 'g', group: 'Carbs & fiber', derived: true, tier: 'secondary', aliases: ['net carbs', 'net carbohydrate'] }),
   macro({ key: 'fiber', label: 'Fiber', unit: 'g', group: 'Carbs & fiber', hint: 'Total, or soluble + insoluble', aliases: ['fiber', 'fibre', 'dietary fiber', 'total fiber'] }),
 ];
 
@@ -33,11 +33,11 @@ export const MACRO_METRICS: MetricDef[] = [
  */
 export const MICROS: MetricDef[] = [
   micro({ key: 'vitamin_d', label: 'Vitamin D', unit: 'µg', hint: '1 µg = 40 IU', group: 'Vitamins', aliases: ['vitamin d', 'vit d', 'cholecalciferol', 'd3'] }),
-  micro({ key: 'calcium', label: 'Calcium', unit: 'mg', group: 'Electrolytes & minerals', tier: 'primary', aliases: ['calcium', 'ca'] }),
+  micro({ key: 'calcium', label: 'Calcium', unit: 'mg', group: 'Electrolytes & minerals', aliases: ['calcium', 'ca'] }),
   micro({ key: 'iron', label: 'Iron', unit: 'mg', group: 'Electrolytes & minerals', aliases: ['iron', 'fe'] }),
-  micro({ key: 'potassium', label: 'Potassium', unit: 'mg', group: 'Electrolytes & minerals', tier: 'primary', aliases: ['potassium', 'k'] }),
-  micro({ key: 'sodium', label: 'Sodium', unit: 'mg', group: 'Electrolytes & minerals', tier: 'primary', aliases: ['sodium', 'na', 'salt sodium'] }),
-  micro({ key: 'magnesium', label: 'Magnesium', unit: 'mg', group: 'Electrolytes & minerals', tier: 'primary', aliases: ['magnesium', 'mg mineral'] }),
+  micro({ key: 'potassium', label: 'Potassium', unit: 'mg', group: 'Electrolytes & minerals', aliases: ['potassium', 'k'] }),
+  micro({ key: 'sodium', label: 'Sodium', unit: 'mg', group: 'Electrolytes & minerals', aliases: ['sodium', 'na', 'salt sodium'] }),
+  micro({ key: 'magnesium', label: 'Magnesium', unit: 'mg', group: 'Electrolytes & minerals', aliases: ['magnesium', 'mg mineral'] }),
   micro({ key: 'zinc', label: 'Zinc', unit: 'mg', group: 'Trace minerals', aliases: ['zinc', 'zn'] }),
   micro({ key: 'b12', label: 'Vitamin B12', unit: 'µg', group: 'Vitamins', aliases: ['vitamin b12', 'b12', 'cobalamin', 'cyanocobalamin'] }),
   micro({ key: 'vitamin_c', label: 'Vitamin C', unit: 'mg', group: 'Vitamins', aliases: ['vitamin c', 'vit c', 'ascorbic acid'] }),
@@ -47,8 +47,8 @@ export const MICROS: MetricDef[] = [
   micro({ key: 'poly_fat', label: 'Polyunsaturated fat', unit: 'g', group: 'Fats', aliases: ['polyunsaturated fat', 'pufa'] }),
   micro({ key: 'trans_fat', label: 'Trans fat', unit: 'g', group: 'Fats', aliases: ['trans fat', 'trans'] }),
   micro({ key: 'cholesterol', label: 'Cholesterol', unit: 'mg', group: 'Fats', tier: 'primary', aliases: ['cholesterol', 'chol'] }),
-  micro({ key: 'added_sugar', label: 'Added sugars', unit: 'g', group: 'Sugars', tier: 'primary', aliases: ['added sugars', 'added sugar', 'incl. added sugars', 'includes added sugars'] }),
-  micro({ key: 'sugar_alcohol', label: 'Sugar alcohols', unit: 'g', hint: 'Total; at least the subtypes entered', group: 'Sugars', tier: 'primary', aliases: ['sugar alcohol', 'sugar alcohols', 'polyols'] }),
+  micro({ key: 'added_sugar', label: 'Added sugars', unit: 'g', group: 'Sugars', aliases: ['added sugars', 'added sugar', 'incl. added sugars', 'includes added sugars'] }),
+  micro({ key: 'sugar_alcohol', label: 'Sugar alcohols', unit: 'g', hint: 'Total; at least the subtypes entered', group: 'Sugars', aliases: ['sugar alcohol', 'sugar alcohols', 'polyols'] }),
 
   micro({ key: 'omega6', label: 'Omega-6', unit: 'g', group: 'Fats', aliases: ['omega-6', 'omega 6', 'n-6', 'linoleic acid'] }),
   micro({ key: 'epa', label: 'EPA', unit: 'mg', group: 'Fats', aliases: ['epa', 'eicosapentaenoic acid'] }),
@@ -58,7 +58,7 @@ export const MICROS: MetricDef[] = [
   micro({ key: 'prebiotic_fiber', label: 'Prebiotic fiber', unit: 'g', group: 'Carbs & fiber', aliases: ['prebiotic fiber', 'inulin', 'chicory root fiber'] }),
 
   micro({ key: 'total_sugar', label: 'Total sugars', unit: 'g', group: 'Sugars', tier: 'primary', aliases: ['total sugars', 'sugars', 'sugar'] }),
-  micro({ key: 'natural_sugar', label: 'Natural sugars', unit: 'g', hint: 'Total sugars minus added, when total is entered', derived: true, group: 'Sugars', tier: 'primary', aliases: ['natural sugars'] }),
+  micro({ key: 'natural_sugar', label: 'Natural sugars', unit: 'g', hint: 'Total sugars minus added, when total is entered', derived: true, group: 'Sugars', aliases: ['natural sugars'] }),
   micro({ key: 'polyol_erythritol', label: 'Erythritol', unit: 'g', group: 'Sugars', aliases: ['erythritol'] }),
   micro({ key: 'polyol_allulose', label: 'Allulose', unit: 'g', group: 'Sugars', aliases: ['allulose', 'psicose'] }),
   micro({ key: 'polyol_xylitol', label: 'Xylitol', unit: 'g', group: 'Sugars', aliases: ['xylitol'] }),
@@ -107,6 +107,22 @@ export const POLYOL_KEYS = MICROS.filter((m) => m.key.startsWith('polyol_')).map
 
 /** Keys where going over the number is the thing to watch, so the target reads as a ceiling. */
 export const LIMIT_KEYS = new Set(['sodium', 'sat_fat', 'trans_fat', 'cholesterol', 'added_sugar', 'sugar_alcohol']);
+
+/** The six core Primary metrics plus Calories, the energy gauge. Every other metric starts Secondary. */
+export const CORE_PRIMARY = ['macro:calories', 'macro:protein', 'macro:fat', 'macro:carbs', 'macro:fiber', 'micro:cholesterol', 'micro:total_sugar'] as const;
+
+/**
+ * The defaults before Phase 2, kept so the upgrade can write each profile's tiers out explicitly
+ * before the defaults change. Nothing a person already sees moves.
+ */
+export const LEGACY_PRIMARY = new Set([
+  'macro:calories', 'macro:protein', 'macro:fat', 'macro:carbs', 'macro:netCarbs', 'macro:fiber',
+  'micro:calcium', 'micro:potassium', 'micro:sodium', 'micro:magnesium', 'micro:cholesterol',
+  'micro:added_sugar', 'micro:sugar_alcohol', 'micro:total_sugar', 'micro:natural_sugar',
+]);
+
+/** Every catalog selection key, macros first. */
+export const CATALOG_KEYS = [...MACRO_METRICS.map((m) => `macro:${m.key}`), ...MICROS.map((m) => `micro:${m.key}`)];
 
 /** Catalog default tier for a selection key (macro:x / micro:x). Custom micros start as Secondary. */
 export function defaultTier(key: string): Tier {

@@ -4,9 +4,7 @@ import { MintButton } from '@/components/mint-button';
 import { PillToggle } from '@/components/pill-toggle';
 import { Sheet } from '@/components/sheet';
 import { useMetricTiers, type Placement } from '@/features/nutrition/hooks/use-metric-tiers';
-import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { METRIC_GROUPS } from '@/features/nutrition/utils/metric-catalog';
-import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
 
 type MetricTiersSheetProps = { open: boolean; onClose: () => void };
@@ -19,8 +17,6 @@ export function MetricTiersSheet(props: MetricTiersSheetProps) {
 }
 
 function MetricTiersBody({ open, onClose }: MetricTiersSheetProps) {
-  const profile = useActiveProfile();
-  const resetTiers = useNutritionStore((s) => s.resetTiers);
   const tiers = useMetricTiers();
   const groups = [...METRIC_GROUPS, 'Custom'].map((g) => ({ g, items: tiers.all.filter((m) => m.def.group === g) })).filter((x) => x.items.length > 0);
 
@@ -34,21 +30,22 @@ function MetricTiersBody({ open, onClose }: MetricTiersSheetProps) {
         <View className="gap-2">
           <MintButton label="Done" icon="check" onPress={onClose} />
           <MintButton
-            label="Reset Primary / Secondary"
+            label="Reset to the 6 core"
             icon="restore"
             variant="ghost"
             onPress={() =>
               confirmDelete({
-                title: 'Reset to defaults?',
-                message: 'Primary and Secondary go back to the defaults. Hidden metrics and logged values stay as they are.',
+                title: 'Reset to the 6 core?',
+                message:
+                  'Primary becomes Protein, Total fat, Total carbs, Total sugars, Fiber and Cholesterol, plus Calories. Every other tracked metric moves to Secondary, hidden ones stay hidden, and logged values stay as they are.',
                 confirmLabel: 'Reset',
-                onConfirm: () => resetTiers(profile.id),
+                onConfirm: tiers.resetToCore,
               })
             }
           />
         </View>
       }>
-      <Text className="text-xs text-muted">Primary shows on Daily targets and in a meal&apos;s Core fields. Secondary shows below and in Expanded.</Text>
+      <Text className="text-xs text-muted">Primary shows on Daily targets and in a meal&apos;s Core fields. Secondary sits in the collapsed section under Daily targets and in Expanded.</Text>
       {groups.map(({ g, items }) => (
         <View key={g} className="gap-2">
           <Text className="text-xs font-semibold uppercase text-lavender">{g}</Text>
