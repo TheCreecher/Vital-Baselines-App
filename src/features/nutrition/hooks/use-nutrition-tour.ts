@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Dimensions, type View } from 'react-native';
+import { Dimensions, Platform, type View } from 'react-native';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,8 @@ const CARD_ROOM = 260;
 const EDGE = 12;
 /** Long enough for an animated scrollTo to settle on both platforms. */
 const SETTLE_MS = 420;
+/** The native tab bar's height; on Android the screen's frame runs underneath it. */
+const TAB_BAR = Platform.OS === 'android' ? 80 : 49;
 
 interface Measurable {
   measureInWindow: (cb: (x: number, y: number, width: number, height: number) => void) => void;
@@ -61,7 +63,7 @@ export function useNutritionTour() {
       const frame = await measure(scrollRef.current as unknown as Measurable);
       const limits: TourBounds = {
         top: insets.top + EDGE,
-        bottom: (frame ? frame.y + frame.height : Dimensions.get('window').height) - EDGE,
+        bottom: Math.min(frame ? frame.y + frame.height : Infinity, Dimensions.get('window').height - insets.bottom - TAB_BAR) - EDGE,
       };
       const first = await measure(refs[step.target].current);
       if (ticket !== run.current) return;

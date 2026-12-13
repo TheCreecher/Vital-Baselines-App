@@ -53,3 +53,9 @@ metadata:
 - The Drinks Tracker card replaces HydrationCard on Nutrition. It has paste (variant drinks), scan (mode 'drink'), file upload ("Open a file", text/CSV/MD, cache copy deleted), Log a drink sheet, Electrolytes (the old hydration sheet), a dismissible help notice plus an info button, and an animated water gauge with a success haptic on reaching the target.
 - Pasted carbs are never inferred from sugars: only the values that were pasted are recorded.
 - The CSV header is now effective_at, category, metric, value, unit, created_at, updated_at. It has a "Drinks" category and "Drinks Tracker (daily total)" rows.
+
+## Nutrition first-visit tour (v0.8.5-alpha, Dec 2026)
+- Spotlight coach-mark tour on the Nutrition tab: 4 steps (meal slots → Add a meal row for paste/scan/file → Cookbook + Meal planner → Drinks Tracker). Steps in features/nutrition/utils/tour-steps.ts, logic in hooks/use-nutrition-tour.ts, overlay in components/spotlight-tour.tsx.
+- Auto-opens once on first Nutrition focus; persisted flag `nutritionTourDone` in vl-nutrition store (no migration, SCHEMA_VERSION still 4). Done or Skip sets it. "Nutrition tour" pill under Quick log / Repeat recent replays it.
+- Measures targets with measureInWindow; bottom limit = min(scroll frame bottom, window − insets.bottom − tab bar 80 Android / 49 iOS) because the Android screen frame runs under the native tab bar. Tall targets (Drinks card) keep their top part ringed above the pinned card.
+- Drinks Tracker info sheet stays the full reference; the tour only points to it.

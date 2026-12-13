@@ -39,9 +39,17 @@ export function SpotlightTour({ step, index, count, rect, bounds, onBack, onNext
 
   // The ring is clipped to the visible band, so a target taller than the screen still reads.
   const top = rect ? Math.max(bounds.top, rect.y - PAD) : 0;
-  const bottom = rect ? Math.min(bounds.bottom, rect.y + rect.height + PAD) : 0;
+  const fullBottom = rect ? Math.min(bounds.bottom, rect.y + rect.height + PAD) : 0;
   const left = rect ? Math.max(SIDE / 2, rect.x - PAD) : 0;
   const right = rect ? Math.min(win.width - SIDE / 2, rect.x + rect.width + PAD) : 0;
+
+  // Below the target, else above it; a target too tall for either keeps its top part lit above the card.
+  const below = fullBottom + GAP;
+  const above = top - GAP - cardH;
+  const fitsBelow = below + cardH <= bounds.bottom;
+  const fitsAbove = above >= bounds.top;
+  const cardTop = fitsBelow ? below : fitsAbove ? above : Math.max(bounds.top, bounds.bottom - cardH);
+  const bottom = fitsBelow || fitsAbove || cardH === 0 ? fullBottom : Math.max(top + 48, Math.min(fullBottom, cardTop - GAP));
 
   useEffect(() => {
     if (!rect) return;
@@ -51,8 +59,11 @@ export function SpotlightTour({ step, index, count, rect, bounds, onBack, onNext
     y.set(go(top));
     w.set(go(right - left));
     h.set(go(bottom - top));
-    Presets.System.selection();
   }, [rect, left, top, right, bottom, x, y, w, h]);
+
+  useEffect(() => {
+    if (rect) Presets.System.selection();
+  }, [rect]);
 
   const ring = useAnimatedStyle(() => ({ left: x.get(), top: y.get(), width: w.get(), height: h.get() }));
   const dimTop = useAnimatedStyle(() => ({ height: y.get() }));
@@ -62,9 +73,6 @@ export function SpotlightTour({ step, index, count, rect, bounds, onBack, onNext
 
   if (!step) return null;
 
-  const below = bottom + GAP;
-  const above = top - GAP - cardH;
-  const cardTop = below + cardH <= bounds.bottom ? below : above >= bounds.top ? above : Math.max(bounds.top, bounds.bottom - cardH);
   const last = index === count - 1;
 
   return (
