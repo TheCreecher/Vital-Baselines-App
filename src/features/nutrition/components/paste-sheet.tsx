@@ -39,6 +39,7 @@ function PasteSheetBody({ onClose, onRead, initial = '' }: PasteSheetProps) {
     <Sheet
       open
       onClose={onClose}
+      scrollToField={false}
       title="Paste text"
       subtitle="Read on this phone only. You check every number before anything is saved."
       footer={<MintButton label="Read nutrients" icon="text-search" onPress={() => onRead(text)} disabled={text.trim() === ''} />}>

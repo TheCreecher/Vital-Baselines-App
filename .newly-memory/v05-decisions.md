@@ -39,4 +39,10 @@ metadata:
 - Phase 4 / v0.8.0-alpha (2026-12-13): app.json 0.8.0, versionCode 800, buildNumber "800"; SCHEMA_VERSION stays 4; APP_VERSION/NOTICE_KEY in src/lib/app-version.ts.
   - Scan label is live: local module modules/label-ocr (Apple Vision on iOS, bundled ML Kit text-recognition on Android). The user chose ML Kit as Google ships it and asked the app to say plainly that Google gets usage metrics (tips screen + Android note in the launch notice). Photos are always discarded after save or close.
   - Launch notice (launch-notice.tsx) shows before setup; "Don't show again" is keyed to NOTICE_KEY so it resets every update. Has Call 911, Call/Text 988.
-  - Newly analytics (Newly.init in _layout) is still on and conflicts with "no telemetry"; told the user, their call whether to turn it off.
+  - (Superseded in v0.8.1) Newly analytics was on in v0.8.0.
+- v0.8.1-alpha (2026-12-13): app.json 0.8.1, versionCode 801, buildNumber "801"; SCHEMA_VERSION stays 4; no data changes.
+  - Multi-item Quick Paste: utils/parse/split-items.ts splits a paste into foods (one-liners "Name: 140 kcal, 12 g protein", name line + nutrient lines, | or tab tables with a food column). "Total" lines are left out. Any nutrient lines before the first food, or fewer than 2 foods, mean the paste is read as one food (as before). The parser check script asserts that every single-label fixture stays unsplit.
+  - Review: paste-items-review.tsx + paste-item-card.tsx + hooks/use-multi-paste-review.ts. Each food has a name, servings, include toggle and its own values. Footer: "Log as separate items (N)" (one meal per food, same slot and Eaten time) and "Combine as 1 meal". It also has Add to recipe (as separate ingredients), Save as preset (one per food) and "Read as one food instead".
+  - onAddToRecipe / ScanRequest.onIngredient / openCookbook take arrays (pendingIngredients in nutrition-ui-store).
+  - The user turned Newly usage analytics OFF: the Newly.init block and its imports were removed from src/app/_layout.tsx (newly-analytics.json untouched; the SDK sends nothing without init). Do not re-enable it. The ML Kit disclosure stays.
+  - Sheet has scrollToField (default true). PasteSheet sets it false because on Android, the KeyboardAwareScrollView inside the lifted sheet over-scrolled and hid the Text box until the first keystroke.

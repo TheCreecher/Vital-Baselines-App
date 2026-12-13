@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Modal, Pressable as RNPressable, Text, View } from 'react-native';
+import { Modal, Pressable as RNPressable, ScrollView, Text, View } from 'react-native';
 import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Icon } from '@/components/icon-badge';
@@ -16,10 +16,15 @@ type SheetProps = {
   footer?: ReactNode;
   /** Extra room kept above the keyboard, for controls that sit below a text field. */
   keyboardRoom?: number;
+  /**
+   * Scroll a focused field above the keyboard. Turn off for a sheet whose field sits near the top:
+   * the sheet already lifts above the keyboard, and scrolling as well hides the field on Android.
+   */
+  scrollToField?: boolean;
 };
 
 /** Bottom sheet used for every editor (meals, labs, meds, profile, targets). */
-export function Sheet({ open, onClose, title, subtitle, children, footer, keyboardRoom = 0 }: SheetProps) {
+export function Sheet({ open, onClose, title, subtitle, children, footer, keyboardRoom = 0, scrollToField = true }: SheetProps) {
   const [footerHeight, setFooterHeight] = useState(0);
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
@@ -35,12 +40,15 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, keyboa
               <Icon name="close" size={16} color={Palette.muted} />
             </Pressable>
           </View>
-          <KeyboardAwareScrollView
-            bottomOffset={footerHeight + 16 + keyboardRoom}
-            keyboardShouldPersistTaps="handled"
-            contentContainerClassName="px-5 pb-4 gap-4">
-            {children}
-          </KeyboardAwareScrollView>
+          {scrollToField ? (
+            <KeyboardAwareScrollView bottomOffset={footerHeight + 16 + keyboardRoom} keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-4 gap-4">
+              {children}
+            </KeyboardAwareScrollView>
+          ) : (
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-5 pb-4 gap-4">
+              {children}
+            </ScrollView>
+          )}
           {footer ? (
             <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)} className="border-t border-border px-5 pt-3 pb-safe-offset-4">{footer}</View>
           ) : (
