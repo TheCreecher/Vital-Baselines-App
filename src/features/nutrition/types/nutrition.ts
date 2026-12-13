@@ -298,6 +298,9 @@ export interface NutritionState {
   /** The Drinks Tracker help notice was dismissed. It stays one tap away under the info button. */
   drinksHelpHidden?: boolean;
   setDrinksHelpHidden: (on: boolean) => void;
+  /** The Nutrition tour was finished or skipped, so it no longer opens on its own. It can still be replayed. */
+  nutritionTourDone?: boolean;
+  setNutritionTourDone: (done: boolean) => void;
 }
 
 /** The metabolic inputs as editable strings, in the profile's own units. */

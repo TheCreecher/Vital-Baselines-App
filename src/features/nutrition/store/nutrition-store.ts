@@ -161,6 +161,8 @@ export const useNutritionStore = create<NutritionState>()(
       removeCustomMicro: (key) => set({ customMicros: get().customMicros.filter((m) => m.key !== key) }),
       drinksHelpHidden: false,
       setDrinksHelpHidden: (drinksHelpHidden) => set({ drinksHelpHidden }),
+      nutritionTourDone: false,
+      setNutritionTourDone: (nutritionTourDone) => set({ nutritionTourDone }),
     }),
     {
       name: 'vl-nutrition',
