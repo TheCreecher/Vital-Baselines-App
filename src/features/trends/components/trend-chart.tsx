@@ -83,7 +83,8 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
     pills.push({ ...p, lane: Math.max(0, lane) });
   }
   const laneCount = pills.reduce((n, p) => Math.max(n, p.lane + 1), 1);
-  const padT = Math.max(PAD.t, laneCount * LANE_STEP + 9);
+  // Stacked rows get extra room so the lowest badge clears the top axis labels.
+  const padT = laneCount > 1 ? laneCount * LANE_STEP + 17 : PAD.t;
   const fullH = height + (padT - PAD.t);
   const plotH = fullH - padT - PAD.b;
   const ya = (v: number) => padT + plotH - ((v - sa.min) / (sa.max - sa.min || 1)) * plotH;

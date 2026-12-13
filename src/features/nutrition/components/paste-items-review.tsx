@@ -202,7 +202,7 @@ export function PasteItemsReview({ split, index, source, onClose, onBack, onSave
         />
         <MintButton label="Read as one food instead" sublabel="Every value as one label" icon="text-box-outline" variant="ghost" onPress={onReadAsOne} />
       </View>
-      {savedPresets > 0 ? <Text className="text-xs text-mint">Saved at 1 serving each. Find them under From preset or Saved meals.</Text> : null}
+      {savedPresets > 0 ? <Text className="text-xs text-mint">Saved at 1 serving each. Find them in the Saved Library.</Text> : null}
       {onBack ? <MintButton label={fromPhoto ? 'Back to the photo' : 'Back to the text'} icon="arrow-left" variant="ghost" onPress={onBack} /> : null}
       <Text className="text-xs text-dim">
         Informational record only. Values come from the {fromPhoto ? 'photo you scanned' : 'text you pasted'} and may contain reading errors; this is not medical or dietary advice.

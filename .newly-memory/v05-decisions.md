@@ -88,3 +88,8 @@ metadata:
 - Removed unused packages: expo-audio, expo-speech, expo-video, expo-network, expo-blur, expo-haptics, slider, picker, pager-view, easing-gradient. Kept peers of heroui-native, expo-router and @newly/sdk-react-native.
 - Checks: check-cookbook-importers (133, TZ=America/Chicago), check-grocery-suggestions (66, incl. badge lanes).
 - Device-checked on Android: tour, Total carbs, range pills, category arrows. Not yet device-checked: recipe import/scale/Cook Mode, plan import, grocery generation, What fits, Phase 2 leftovers (Add sheet toggle, guide, JSON review, Replace or keep both, past-day edit).
+
+## v0.10.3-alpha device verification (2026-12-13, Android)
+- Pass 1 checked: tour pill moved under the Nutrition header (it sat under the tab bar), Add sheet Food/Drink toggle, the guide's 4 tabs with Copy example, "Save as preset" then "Replace or keep both?" (Cancel/Keep both/Replace), chart badge rows.
+- Fixes: chart padT = lanes*21+17 when there are 2+ rows (not yet device-checked); preset saved line now says "Find it in the Saved Library."
+- Not yet checked: Yesterday one-tap log and edit, all of Pass 2 (Cookbook import/scale/Cook Mode, plan import Dec 14/20, grocery, What fits). Emulator now has sample demo data loaded.

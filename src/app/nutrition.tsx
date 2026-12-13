@@ -193,6 +193,15 @@ export default function NutritionScreen() {
           art={require("../../assets/images/art/mascot-nutrition.png")}
         />
       </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Replay the Nutrition tour"
+        onPress={tour.start}
+        className="flex-row items-center gap-1.5 self-end rounded-full bg-inset px-3 py-1.5"
+      >
+        <Icon name="map-marker-path" size={14} color={Palette.sky} />
+        <Text className="text-xs font-semibold text-muted">Nutrition tour</Text>
+      </Pressable>
       <View ref={tour.targets.day} collapsable={false}>
         <DateBar />
       </View>
@@ -225,15 +234,6 @@ export default function NutritionScreen() {
           className="flex-1"
         />
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Replay the Nutrition tour"
-        onPress={tour.start}
-        className="flex-row items-center gap-1.5 self-end rounded-full bg-inset px-3 py-1.5"
-      >
-        <Icon name="map-marker-path" size={14} color={Palette.sky} />
-        <Text className="text-xs font-semibold text-muted">Nutrition tour</Text>
-      </Pressable>
       {s.slotViews.map((v, i) => {
         const card = (
           <MealSlotCard
