@@ -82,15 +82,15 @@ check('aisle produce', aisleOf('baby spinach') === 'Produce' && aisleOf('Chicken
 check('aisle spices first', aisleOf('ground black pepper') === 'Spices' && aisleOf('garlic powder') === 'Spices', J([aisleOf('ground black pepper'), aisleOf('garlic powder')]));
 check('aisle bell pepper produce', aisleOf('red bell pepper') === 'Produce', aisleOf('red bell pepper'));
 check('aisle broth pantry', aisleOf('chicken broth') === 'Pantry' && aisleOf('pepper') === 'Spices');
-check('groceryLine', groceryLine({ name: 'rolled oats', quantity: 1.5, unit: 'cup' }) === '1 1/2 cup rolled oats' && groceryLine({ name: 'salt' }) === 'salt', J([groceryLine({ name: 'rolled oats', quantity: 1.5, unit: 'cup' })]));
+check('groceryLine', groceryLine({ name: 'rolled oats', quantity: 1.5, unit: 'cup' }) === '1 1/2 cups rolled oats' && groceryLine({ name: 'salt' }) === 'salt', J([groceryLine({ name: 'rolled oats', quantity: 1.5, unit: 'cup' })]));
 const items: GroceryItem[] = [
   { id: 'seed-g1', profileID: 'p', name: 'spinach', quantity: 2, unit: 'cup', aisle: 'Produce', checked: false, createdAt: '', updatedAt: '' },
   { id: 'seed-g2', profileID: 'p', name: 'eggs', quantity: 12, aisle: 'Dairy & eggs', checked: true, createdAt: '', updatedAt: '' },
 ];
 const txt = groceryText(items, 'text');
 const mdText = groceryText(items, 'markdown');
-check('text share', txt.includes('2 cup spinach') && txt.includes('Produce') && !txt.includes('- [ ]'), txt);
-check('markdown share', mdText.includes('- [ ] 2 cup spinach') && mdText.includes('- [x] 12 eggs') && mdText.startsWith('# Grocery list'), mdText);
+check('text share', txt.includes('2 cups spinach') && txt.includes('Produce') && !txt.includes('- [ ]'), txt);
+check('markdown share', mdText.includes('- [ ] 2 cups spinach') && mdText.includes('- [x] 12 eggs') && mdText.startsWith('# Grocery list'), mdText);
 
 // Suggestions
 const Z: Nutrients = { calories: 0, protein: 0, carbs: 0, fat: 0, fiberSoluble: 0, fiberInsoluble: 0, micros: {} };

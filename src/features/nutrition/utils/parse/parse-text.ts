@@ -22,6 +22,7 @@ import {
   VITAMIN_A_FORMS,
   VITAMIN_E_FORMS,
 } from '@/features/nutrition/utils/parse/units';
+import { PRINTED_UNIT_SRC } from '@/lib/text-equivalents';
 
 interface Amount {
   value: number;
@@ -50,7 +51,7 @@ interface Ctx {
   columns: ParseColumn[];
 }
 
-const UNIT_SRC = 'kcal|kj|calories|calorie|cals?|mcg|µg|ug|mg|g|grams?|gr|iu|ml|fl\\.?\\s?oz|%';
+const UNIT_SRC = PRINTED_UNIT_SRC;
 const AMOUNT_RE = new RegExp(
   `(?:(<|≤|less than)|(~|≈|about|approx\\.?|approximately|ca\\.))?\\s*(\\d+(?:\\.\\d+)?|\\.\\d+)(?:\\s*(?:-|to)\\s*(\\d+(?:\\.\\d+)?))?\\s*(${UNIT_SRC})?(?![a-zµ])`,
   'gi',

@@ -1,5 +1,5 @@
 import type { GroceryInput, GroceryItem, IngredientLine, UnitFamily } from '@/features/nutrition/types/cookbook';
-import { bestUnit, familyOf, round2, singular, toBase, unitKey, unitLabel, kitchenNumber } from '@/features/nutrition/utils/cook/units';
+import { bestUnit, countUnit, familyOf, round2, singular, toBase, unitFor, unitKey, kitchenNumber } from '@/features/nutrition/utils/cook/units';
 
 type Line = Pick<GroceryItem, 'name' | 'quantity' | 'unit'>;
 
@@ -19,7 +19,7 @@ export function nameKey(name: string): string {
 /** The bucket a line can merge in: same name, same unit family, and for counts the same count word. */
 export function mergeKey(line: Line): string {
   const family: UnitFamily = familyOf(line.unit);
-  const countWord = family === 'count' ? `:${line.unit ? singular(line.unit) : ''}` : '';
+  const countWord = family === 'count' ? `:${line.unit ? (countUnit(line.unit) ?? singular(line.unit)) : ''}` : '';
   return `${nameKey(line.name)}|${family}${countWord}`;
 }
 
@@ -49,7 +49,7 @@ export function consolidate<T extends Line & { sourceLabel?: string }>(lines: T[
       continue;
     }
     const family = familyOf(first.unit);
-    const units = new Set(withAmount.map((g) => unitKey(g.unit) ?? g.unit ?? ''));
+    const units = new Set(withAmount.map((g) => unitKey(g.unit) ?? countUnit(g.unit) ?? g.unit ?? ''));
     if (units.size === 1) {
       // One unit throughout: keep it as written (2 cup + 1 cup → 3 cup, not 0.19 gallon).
       const sum = withAmount.reduce((a, g) => a + (g.quantity ?? 0), 0);
@@ -99,10 +99,10 @@ export function groceryFromIngredients(lines: Pick<IngredientLine, 'name' | 'amo
   return consolidate(items);
 }
 
-/** "1.5 kg chicken thighs", "5 eggs", "salt". */
+/** "1.5 kg chicken thighs", "2 cans black beans", "1 cup oats", "5 eggs", "salt". */
 export function groceryLine(item: Pick<GroceryItem, 'name' | 'quantity' | 'unit'>): string {
   if (item.quantity === undefined) return item.name;
-  return [kitchenNumber(item.quantity), unitLabel(item.unit), item.name].filter((x) => x !== undefined && x !== '').join(' ');
+  return [kitchenNumber(item.quantity), unitFor(item.unit, item.quantity), item.name].filter((x) => x !== undefined && x !== '').join(' ');
 }
 
 /** The list as plain text or Markdown checkboxes, by aisle. */

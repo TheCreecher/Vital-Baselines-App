@@ -1,6 +1,7 @@
 import type { MicroDef } from '@/features/nutrition/types/nutrition';
 import type { ParseTarget } from '@/features/nutrition/types/parse';
 import { MICROS } from '@/features/nutrition/utils/metric-catalog';
+import { NUTRIENT_VARIANTS, type NutrientTerm, normalizeTerm, SHORT_NUTRIENT_VARIANTS } from '@/lib/text-equivalents';
 
 /** salt → sodium, folic acid → µg DFE, net carbs → a note only. */
 export type Special = 'salt' | 'folic' | 'net';
@@ -11,6 +12,8 @@ export interface AliasEntry {
   special?: Special;
   /** Came from the user's own "Map to…" choice. */
   custom?: boolean;
+  /** An abbreviation that is also a plain word ("pot", "pro"): a label only next to an amount. */
+  short?: boolean;
 }
 
 export interface SymbolEntry {
@@ -84,6 +87,24 @@ const SPECIALS: AliasEntry[] = [
 /** Catalog aliases that are really units or qualifiers printed after an amount. */
 const NOT_LABELS = new Set(['rae', 'dfe', 'mg mineral', 'cal', 'kcal', 'folic acid', 'salt sodium']);
 
+/** Energy units are read after an amount, not as labels ("480 cal"). */
+const ENERGY_WORDS = new Set(['cal', 'cals', 'kcal', 'kcals', 'kilocalorie', 'kilocalories']);
+
+/** The shared equivalence table as alias entries: "sat fat", "sod", "total carbohydrates", "added sugar". */
+function equivalentEntries(): AliasEntry[] {
+  const out: AliasEntry[] = [];
+  for (const [term, list] of Object.entries(NUTRIENT_VARIANTS) as [NutrientTerm, string[]][]) {
+    for (const v of list) {
+      const alias = normalizeTerm(v);
+      if (ENERGY_WORDS.has(alias)) continue;
+      const short = SHORT_NUTRIENT_VARIANTS.has(alias) ? true : undefined;
+      if (term === 'net_carbs') out.push({ alias, key: 'carbs', special: 'net' });
+      else out.push({ alias, key: term, short });
+    }
+  }
+  return out;
+}
+
 const isSymbolAlias = (a: string) => /^[a-z]{1,2}$/.test(a);
 const asSymbol = (a: string) => a[0].toUpperCase() + a.slice(1);
 
@@ -110,6 +131,8 @@ export function buildAliasIndex(customMicros: MicroDef[] = [], userAliases: Reco
       words.push({ alias: a, key: m.key });
     }
   }
+  const known = new Set(words.map((w) => w.alias));
+  for (const e of equivalentEntries()) if (!known.has(e.alias)) words.push(e);
   for (const c of customMicros) words.push({ alias: c.label.toLowerCase(), key: c.key });
   for (const [alias, key] of Object.entries(userAliases)) words.push({ alias: alias.toLowerCase(), key, custom: true });
   // Longest first, so "added sugars" beats "sugars" and "vitamin b12" beats "vitamin b1".
@@ -123,6 +146,34 @@ export function buildAliasIndex(customMicros: MicroDef[] = [], userAliases: Reco
 }
 
 const LETTER = /[A-Za-zÀ-ÖØ-öø-ÿ]/;
+/** Characters that join the words of a label: "sat. fat", "fl-oz", "total/carbs". */
+const JOIN = /[\s.\-–/_]/;
+
+/**
+ * Where an alias written at i ends, or -1. A space, period, hyphen or slash in the alias matches
+ * any run of those in the text, so "sat fat" reads "Sat. Fat" and "omega-3" reads "omega 3".
+ */
+function matchAlias(text: string, i: number, alias: string): number {
+  if (text[i] !== alias[0]) return -1;
+  let j = i;
+  for (let k = 0; k < alias.length; k++) {
+    if (JOIN.test(alias[k])) {
+      if (!JOIN.test(text[j] ?? '')) return -1;
+      while (j < text.length && JOIN.test(text[j])) j++;
+      while (k + 1 < alias.length && JOIN.test(alias[k + 1])) k++;
+      continue;
+    }
+    if (text[j] !== alias[k]) return -1;
+    j++;
+  }
+  return j;
+}
+
+/** A short abbreviation counts only beside an amount: "760mg pot", "pot 760 mg", "pot: 760". */
+function besideAmount(text: string, start: number, end: number): boolean {
+  if (/\d\s*(?:[a-zµ%]{1,4}\.?)?\s*$/.test(text.slice(Math.max(0, start - 12), start))) return true;
+  return /^\.?\s*[:=]?\s*[<~≈]?\s*\d/.test(text.slice(end));
+}
 
 /** Every word label in a line, left to right, longest match at each position. */
 export function findLabels(text: string, index: AliasIndex): LabelHit[] {
@@ -131,16 +182,22 @@ export function findLabels(text: string, index: AliasIndex): LabelHit[] {
   for (let i = 0; i < lower.length; i++) {
     const prev = lower[i - 1];
     if (prev !== undefined && (LETTER.test(prev) || /\d/.test(prev))) continue;
+    let end = -1;
     const hit = index.words.find((w) => {
-      if (!lower.startsWith(w.alias, i)) return false;
-      const after = lower[i + w.alias.length];
-      if (after === undefined) return true;
-      if (LETTER.test(after)) return false;
-      return !(/\d$/.test(w.alias) && /\d/.test(after));
+      const e = matchAlias(lower, i, w.alias);
+      if (e < 0) return false;
+      const after = lower[e];
+      if (after !== undefined && LETTER.test(after)) return false;
+      if (after !== undefined && /\d$/.test(w.alias) && /\d/.test(after)) return false;
+      if (w.short && !besideAmount(lower, i, e)) return false;
+      end = e;
+      return true;
     });
     if (!hit) continue;
-    hits.push({ key: hit.key, special: hit.special, start: i, end: i + hit.alias.length, inferred: false });
-    i += hit.alias.length - 1;
+    // A joining character the alias swallowed at its end ("fat." before a space) is not part of the label.
+    while (end > i + 1 && JOIN.test(lower[end - 1])) end--;
+    hits.push({ key: hit.key, special: hit.special, start: i, end, inferred: false });
+    i = end - 1;
   }
   return hits;
 }

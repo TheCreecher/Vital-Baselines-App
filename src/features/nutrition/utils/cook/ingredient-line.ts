@@ -38,7 +38,7 @@ export function parseIngredientLine(raw: string): IngredientLine | undefined {
   t = rest;
   // "1 (14 oz) can beans": the bracket is a package size, the count unit is "can".
   t = t.replace(/^\(([^)]*)\)\s*/, '');
-  const unitMatch = t.match(/^(fl\.?\s*oz|fluid\s+ounces?|[A-Za-z]+\.?)(?=\s|$|,)/);
+  const unitMatch = t.match(/^(fl[.\s-]*oz\.?|fluid\s+ounces?|[A-Za-z]+\.?)(?=\s|$|,)/);
   if (unitMatch) {
     const word = unitMatch[1];
     const key = unitKey(word);

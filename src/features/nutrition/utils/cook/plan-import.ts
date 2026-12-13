@@ -7,6 +7,7 @@ import { readNutritionObject, readNutritionText } from '@/features/nutrition/uti
 import { nameKey } from '@/features/nutrition/utils/cook/grocery';
 import type { AliasIndex } from '@/features/nutrition/utils/parse/aliases';
 import { addDays, dayKey, startOfDay } from '@/lib/dates';
+import { nutrientHeader, nutrientHeaderLine } from '@/lib/text-equivalents';
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -156,7 +157,7 @@ function itemsOfJSON(v: unknown, index: AliasIndex, slotName?: string): PlanDraf
   if (!name) return [];
   const servingsRaw = pick(o, ['servings', 'serving', 'qty', 'quantity']);
   const servings = typeof servingsRaw === 'number' && servingsRaw > 0 ? servingsRaw : Number(servingsRaw) > 0 ? Number(servingsRaw) : 1;
-  const nutrients = readNutritionObject(pick(o, ['nutrition', 'nutrients', 'perServing']), index) ?? readNutritionObject(Object.fromEntries(Object.entries(o).filter(([k]) => /^(calories|kcal|protein|carbs|carbohydrate|fat|fiber|sugar|sodium|cholesterol)/i.test(k))), index);
+  const nutrients = readNutritionObject(pick(o, ['nutrition', 'nutrients', 'perServing']), index) ?? readNutritionObject(Object.fromEntries(Object.entries(o).filter(([k]) => /^(calories|kcal|protein|carbs|carbohydrate|fat|fiber|sugar|sodium|cholesterol)/i.test(k) || nutrientHeader(k) !== undefined)), index);
   return [{ slotName: slot, name, servings, nutrients }];
 }
 
@@ -206,7 +207,7 @@ export function parsePlanCSV(body: string, start: Date, index: AliasIndex): Plan
   const nameCol = column(headers, ['item', 'name', 'food', 'recipe', 'dish']);
   const servCol = column(headers, ['servings', 'serving', 'qty', 'quantity']);
   if (!nameCol) return [];
-  const nutCols = headers.filter((h) => /^(calories|kcal|protein|carbs|carbohydrate|fat|total fat|fiber|sugar|sodium|cholesterol)/.test(h));
+  const nutCols = headers.filter((h) => /^(calories|kcal|protein|carbs|carbohydrate|fat|total fat|fiber|sugar|sodium|cholesterol)/.test(h) || nutrientHeader(h) !== undefined);
   const days: PlanDraftDay[] = [];
   let lastDay = 'Today';
   for (const row of rows) {
@@ -214,7 +215,7 @@ export function parsePlanCSV(body: string, start: Date, index: AliasIndex): Plan
     lastDay = label;
     const name = row[nameCol];
     if (!name) continue;
-    const nut = nutCols.filter((c) => row[c] !== '').map((c) => `${c}: ${row[c]}`);
+    const nut = nutCols.filter((c) => row[c] !== '').map((c) => nutrientHeaderLine(c, row[c]) ?? `${c}: ${row[c]}`);
     const item: PlanDraftItem = {
       slotName: slotCol ? row[slotCol] || undefined : undefined,
       name,

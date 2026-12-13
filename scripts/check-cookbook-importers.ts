@@ -197,7 +197,7 @@ check('factor 4→6', servingFactor(4, 6) === 1.5);
 check('factor bad base', servingFactor(0, 3) === 1);
 check('scaleAmount', scaleAmount(1.5, 2) === 3 && scaleAmount(undefined, 2) === undefined);
 check('ingredientText 0.5x', ingredientText({ amount: 1, unit: 'cup', name: 'oats' }, 0.5) === '1/2 cup oats', ingredientText({ amount: 1, unit: 'cup', name: 'oats' }, 0.5));
-check('ingredientText 1.5x', ingredientText({ amount: 1, unit: 'cup', name: 'oats' }, 1.5) === '1 1/2 cup oats');
+check('ingredientText 1.5x', ingredientText({ amount: 1, unit: 'cup', name: 'oats' }, 1.5) === '1 1/2 cups oats', ingredientText({ amount: 1, unit: 'cup', name: 'oats' }, 1.5));
 check('ingredientText 2x count', ingredientText({ amount: 3, name: 'eggs' }, 2) === '6 eggs');
 check('ingredientText no amount', ingredientText({ name: 'salt' }, 3) === 'salt');
 check('ingredientText 1/3', ingredientText({ amount: 1, unit: 'cup', name: 'rice' }, 1 / 3) === '1/3 cup rice', ingredientText({ amount: 1, unit: 'cup', name: 'rice' }, 1 / 3));

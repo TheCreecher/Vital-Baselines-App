@@ -1,20 +1,17 @@
 import type { FormOption } from '@/features/nutrition/types/parse';
+import { canonicalUnit, type UnitTerm } from '@/lib/text-equivalents';
 
 /** Units as they show up on labels, folded to one spelling. */
 export type PrintedUnit = 'kcal' | 'kJ' | 'g' | 'mg' | 'µg' | 'IU' | 'ml' | 'fl oz' | '%';
 
+const PRINTED: Partial<Record<UnitTerm, PrintedUnit>> = { kcal: 'kcal', kj: 'kJ', mcg: 'µg', mg: 'mg', g: 'g', iu: 'IU', ml: 'ml', floz: 'fl oz' };
+
+/** A printed unit folded to one spelling through the shared equivalence table ("kcals", "Cal.", "fl. oz." all fold). */
 export function canonUnit(u: string): PrintedUnit | undefined {
-  const t = u.trim().replace(/\.$/, '');
-  if (/^(kcal|cal|calories|kcals)$/i.test(t)) return 'kcal';
-  if (/^kj$/i.test(t)) return 'kJ';
-  if (/^(mcg|µg|ug|μg)$/i.test(t)) return 'µg';
-  if (/^mg$/i.test(t)) return 'mg';
-  if (/^(g|gr|grams?)$/i.test(t)) return 'g';
-  if (/^iu$/i.test(t)) return 'IU';
-  if (/^(ml|mL)$/i.test(t)) return 'ml';
-  if (/^fl\.?\s?oz$/i.test(t)) return 'fl oz';
+  const t = u.trim();
   if (t === '%') return '%';
-  return undefined;
+  const key = canonicalUnit(t);
+  return key ? PRINTED[key] : undefined;
 }
 
 const MASS_IN_G: Record<string, number> = { g: 1, mg: 1e-3, 'µg': 1e-6 };

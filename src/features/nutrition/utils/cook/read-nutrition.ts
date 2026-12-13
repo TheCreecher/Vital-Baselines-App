@@ -3,6 +3,8 @@ import type { AliasIndex } from '@/features/nutrition/utils/parse/aliases';
 import { assemble, initialReview } from '@/features/nutrition/utils/parse/parse-result';
 import { parseText } from '@/features/nutrition/utils/parse/parse-text';
 import { fieldLine } from '@/features/import-kit/utils/read-import';
+import { canonUnit } from '@/features/nutrition/utils/parse/units';
+import { ENERGY_UNIT_SRC, nutrientHeaderLine } from '@/lib/text-equivalents';
 
 /** Nutrition text ("Calories: 320, Protein: 28 g") read by the same reader as a paste; undefined when nothing matched. */
 export function readNutritionText(text: string, index: AliasIndex): Nutrients | undefined {
@@ -15,10 +17,10 @@ export function readNutritionText(text: string, index: AliasIndex): Nutrients | 
 
 /** "450 cal" → "Calories 450", "30 g protein" → "Protein 30 g": amount-first fragments the label reader expects label-first. */
 function normalizeShort(line: string): string {
-  const cal = line.match(/^(\d+(?:\.\d+)?)\s*(?:k?cals?|calories|kcal)$/i);
+  const cal = line.match(new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(?:${ENERGY_UNIT_SRC})\\.?$`, 'i'));
   if (cal) return `Calories: ${cal[1]}`;
-  const amt = line.match(/^(\d+(?:\.\d+)?)\s*(g|mg|mcg|µg)\s+(.+)$/i);
-  if (amt) return `${amt[3]}: ${amt[1]} ${amt[2]}`;
+  const amt = line.match(/^(\d+(?:\.\d+)?)\s*(grams?|milligrams?|micrograms?|g|mg|mcg|µg)\.?\s+(.+)$/i);
+  if (amt) return `${amt[3]}: ${amt[1]} ${canonUnit(amt[2]) ?? amt[2]}`;
   return line;
 }
 
@@ -30,8 +32,9 @@ export function readNutritionObject(value: unknown, index: AliasIndex): Nutrient
   for (const [rawKey, v] of Object.entries(value as Record<string, unknown>)) {
     if (rawKey.startsWith('@') || rawKey === 'servingSize') continue;
     const key = rawKey.replace(/Content$/, '');
-    const cleaned = typeof v === 'string' ? v.replace(/\s*(?:k?cals?|calories)\s*$/i, '').trim() : v;
-    const line = fieldLine(key, cleaned);
+    const cleaned = typeof v === 'string' ? v.replace(new RegExp(`\\s*(?:${ENERGY_UNIT_SRC})\\.?\\s*$`, 'i'), '').trim() : v;
+    const header = typeof cleaned === 'string' || typeof cleaned === 'number' ? nutrientHeaderLine(key, String(cleaned)) : undefined;
+    const line = header ?? fieldLine(key, cleaned);
     if (line) lines.push(line);
   }
   return lines.length === 0 ? undefined : readNutritionText(lines.join('\n'), index);

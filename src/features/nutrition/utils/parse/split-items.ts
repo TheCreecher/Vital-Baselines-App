@@ -2,6 +2,7 @@ import { type AliasIndex, findLabels, isHeading, symbolAtStart } from '@/feature
 import { type CleanLine, cleanLine, normalizeText } from '@/features/nutrition/utils/parse/normalize';
 import { readHeader, stripIgnored } from '@/features/nutrition/utils/parse/parse-text';
 import { parseServingLine } from '@/features/nutrition/utils/parse/serving';
+import { ENERGY_UNIT_SRC } from '@/lib/text-equivalents';
 
 /** One food in a paste that lists several, with only its own lines. */
 export interface SplitItem {
@@ -18,11 +19,12 @@ export interface SplitResult {
 
 // "Total fat" and "Total carbohydrate" are label rows inside a food, not a meal total.
 const TOTAL_RE = /^(?:(?:meal|day|daily|grand|overall|combined|lunch|dinner|breakfast|snack)\s+)?(?:totals?|sum|altogether)\b(?!\s+(?:fat|carbs?|carbohydrates?|sugars?|fib(?:er|re)|protein|sodium|cholesterol)\b)/i;
-const ENERGY_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|calories)\b/gi;
-const MASS_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|mcg|µg|ug|mg|g)\b/i;
+const ENERGY_RE = new RegExp(`\\d+(?:\\.\\d+)?\\s*(?:${ENERGY_UNIT_SRC})\\b`, 'gi');
+const MASS_RE = new RegExp(`\\d+(?:\\.\\d+)?\\s*(?:${ENERGY_UNIT_SRC}|mcg|µg|ug|milligrams?|mg|grams?|g)\\b`, 'i');
 const NUMBER_RE = /\d+(?:\.\d+)?/g;
-const VOLUME_RE = /\d+(?:\.\d+)?\s*(?:fl\.?\s*oz|fluid\s+ounces?|ml|cl|l|lit(?:er|re)s?|oz|ounces?|cups?)\b/gi;
-const SEPARATOR_RE = /\s*(?::|=|\s[-–—]\s)\s*/;
+const VOLUME_RE = /\d+(?:\.\d+)?\s*(?:fl[.\s-]*oz|fluid\s+ounces?|millilit(?:er|re)s?|ml|cl|l|lit(?:er|re)s?|oz|ounces?|cups?|pints?|pt|quarts?|qt|gallons?|gal)\b/gi;
+const COLON_RE = /[:=]/g;
+const DASH_RE = /\s[-–—]\s/;
 const LETTERS = /[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/;
 
 const tidyName = (s: string) =>
@@ -34,13 +36,29 @@ const tidyName = (s: string) =>
 
 const withoutParens = (s: string) => s.replace(/\([^)]*\)/g, ' ');
 
+/** The text with everything inside parentheses blanked to spaces, so positions still line up. */
+function maskParens(s: string): string {
+  let depth = 0;
+  let out = '';
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    out += depth > 0 ? ' ' : ch;
+    if (ch === ')' && depth > 0) depth--;
+  }
+  return out;
+}
+
 export interface SplitOptions {
   /** Drinks: a volume ("12 fl oz", "355 mL") counts as one of a line's values. */
   volume?: boolean;
 }
 
-/** Where the first nutrient starts: a label, or an amount with a nutrient unit (or a volume, for drinks). */
-function firstNutrient(text: string, index: AliasIndex, opts: SplitOptions): number | undefined {
+/**
+ * Where the first nutrient starts: a label, or an amount with a nutrient unit (or a volume, for drinks).
+ * Words in parentheses are order notes, not nutrients: "Fries (Extra Salt): 480 cal" starts at 480.
+ */
+function firstNutrient(raw: string, index: AliasIndex, opts: SplitOptions): number | undefined {
+  const text = maskParens(raw);
   const label = findLabels(text, index)[0]?.start;
   const mass = text.search(MASS_RE);
   const vol = opts.volume ? text.search(new RegExp(VOLUME_RE.source, 'i')) : -1;
@@ -52,9 +70,10 @@ function firstNutrient(text: string, index: AliasIndex, opts: SplitOptions): num
 function isName(text: string, cl: CleanLine | null, index: AliasIndex, opts: SplitOptions = {}): boolean {
   const t = tidyName(text);
   if (opts.volume && new RegExp(VOLUME_RE.source, 'i').test(withoutParens(t)) && /^\d/.test(t)) return false;
-  if (t.length < 2 || t.length > 80 || !LETTERS.test(t)) return false;
+  const outer = withoutParens(t).replace(/\s+/g, ' ').trim();
+  if (t.length < 2 || outer.length > 80 || t.length > 160 || !LETTERS.test(t)) return false;
   if (TOTAL_RE.test(t)) return false;
-  if (findLabels(t, index).length > 0 || symbolAtStart(t, index)) return false;
+  if (findLabels(outer, index).length > 0 || symbolAtStart(t, index)) return false;
   if (MASS_RE.test(withoutParens(t)) || new RegExp(ENERGY_RE.source, 'i').test(t)) return false;
   const stripped = stripIgnored(t);
   if (stripped === '' || isHeading(stripped)) return false;
@@ -69,8 +88,12 @@ function oneLiner(cl: CleanLine, index: AliasIndex, opts: SplitOptions): SplitIt
   const text = cl.text;
   const at = firstNutrient(text, index, opts);
   if (at === undefined || at === 0) return undefined;
-  const sep = text.slice(0, at).match(SEPARATOR_RE);
-  const cut = sep?.index !== undefined && sep.index > 0 ? sep.index : at;
+  // The separator is outside parentheses: the last ":" or "=" before the numbers, else a spaced dash.
+  const before = maskParens(text.slice(0, at));
+  const colons = [...before.matchAll(COLON_RE)].filter((m) => (m.index ?? 0) > 0);
+  const dash = before.match(DASH_RE);
+  const sepAt = colons.length > 0 ? colons[colons.length - 1].index : dash?.index;
+  const cut = sepAt !== undefined && sepAt > 0 ? sepAt : at;
   const head = text.slice(0, cut);
   const rest = text.slice(cut).replace(/^\s*(?::|=|[-–—])\s*/, '');
   if (!isName(head, null, index)) return undefined;

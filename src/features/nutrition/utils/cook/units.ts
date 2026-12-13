@@ -1,4 +1,5 @@
 import type { UnitFamily } from '@/features/nutrition/types/cookbook';
+import { canonicalUnit, type UnitTerm, unitForQuantity } from '@/lib/text-equivalents';
 
 interface UnitDef {
   family: UnitFamily;
@@ -24,41 +25,31 @@ const UNITS: Record<string, UnitDef> = {
   gallon: { family: 'usVolume', factor: 768, label: 'gallon' },
 };
 
-const ALIASES: Record<string, string> = {
-  milligram: 'mg', milligrams: 'mg', mgs: 'mg',
-  gram: 'g', grams: 'g', gr: 'g', gm: 'g', gms: 'g',
-  kilogram: 'kg', kilograms: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg',
-  ounce: 'oz', ounces: 'oz', ozs: 'oz',
-  pound: 'lb', pounds: 'lb', lbs: 'lb',
-  milliliter: 'ml', milliliters: 'ml', millilitre: 'ml', millilitres: 'ml', mls: 'ml',
-  liter: 'l', liters: 'l', litre: 'l', litres: 'l',
-  teaspoon: 'tsp', teaspoons: 'tsp', tsps: 'tsp', t: 'tsp',
-  tablespoon: 'tbsp', tablespoons: 'tbsp', tbsps: 'tbsp', tbs: 'tbsp', tbl: 'tbsp', T: 'tbsp',
-  'fl oz': 'floz', 'fl. oz': 'floz', 'fluid ounce': 'floz', 'fluid ounces': 'floz',
-  cups: 'cup', c: 'cup',
-  pints: 'pint', pt: 'pint',
-  quarts: 'quart', qt: 'quart',
-  gallons: 'gallon', gal: 'gallon',
-};
+/** Count words the shared table folds together ("pkg", "pack" → package; "pcs" → piece). */
+const COUNT_TERMS_MAP: Partial<Record<UnitTerm, string>> = { can: 'can', package: 'package', slice: 'slice', piece: 'piece', serving: 'serving' };
 
 /** Words that count things ("2 cloves garlic"). Kept as the count's unit so cloves only add to cloves. */
-export const COUNT_UNITS = ['clove', 'can', 'jar', 'package', 'pack', 'bag', 'bunch', 'head', 'slice', 'piece', 'stick', 'sprig', 'pinch', 'dash', 'box', 'bottle', 'container', 'carton', 'loaf', 'fillet', 'breast', 'thigh', 'egg', 'large', 'medium', 'small', 'whole', 'handful', 'scoop', 'serving'];
+export const COUNT_UNITS = ['clove', 'can', 'jar', 'package', 'bag', 'bunch', 'head', 'slice', 'piece', 'stick', 'sprig', 'pinch', 'dash', 'box', 'bottle', 'container', 'carton', 'loaf', 'fillet', 'breast', 'thigh', 'egg', 'large', 'medium', 'small', 'whole', 'handful', 'scoop', 'serving'];
 
-/** The canonical key for a written unit ("Tablespoons" → tbsp, "T" → tbsp), or undefined for a count word or nothing. */
+/** The canonical key for a written unit ("Tablespoons" → tbsp, "T" → tbsp, "fl. oz." → floz), or undefined for a count word or nothing. */
 export function unitKey(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined;
   const t = raw.trim().replace(/\.$/, '');
   if (t === '') return undefined;
+  // Recipe shorthand: a capital T is a tablespoon, a small t a teaspoon, c a cup.
   if (t === 'T' || t === 'Tbsp' || t === 'TBSP') return 'tbsp';
-  const low = t.toLowerCase().replace(/\s+/g, ' ');
-  if (UNITS[low]) return low;
-  return ALIASES[low];
+  if (t === 't') return 'tsp';
+  if (t === 'c' || t === 'C') return 'cup';
+  const key = canonicalUnit(t);
+  return key && UNITS[key] ? key : undefined;
 }
 
-/** A count word in singular form ("cloves" → clove), or undefined when it is not one. */
+/** A count word in canonical singular form ("cloves" → clove, "pkgs" → package), or undefined when it is not one. */
 export function countUnit(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined;
   const low = raw.trim().toLowerCase().replace(/\.$/, '');
+  const term = canonicalUnit(low);
+  if (term && COUNT_TERMS_MAP[term]) return COUNT_TERMS_MAP[term];
   const single = singular(low);
   return COUNT_UNITS.includes(single) ? single : undefined;
 }
@@ -88,6 +79,14 @@ export const unitLabel = (unit: string | undefined): string | undefined => {
   const k = unitKey(unit);
   return k ? UNITS[k].label : unit;
 };
+
+/** The unit as written after a quantity: "1 cup", "2 cups", "1 can", "2 cans", "3 tbsp", "1.5 kg". */
+export function unitFor(unit: string | undefined, quantity: number | undefined): string | undefined {
+  if (unit === undefined || unit.trim() === '') return undefined;
+  const k = unitKey(unit);
+  if (k === 'l') return 'L';
+  return unitForQuantity(k ?? countUnit(unit) ?? unit, quantity);
+}
 
 export function round2(n: number): number {
   return Math.round(n * 100) / 100;

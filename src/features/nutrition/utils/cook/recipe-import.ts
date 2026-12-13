@@ -6,6 +6,7 @@ import { column, readCSV } from '@/features/nutrition/utils/cook/csv';
 import { parseIngredientLine } from '@/features/nutrition/utils/cook/ingredient-line';
 import { readNutritionObject, readNutritionText } from '@/features/nutrition/utils/cook/read-nutrition';
 import type { AliasIndex } from '@/features/nutrition/utils/parse/aliases';
+import { nutrientHeader, nutrientHeaderLine } from '@/lib/text-equivalents';
 
 type Section = 'none' | 'ingredients' | 'steps' | 'nutrition' | 'notes';
 
@@ -231,7 +232,7 @@ export function parseRecipeCSV(body: string, index: AliasIndex): RecipeDraft[] {
   const qtyCol = column(headers, ['quantity', 'amount', 'qty']);
   const unitCol = column(headers, ['unit', 'units']);
   const stepCol = column(headers, ['step', 'steps', 'instruction', 'instructions', 'direction', 'directions']);
-  const nutCols = headers.filter((h) => NUTRIENT_COLUMNS.includes(h) || /_(?:g|mg|mcg)$/.test(h));
+  const nutCols = headers.filter((h) => NUTRIENT_COLUMNS.includes(h) || nutrientHeader(h) !== undefined || /_(?:g|mg|mcg)$/.test(h));
   const byTitle = new Map<string, RecipeDraft>();
   const nutrition = new Map<string, string[]>();
   let last = 'Imported recipe';
@@ -258,7 +259,7 @@ export function parseRecipeCSV(body: string, index: AliasIndex): RecipeDraft[] {
     if (row.category) d.category = row.category;
     if (row.tags) d.tags = tagList(row.tags);
     if (row.notes) d.notes = row.notes;
-    const nut = nutCols.filter((c) => row[c] !== '' && row[c] !== undefined).map((c) => `${c}: ${row[c]}`);
+    const nut = nutCols.filter((c) => row[c] !== '' && row[c] !== undefined).map((c) => nutrientHeaderLine(c, row[c]) ?? `${c}: ${row[c]}`);
     if (nut.length > 0 && !nutrition.has(title)) nutrition.set(title, nut);
   }
   for (const [title, lines] of nutrition) {
