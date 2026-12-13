@@ -36,3 +36,7 @@ metadata:
   - Recipe ingredients can come from manual entry, Quick Paste (the review's ingredient mode), a preset or the Scan label hook (Coming soon). Per serving = total / yield, using the shared net-carb math.
   - The recipe log sheet defaults to slotForNow: the slot whose usual time passed most recently.
   - "Remembered paste aliases" (paste-aliases-sheet) opens from the net-carb rule sheet's footer.
+- Phase 4 / v0.8.0-alpha (2026-12-13): app.json 0.8.0, versionCode 800, buildNumber "800"; SCHEMA_VERSION stays 4; APP_VERSION/NOTICE_KEY in src/lib/app-version.ts.
+  - Scan label is live: local module modules/label-ocr (Apple Vision on iOS, bundled ML Kit text-recognition on Android). The user chose ML Kit as Google ships it and asked the app to say plainly that Google gets usage metrics (tips screen + Android note in the launch notice). Photos are always discarded after save or close.
+  - Launch notice (launch-notice.tsx) shows before setup; "Don't show again" is keyed to NOTICE_KEY so it resets every update. Has Call 911, Call/Text 988.
+  - Newly analytics (Newly.init in _layout) is still on and conflicts with "no telemetry"; told the user, their call whether to turn it off.
