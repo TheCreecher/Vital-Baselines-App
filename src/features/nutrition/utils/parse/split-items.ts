@@ -1,0 +1,156 @@
+import { type AliasIndex, findLabels, isHeading, symbolAtStart } from '@/features/nutrition/utils/parse/aliases';
+import { type CleanLine, cleanLine, normalizeText } from '@/features/nutrition/utils/parse/normalize';
+import { readHeader, stripIgnored } from '@/features/nutrition/utils/parse/parse-text';
+import { parseServingLine } from '@/features/nutrition/utils/parse/serving';
+
+/** One food in a paste that lists several, with only its own lines. */
+export interface SplitItem {
+  name: string;
+  text: string;
+}
+
+export interface SplitResult {
+  /** Two or more foods, or empty when the paste reads as one food. */
+  items: SplitItem[];
+  /** "Total" lines left out so the foods are not counted twice. */
+  totals: string[];
+}
+
+const TOTAL_RE = /^(?:(?:meal|day|daily|grand|overall|combined|lunch|dinner|breakfast|snack)\s+)?(?:totals?|sum|altogether)\b/i;
+const ENERGY_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|calories)\b/gi;
+const MASS_RE = /\d+(?:\.\d+)?\s*(?:kcal|kj|cals?|mcg|µg|ug|mg|g)\b/i;
+const NUMBER_RE = /\d+(?:\.\d+)?/g;
+const SEPARATOR_RE = /\s*(?::|=|\s[-–—]\s)\s*/;
+const LETTERS = /[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/;
+
+const tidyName = (s: string) =>
+  s
+    .replace(/^\d+[.)]\s+/, '')
+    .replace(/^[\s,;:|=-]+|[\s,;:|=–—-]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const withoutParens = (s: string) => s.replace(/\([^)]*\)/g, ' ');
+
+/** Where the first nutrient starts: a label, or an amount with a nutrient unit. */
+function firstNutrient(text: string, index: AliasIndex): number | undefined {
+  const label = findLabels(text, index)[0]?.start;
+  const mass = text.search(MASS_RE);
+  const found = [label, mass >= 0 ? mass : undefined].filter((n): n is number => n !== undefined);
+  return found.length === 0 ? undefined : Math.min(...found);
+}
+
+/** Text that names a food: letters, no nutrient labels, not a heading, serving or column line. */
+function isName(text: string, cl: CleanLine | null, index: AliasIndex): boolean {
+  const t = tidyName(text);
+  if (t.length < 2 || t.length > 80 || !LETTERS.test(t)) return false;
+  if (TOTAL_RE.test(t)) return false;
+  if (findLabels(t, index).length > 0 || symbolAtStart(t, index)) return false;
+  if (MASS_RE.test(withoutParens(t)) || new RegExp(ENERGY_RE.source, 'i').test(t)) return false;
+  const stripped = stripIgnored(t);
+  if (stripped === '' || isHeading(stripped)) return false;
+  if (parseServingLine(t)) return false;
+  if (/^(?:amount|per|serving|servings|pour|par|nutrient|ingredients?)\b/i.test(t)) return false;
+  if (cl && readHeader(cl, index)) return false;
+  return true;
+}
+
+/** "Eggs (2 large): 140 kcal, 12 g protein" → the name and the nutrient part, or undefined. */
+function oneLiner(cl: CleanLine, index: AliasIndex): SplitItem | undefined {
+  const text = cl.text;
+  const at = firstNutrient(text, index);
+  if (at === undefined || at === 0) return undefined;
+  const sep = text.slice(0, at).match(SEPARATOR_RE);
+  const cut = sep?.index !== undefined && sep.index > 0 ? sep.index : at;
+  const head = text.slice(0, cut);
+  const rest = text.slice(cut).replace(/^\s*(?::|=|[-–—])\s*/, '');
+  if (!isName(head, null, index)) return undefined;
+  const numbers = rest.match(NUMBER_RE) ?? [];
+  const nutrients = findLabels(rest, index).length + (rest.match(ENERGY_RE) ?? []).length;
+  if (numbers.length < 2 || nutrients < 2) return undefined;
+  return { name: tidyName(head), text: rest };
+}
+
+const isTotal = (cl: CleanLine) => TOTAL_RE.test(tidyName(cl.cells[0] ?? cl.text)) || TOTAL_RE.test(tidyName(cl.text));
+
+/** A | or tab table whose header row names nutrients and whose first column names foods. */
+function tableHeader(cl: CleanLine, index: AliasIndex): string[] | undefined {
+  if (!cl.aligned || cl.cells.length < 3) return undefined;
+  const [first, ...rest] = cl.cells;
+  if (findLabels(first, index).length > 0 || /\d/.test(first)) return undefined;
+  const named = rest.filter((c) => findLabels(c, index).length > 0 || /^(?:k?cals?|kj|energy)\b/i.test(c.trim()));
+  if (named.length < 2 || rest.some((c) => /\d/.test(c.replace(/\([^)]*\)/g, '')))) return undefined;
+  return cl.cells.map((c) => (/^(?:k?cals?|energy)\b/i.test(c.trim()) && findLabels(c, index).length === 0 ? `Calories ${c}` : c));
+}
+
+/**
+ * Splits a paste that lists several foods, each with its own amounts, into one piece per food,
+ * so values from different foods are never read as the same label printed twice. Reads three
+ * layouts: one line per food, a name line followed by its nutrient lines, and a table with a
+ * food column. Anything that does not clearly list two or more foods comes back empty and is
+ * read as one food, as before.
+ */
+export function splitItems(raw: string, index: AliasIndex): SplitResult {
+  const items: SplitItem[] = [];
+  const totals: string[] = [];
+  let block: { name: string; lines: string[]; total: boolean } | null = null;
+  let preamble = false;
+  let table: string[] | undefined;
+
+  const close = () => {
+    if (block && !block.total && block.lines.length > 0) items.push({ name: block.name, text: block.lines.join('\n') });
+    block = null;
+  };
+
+  for (const rawLine of normalizeText(raw)) {
+    const cl = cleanLine(rawLine);
+    if (!cl) continue;
+
+    const header = table ? undefined : tableHeader(cl, index);
+    if (header) {
+      close();
+      table = header;
+      continue;
+    }
+    if (table && cl.aligned && cl.cells.length >= 2) {
+      const cols = table;
+      if (isTotal(cl)) {
+        totals.push(cl.raw);
+        continue;
+      }
+      const name = tidyName(cl.cells[0] ?? '');
+      if (name === '' || !LETTERS.test(name)) continue;
+      const lines = cl.cells.slice(1).map((v, j) => (v.trim() === '' || cols[j + 1] === undefined ? '' : `${cols[j + 1]} ${v}`)).filter((l) => l !== '');
+      if (lines.length > 0) items.push({ name, text: lines.join('\n') });
+      continue;
+    }
+
+    if (isTotal(cl) && (items.length > 0 || block !== null)) {
+      close();
+      totals.push(cl.raw);
+      block = { name: '', lines: [], total: true };
+      continue;
+    }
+    const one = oneLiner(cl, index);
+    if (one) {
+      close();
+      items.push(one);
+      continue;
+    }
+    if (isName(cl.text, cl, index)) {
+      close();
+      block = { name: tidyName(cl.text), lines: [], total: false };
+      continue;
+    }
+    if (block === null) {
+      if (/\d/.test(cl.text) && (findLabels(cl.text, index).length > 0 || MASS_RE.test(cl.text))) preamble = true;
+      continue;
+    }
+    const current: { lines: string[] } = block;
+    current.lines.push(rawLine);
+  }
+  close();
+
+  if (items.length < 2 || preamble) return { items: [], totals: [] };
+  return { items, totals };
+}

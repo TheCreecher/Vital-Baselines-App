@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
+import { aliasIndexFor } from '@/features/nutrition/hooks/use-multi-paste-review';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { ParsedRow, ReviewState, UnmatchedLine } from '@/features/nutrition/types/parse';
-import { buildAliasIndex } from '@/features/nutrition/utils/parse/aliases';
 import { activeRows, assemble, initialReview } from '@/features/nutrition/utils/parse/parse-result';
 import { labelTextOf, parseLineAs, parseText } from '@/features/nutrition/utils/parse/parse-text';
 
@@ -12,13 +12,7 @@ import { labelTextOf, parseLineAs, parseText } from '@/features/nutrition/utils/
  */
 export function usePasteReview(text: string, profileID: string) {
   const setPasteAlias = useNutritionStore((s) => s.setPasteAlias);
-  const [index] = useState(() => {
-    const st = useNutritionStore.getState();
-    return buildAliasIndex(
-      st.customMicros.filter((c) => c.profileID === profileID),
-      st.pasteAliases?.[profileID] ?? {},
-    );
-  });
+  const [index] = useState(() => aliasIndexFor(profileID));
   const [result] = useState(() => parseText(text, index));
   const [review, setReview] = useState<ReviewState>(() => initialReview(result));
   const [extra, setExtra] = useState<ParsedRow[]>([]);

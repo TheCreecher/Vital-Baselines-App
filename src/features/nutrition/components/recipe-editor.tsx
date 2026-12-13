@@ -25,7 +25,7 @@ import { trimNumber } from '@/lib/units';
 type RecipeEditorProps = {
   profileID: string;
   recipe?: Recipe;
-  pending?: RecipeIngredient | null;
+  pending?: RecipeIngredient[];
   onSaved: (id: string) => void;
   onBack: () => void;
   onClose: () => void;
@@ -103,7 +103,7 @@ export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onCl
               left={<IconBadge icon="barcode-scan" tint="amber" size="sm" />}
               onPress={() => {
                 Keyboard.dismiss();
-                openScan({ mode: 'ingredient', profileID, onIngredient: e.upsert });
+                openScan({ mode: 'ingredient', profileID, onIngredient: (list) => list.forEach(e.upsert) });
               }}
             />
           </Card>
@@ -142,7 +142,7 @@ export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onCl
         text={reviewing}
         source="paste"
         mode="ingredient"
-        onAddToRecipe={e.upsert}
+        onAddToRecipe={(list) => list.forEach(e.upsert)}
         onClose={() => {
           setReviewing(null);
           setPasted('');

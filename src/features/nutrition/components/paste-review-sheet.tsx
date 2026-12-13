@@ -10,12 +10,15 @@ import { MintButton } from '@/components/mint-button';
 import { Sheet } from '@/components/sheet';
 import { CeilingPreview } from '@/features/nutrition/components/ceiling-preview';
 import { PasteConflict } from '@/features/nutrition/components/paste-conflict';
+import { PasteItemsReview } from '@/features/nutrition/components/paste-items-review';
 import { PasteRow } from '@/features/nutrition/components/paste-row';
 import { PasteUnmatched } from '@/features/nutrition/components/paste-unmatched';
 import { ServingMultiplier } from '@/features/nutrition/components/serving-multiplier';
+import { aliasIndexFor } from '@/features/nutrition/hooks/use-multi-paste-review';
 import { usePasteReview } from '@/features/nutrition/hooks/use-paste-review';
 import { netCarbs, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { MealSlot, RecipeIngredient } from '@/features/nutrition/types/nutrition';
+import { splitItems } from '@/features/nutrition/utils/parse/split-items';
 import { trimNumber } from '@/lib/units';
 import { uid } from '@/lib/uid';
 
@@ -34,16 +37,40 @@ type PasteReviewSheetProps = {
   defaultAt: Date;
   /** 'ingredient' is the recipe editor: the values become one ingredient instead of a meal. */
   mode?: 'meal' | 'ingredient';
-  /** Receives the reviewed values as a recipe ingredient (the editor's add, or "Add to recipe" on Nutrition). */
-  onAddToRecipe?: (ingredient: RecipeIngredient) => void;
+  /** Receives the reviewed values as recipe ingredients, one per food (the editor's add, or "Add to recipe" on Nutrition). */
+  onAddToRecipe?: (ingredients: RecipeIngredient[]) => void;
 };
 
 export function PasteReviewSheet(props: PasteReviewSheetProps) {
   if (props.text === null) return null;
-  return <ReviewBody {...props} text={props.text} />;
+  return <ReviewRouter {...props} text={props.text} />;
 }
 
-function ReviewBody({ text, source, onClose, onBack, onSaved, profileID, slots, slotID, defaultAt, mode = 'meal', onAddToRecipe }: PasteReviewSheetProps & { text: string }) {
+/** A paste listing several foods opens as separate items; anything else reads as one food, as before. */
+function ReviewRouter(props: PasteReviewSheetProps & { text: string }) {
+  const [index] = useState(() => aliasIndexFor(props.profileID));
+  const [split] = useState(() => splitItems(props.text, index));
+  const [asOne, setAsOne] = useState(false);
+  const multi = split.items.length >= 2;
+  if (multi && !asOne) return <PasteItemsReview {...props} mode={props.mode ?? 'meal'} split={split} index={index} onReadAsOne={() => setAsOne(true)} />;
+  return <ReviewBody {...props} foods={multi ? split.items.length : 0} onSplit={() => setAsOne(false)} />;
+}
+
+function ReviewBody({
+  text,
+  source,
+  onClose,
+  onBack,
+  onSaved,
+  profileID,
+  slots,
+  slotID,
+  defaultAt,
+  mode = 'meal',
+  onAddToRecipe,
+  foods,
+  onSplit,
+}: PasteReviewSheetProps & { text: string; foods: number; onSplit: () => void }) {
   const r = usePasteReview(text, profileID);
   const addMeal = useNutritionStore((s) => s.addMeal);
   const addSaved = useNutritionStore((s) => s.addSaved);
@@ -83,15 +110,17 @@ function ReviewBody({ text, source, onClose, onBack, onSaved, profileID, slots, 
     if (!onAddToRecipe) return;
     const s = r.result.serving;
     const plain = label === fallback && s.label ? s.label : label;
-    onAddToRecipe({
-      ...nutrients,
-      id: uid('ing'),
-      name: plain,
-      amount: s.grams ? s.grams * m : m,
-      unit: s.grams ? 'g' : m === 1 ? 'serving' : 'servings',
-      source,
-      flags,
-    });
+    onAddToRecipe([
+      {
+        ...nutrients,
+        id: uid('ing'),
+        name: plain,
+        amount: s.grams ? s.grams * m : m,
+        unit: s.grams ? 'g' : m === 1 ? 'serving' : 'servings',
+        source,
+        flags,
+      },
+    ]);
     Presets.System.notificationSuccess();
     done();
   };
@@ -151,6 +180,8 @@ function ReviewBody({ text, source, onClose, onBack, onSaved, profileID, slots, 
         </Text>
       </View>
       {isIngredient ? null : <CeilingPreview profileID={profileID} draft={nutrients} at={at} />}
+
+      {foods > 1 ? <MintButton label={`Read as ${foods} separate foods`} sublabel="Each food keeps its own values" icon="format-list-checks" variant="ghost" onPress={onSplit} /> : null}
 
       {r.result.notes.length > 0 ? (
         <View className="gap-1">

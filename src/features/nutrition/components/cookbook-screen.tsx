@@ -42,7 +42,7 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
   const recipes = useNutritionStore((s) => s.recipes ?? []).filter((r) => r.profileID === profile.id);
   const rule = useNutritionStore((s) => s.netCarbRule);
   const forLog = useNutritionUIStore((s) => s.cookbookForLog);
-  const pending = useNutritionUIStore((s) => s.pendingIngredient);
+  const pending = useNutritionUIStore((s) => s.pendingIngredients);
   const clearPending = useNutritionUIStore((s) => s.clearPendingIngredient);
   const openPlanner = useNutritionUIStore((s) => s.openPlanner);
   const [tag, setTag] = useState<string | null>(null);
@@ -93,16 +93,16 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
     <View className="flex-1">
       <OverlayHeader title="Cookbook" subtitle={forLog ? 'Pick a recipe to log' : 'Recipes saved only on this phone'} onClose={onClose} closeLabel="Close cookbook" />
       <ScrollView className="flex-1" contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6">
-        {pending ? (
+        {pending.length > 0 ? (
           <Card>
             <View className="flex-row items-center gap-3">
               <IconBadge icon="clipboard-check-outline" tint="mint" size="sm" />
               <View className="flex-1 gap-0.5">
-                <Text className="text-sm font-semibold text-foreground">Adding “{pending.name}”</Text>
-                <Text className="text-xs text-muted">Choose a recipe to add it to, or start a new one.</Text>
+                <Text className="text-sm font-semibold text-foreground">{pending.length === 1 ? `Adding “${pending[0].name}”` : `Adding ${pending.length} ingredients`}</Text>
+                <Text className="text-xs text-muted">{pending.length === 1 ? 'Choose a recipe to add it to, or start a new one.' : `${pending.map((p) => p.name).join(', ')}. Choose a recipe to add them to, or start a new one.`}</Text>
               </View>
             </View>
-            <MintButton label="Discard ingredient" variant="ghost" onPress={clearPending} />
+            <MintButton label={pending.length === 1 ? 'Discard ingredient' : 'Discard ingredients'} variant="ghost" onPress={clearPending} />
           </Card>
         ) : null}
         <MintButton label="New recipe" icon="plus" onPress={() => setView({ kind: 'edit' })} />
@@ -124,7 +124,7 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
                   title={r.name}
                   subtitle={`${r.ingredients.length} ${r.ingredients.length === 1 ? 'ingredient' : 'ingredients'} · ${Math.round(one.calories)} cal · ${trimNumber(one.protein, 1)} g protein · ${trimNumber(netCarbs(one, rule), 1)} g net per serving`}
                   left={<IconBadge icon="chef-hat" tint="mint" size="sm" />}
-                  onPress={() => setView(pending ? { kind: 'edit', id: r.id } : { kind: 'detail', id: r.id })}
+                  onPress={() => setView(pending.length > 0 ? { kind: 'edit', id: r.id } : { kind: 'detail', id: r.id })}
                 />
               );
             })}

@@ -39,10 +39,10 @@ function ScanBody({ request, onClose }: { request: ScanRequest; onClose: () => v
   const onIngredient =
     request.mode === 'ingredient'
       ? request.onIngredient
-      : (ingredient: Parameters<NonNullable<ScanRequest['onIngredient']>>[0]) => {
+      : (ingredients: Parameters<NonNullable<ScanRequest['onIngredient']>>[0]) => {
           flow.discard();
           onClose();
-          openCookbook({ ingredient });
+          openCookbook({ ingredients });
         };
 
   const subtitle =

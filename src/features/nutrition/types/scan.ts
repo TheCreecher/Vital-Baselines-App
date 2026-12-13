@@ -40,7 +40,7 @@ export interface ScanRequest {
   slotID?: string;
   defaultAt?: Date;
   /** Ingredient mode: the recipe editor's add. */
-  onIngredient?: (ingredient: RecipeIngredient) => void;
+  onIngredient?: (ingredients: RecipeIngredient[]) => void;
 }
 
 export type ScanStep = 'tips' | 'adjust' | 'reading' | 'review';

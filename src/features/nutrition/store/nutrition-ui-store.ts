@@ -12,8 +12,8 @@ export interface PlanRequest {
 interface NutritionUIState {
   cookbookOpen: boolean;
   plannerOpen: boolean;
-  /** An ingredient read by Quick Paste on the Nutrition screen, waiting for a recipe to be chosen. */
-  pendingIngredient: RecipeIngredient | null;
+  /** Ingredients read by Quick Paste or Scan label on the Nutrition screen, waiting for a recipe to be chosen. */
+  pendingIngredients: RecipeIngredient[];
   /** Cookbook opened from "From recipe": picking a recipe goes straight to logging it. */
   cookbookForLog: boolean;
   planRequest: PlanRequest | null;
@@ -21,7 +21,7 @@ interface NutritionUIState {
   scan: ScanRequest | null;
   openScan: (request: ScanRequest) => void;
   closeScan: () => void;
-  openCookbook: (opts?: { forLog?: boolean; ingredient?: RecipeIngredient }) => void;
+  openCookbook: (opts?: { forLog?: boolean; ingredients?: RecipeIngredient[] }) => void;
   closeCookbook: () => void;
   clearPendingIngredient: () => void;
   openPlanner: (request?: PlanRequest) => void;
@@ -33,15 +33,15 @@ interface NutritionUIState {
 export const useNutritionUIStore = create<NutritionUIState>()((set) => ({
   cookbookOpen: false,
   plannerOpen: false,
-  pendingIngredient: null,
+  pendingIngredients: [],
   cookbookForLog: false,
   planRequest: null,
   scan: null,
   openScan: (request) => set({ scan: request }),
   closeScan: () => set({ scan: null }),
-  openCookbook: (opts) => set({ cookbookOpen: true, cookbookForLog: opts?.forLog ?? false, pendingIngredient: opts?.ingredient ?? null }),
-  closeCookbook: () => set({ cookbookOpen: false, cookbookForLog: false, pendingIngredient: null }),
-  clearPendingIngredient: () => set({ pendingIngredient: null }),
+  openCookbook: (opts) => set({ cookbookOpen: true, cookbookForLog: opts?.forLog ?? false, pendingIngredients: opts?.ingredients ?? [] }),
+  closeCookbook: () => set({ cookbookOpen: false, cookbookForLog: false, pendingIngredients: [] }),
+  clearPendingIngredient: () => set({ pendingIngredients: [] }),
   openPlanner: (request) => set({ plannerOpen: true, planRequest: request ?? null }),
   closePlanner: () => set({ plannerOpen: false, planRequest: null }),
   clearPlanRequest: () => set({ planRequest: null }),

@@ -5,7 +5,9 @@
 import type { ParseResult } from '../src/features/nutrition/types/parse';
 import { buildAliasIndex } from '../src/features/nutrition/utils/parse/aliases';
 import { assemble, initialReview } from '../src/features/nutrition/utils/parse/parse-result';
-import { labelTextOf, parseLineAs, parseText } from '../src/features/nutrition/utils/parse/parse-text';
+import type { AliasIndex } from '../src/features/nutrition/utils/parse/aliases';
+import { labelTextOf, parseLineAs, parseText as parseRaw } from '../src/features/nutrition/utils/parse/parse-text';
+import { splitItems } from '../src/features/nutrition/utils/parse/split-items';
 
 let failures = 0;
 let passes = 0;
@@ -20,6 +22,13 @@ function check(label: string, ok: boolean, detail = '') {
 }
 
 const index = buildAliasIndex();
+
+// Every single-food fixture below must stay one food: none may be split into items.
+const singles: string[] = [];
+const parseText = (text: string, idx: AliasIndex): ParseResult => {
+  singles.push(text);
+  return parseRaw(text, idx);
+};
 
 interface Want {
   key: string;
@@ -412,6 +421,69 @@ expect('Custom alias', custom, [{ key: 'omega3', value: 1 }]);
 // Two lines pasted without the break between them
 const glued = parseText('Dietary Fiber 3gProtein 10g', index);
 expect('Glued lines', glued, [{ key: 'fiberTotal', value: 3 }, { key: 'protein', value: 10 }]);
+
+// Multi-item pastes: each food keeps its own values instead of reading as one label printed twice.
+const sumOf = (text: string, key: 'calories' | 'protein' | 'carbs' | 'fat') => {
+  const r = parseRaw(text, index);
+  return assemble(r, initialReview(r), [], index.targets).base[key];
+};
+const lines = splitItems(
+  `Breakfast
+- Eggs (2 large): 140 kcal, 12 g protein, 1 g carbs, 10 g fat
+- Toast, 1 slice: 80 cal, 3g protein, 15g carbs, 1g fat
+- Coffee with cream - 50 kcal, 1 g protein, 1 g carbs, 5 g fat
+**Total:** 270 kcal, 16 g protein, 17 g carbs, 16 g fat`,
+  index,
+);
+check('Multi lines: 3 items', lines.items.length === 3, JSON.stringify(lines.items));
+check('Multi lines: names', lines.items.map((i) => i.name).join('|') === 'Eggs (2 large)|Toast, 1 slice|Coffee with cream', lines.items.map((i) => i.name).join('|'));
+check('Multi lines: total left out', lines.totals.length === 1, JSON.stringify(lines.totals));
+check('Multi lines: eggs protein', near(sumOf(lines.items[0]?.text ?? '', 'protein'), 12));
+check('Multi lines: toast calories', near(sumOf(lines.items[1]?.text ?? '', 'calories'), 80));
+check('Multi lines: coffee fat', near(sumOf(lines.items[2]?.text ?? '', 'fat'), 5));
+check('Multi lines: no conflicts', lines.items.every((i) => !parseRaw(i.text, index).rows.some((r) => r.badges.includes('conflict'))));
+
+const blocks = splitItems(
+  `Chicken breast (6 oz)
+Calories: 280
+Protein: 52 g
+Fat: 6 g
+
+White rice, 1 cup
+Calories 205
+Carbohydrates 45 g
+Protein 4 g`,
+  index,
+);
+check('Multi blocks: 2 items', blocks.items.length === 2, JSON.stringify(blocks.items));
+check('Multi blocks: chicken protein', near(sumOf(blocks.items[0]?.text ?? '', 'protein'), 52));
+check('Multi blocks: rice carbs', near(sumOf(blocks.items[1]?.text ?? '', 'carbs'), 45));
+check('Multi blocks: rice name', blocks.items[1]?.name === 'White rice, 1 cup', blocks.items[1]?.name);
+
+const table = splitItems(
+  `| Food | Calories | Protein (g) | Carbs (g) | Fat (g) |
+|---|---|---|---|---|
+| Greek yogurt | 100 | 17 | 6 | 0 |
+| Blueberries | 85 | 1 | 21 | 0.5 |
+| Total | 185 | 18 | 27 | 0.5 |`,
+  index,
+);
+check('Multi table: 2 items', table.items.length === 2, JSON.stringify(table.items));
+check('Multi table: total left out', table.totals.length === 1);
+check('Multi table: yogurt protein', near(sumOf(table.items[0]?.text ?? '', 'protein'), 17));
+check('Multi table: blueberries carbs', near(sumOf(table.items[1]?.text ?? '', 'carbs'), 21));
+
+const tsv = splitItems('Food\tkcal\tProtein\tFat\nApple\t95\t0.5\t0.3\nAlmonds, 1 oz\t164\t6\t14', index);
+check('Multi tabs: 2 items', tsv.items.length === 2, JSON.stringify(tsv.items));
+check('Multi tabs: almonds calories', near(sumOf(tsv.items[1]?.text ?? '', 'calories'), 164), tsv.items[1]?.text);
+
+check('Multi: one food stays one', splitItems('Eggs (2 large): 140 kcal, 12 g protein, 10 g fat', index).items.length === 0);
+check('Multi: one named block stays one', splitItems('Oatmeal\nCalories 150\nProtein 5 g', index).items.length === 0);
+
+for (const text of singles) {
+  const split = splitItems(text, index);
+  check(`Single stays single: ${text.slice(0, 40).replace(/\n/g, ' / ')}`, split.items.length === 0, split.items.map((i) => i.name).join(' | '));
+}
 
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);

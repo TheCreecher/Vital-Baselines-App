@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "What Vital Baselines stores, what it sends, and the terms for using it.",
 };
 
-const updated = "December 8, 2026";
+const updated = "December 13, 2026";
 
 function Block({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Everything you enter is stored only on your device. There is no account and no cloud copy.</li>
           <li>Your health entries, lab results, notes and reports are never sent to us or anyone else.</li>
-          <li>The app sends anonymous app usage events to measure how the app is used. They contain no health data.</li>
+          <li>The app sends no usage analytics. The one exception is Scan label on Android, where Google&apos;s ML Kit, built into the app, sends Google usage and performance metrics.</li>
           <li>We don&apos;t sell data, show ads or share data with advertisers.</li>
         </ul>
       </Block>
@@ -64,12 +64,12 @@ export default function PrivacyPage() {
         <p>Once you share a file, the app or service you send it to handles it under its own privacy terms.</p>
       </Block>
 
-      <Block id="analytics" title="App usage analytics">
+      <Block id="analytics" title="Usage analytics">
         <p>
-          The app uses Newly&apos;s first-party analytics to send anonymous usage events, such as the app being opened and which screens are viewed, along with basic technical details like app version, operating system and device type. These events go to Newly (newly.app), the platform the app is built on, and help us understand how the app is used and fix problems.
+          Since v0.8.1-alpha, Vital Baselines sends no usage analytics of its own. It does not record which screens you open or how often you use it, and nothing is sent to us or to Newly (newly.app), the platform the app is built on. Earlier alpha builds sent anonymous usage events with no health data; that has been turned off.
         </p>
         <p>
-          Usage events never include the values you enter, your lab results, notes, names or any other health information. The app has no account, so these events aren&apos;t linked to your identity.
+          <strong>Scan label on Android.</strong> Reading a food label photo on Android uses Google&apos;s ML Kit, which is built into the app and reads the text on your phone. Under Google&apos;s terms, ML Kit sends Google usage and performance metrics: device and app details, an install identifier, how long reading took, the photo&apos;s size and format, and error codes. Google&apos;s published list of what it collects does not include the photo or the text it reads. On iPhone, Scan label uses Apple&apos;s built-in Vision framework. If you never use Scan label, ML Kit sends nothing.
         </p>
       </Block>
 

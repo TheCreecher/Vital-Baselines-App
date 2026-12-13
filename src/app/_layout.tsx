@@ -1,14 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
 import '@/global.css';
 
-import Constants from 'expo-constants';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect } from 'react';
 import { Appearance, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { Newly } from '@newly/sdk-react-native';
 import { Uniwind, useUniwind } from 'uniwind';
 
 import AppTabs from '@/components/app-tabs';
@@ -27,48 +25,13 @@ import { SetupScreen } from '@/features/settings/components/setup-screen';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
 import { migrateStorage } from '@/lib/db';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
-import generatedAnalytics from '@/lib/newly-analytics.json';
 
 // Dashboard sits in the middle of the tab bar but is still the screen the app opens on.
 export const unstable_settings = { initialRouteName: 'index' };
 
-type NewlyAnalyticsExtra = {
-  newlyAnalyticsEnabled?: unknown;
-  newlyAnalyticsSamplingRate?: unknown;
-  newlyApiUrl?: unknown;
-  newlyIngestKey?: unknown;
-};
-
-// Newly writes this project's own analytics settings into src/lib/newly-analytics.json,
-// which ships empty. They are deliberately NOT in app.json `expo.extra`: everything under
-// `extra` is a native input, so a per-project value there gives the project its own
-// fingerprint and costs it a full native build instead of the shared pre-built shell.
-// Projects scaffolded before the move still carry the four keys in `extra`, so that stays
-// the fallback.
-const generated = generatedAnalytics as {
-  ingestKey?: string;
-  apiUrl?: string;
-  enabled?: boolean;
-  samplingRate?: number | null;
-};
-const analyticsExtra = (Constants.expoConfig?.extra ?? {}) as NewlyAnalyticsExtra;
-const analytics = generated.ingestKey
-  ? {
-      ingestKey: generated.ingestKey,
-      apiUrl: generated.apiUrl,
-      enabled: generated.enabled,
-      sampling: generated.samplingRate,
-    }
-  : {
-      ingestKey: analyticsExtra.newlyIngestKey,
-      apiUrl: analyticsExtra.newlyApiUrl,
-      enabled: analyticsExtra.newlyAnalyticsEnabled,
-      sampling: analyticsExtra.newlyAnalyticsSamplingRate,
-    };
-
-const newlyIngestKey = typeof analytics.ingestKey === 'string' ? analytics.ingestKey : '';
-const newlyApiUrl = typeof analytics.apiUrl === 'string' ? analytics.apiUrl : '';
-const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytics.sampling : undefined;
+// Usage analytics are off on purpose: Vital Baselines keeps everything on this phone and makes
+// no analytics network calls. The Newly SDK is never initialised, so it sends nothing.
+// src/lib/newly-analytics.json is left as Newly writes it; nothing here reads it.
 
 // Expo's floating gear and developer menu belong to whoever is debugging Expo, not to
 // the person looking at their own app. See src/lib/dev-menu.ts for why this is JS and
@@ -76,14 +39,6 @@ const newlyAnalyticsSampling = typeof analytics.sampling === 'number' ? analytic
 hideExpoDeveloperUi();
 migrateStorage();
 Uniwind.setTheme(useSettingsStore.getState().theme);
-
-if (analytics.enabled !== false && newlyIngestKey && newlyApiUrl) {
-  Newly.init({
-    ingestKey: newlyIngestKey,
-    apiUrl: newlyApiUrl,
-    sampling: newlyAnalyticsSampling,
-  });
-}
 
 // The theme comes from Settings (Light / Dark / System). Native props (tab bar, icons, charts)
 // read the mutable Palette, so the tab tree remounts under the resolved scheme. Settings, setup

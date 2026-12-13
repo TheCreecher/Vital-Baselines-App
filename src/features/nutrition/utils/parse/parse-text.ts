@@ -341,7 +341,7 @@ function headerPieces(cl: CleanLine): { piece: string; cell?: number }[] {
 }
 
 /** A column header line, or undefined when the line holds nutrients. */
-function readHeader(cl: CleanLine, index: AliasIndex) {
+export function readHeader(cl: CleanLine, index: AliasIndex) {
   if (findLabels(cl.text, index).length > 0 || symbolAtStart(cl.text, index)) return undefined;
   // "Sodiurn 470mg 20%" is a misread nutrient row, not a header: headers carry no mass or energy amounts.
   if (/\d\s*(?:mg|mcg|µg|ug|g|kcal|kj|iu)\b/i.test(cl.text.replace(/\bper\s+\d+(?:[.,]\d+)?\s*(?:g|ml)\b|\(\s*\d+(?:[.,]\d+)?\s*(?:g|ml)\s*\)|\d+(?:[.,]\d+)?\s*(?:g|ml)\s+(?:portion|serving)/gi, ''))) return undefined;
@@ -380,7 +380,7 @@ function addColumns(columns: ParseColumn[], incoming: NonNullable<ReturnType<typ
   }
 }
 
-const stripIgnored = (text: string) => IGNORE_PATTERNS.reduce((t, re) => t.replace(re, ' '), text).replace(/\s+/g, ' ').replace(/^[\s,;:/|-]+|[\s,;:/|-]+$/g, '');
+export const stripIgnored = (text: string) => IGNORE_PATTERNS.reduce((t, re) => t.replace(re, ' '), text).replace(/\s+/g, ' ').replace(/^[\s,;:/|-]+|[\s,;:/|-]+$/g, '');
 
 const approxEqual = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.011, Math.abs(a) * 0.01);
 

@@ -177,7 +177,7 @@ export default function NutritionScreen() {
         slots={slots}
         slotID={nextSlot?.id}
         defaultAt={s.timeOnDay(nextSlot)}
-        onAddToRecipe={(ingredient) => openCookbook({ ingredient })}
+        onAddToRecipe={(ingredients) => openCookbook({ ingredients })}
       />
       <PresetPickerSheet
         open={panel === 'presets'}

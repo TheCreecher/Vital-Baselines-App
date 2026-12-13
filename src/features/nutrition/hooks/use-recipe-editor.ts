@@ -6,14 +6,14 @@ import { perServing } from '@/features/nutrition/utils/recipe';
 import { parseNumber, trimNumber } from '@/lib/units';
 
 /** The recipe being edited, kept as a draft until Save. */
-export function useRecipeEditor(profileID: string, recipe?: Recipe, pending?: RecipeIngredient | null) {
+export function useRecipeEditor(profileID: string, recipe?: Recipe, pending: RecipeIngredient[] = []) {
   const addRecipe = useNutritionStore((s) => s.addRecipe);
   const updateRecipe = useNutritionStore((s) => s.updateRecipe);
   const [name, setName] = useState(recipe?.name ?? '');
   const [servings, setServings] = useState(trimNumber(recipe?.servings ?? 1, 2));
   const [notes, setNotes] = useState(recipe?.notes ?? '');
   const [tags, setTags] = useState((recipe?.tags ?? []).join(', '));
-  const [ingredients, setIngredients] = useState<RecipeIngredient[]>(() => [...(recipe?.ingredients ?? []), ...(pending ? [pending] : [])]);
+  const [ingredients, setIngredients] = useState<RecipeIngredient[]>(() => [...(recipe?.ingredients ?? []), ...pending]);
 
   const yieldOf = Math.max(0.25, parseNumber(servings) ?? 1);
   const serving = perServing({ ingredients, servings: yieldOf });
