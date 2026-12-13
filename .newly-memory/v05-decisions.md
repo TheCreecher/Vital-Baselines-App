@@ -46,3 +46,10 @@ metadata:
   - onAddToRecipe / ScanRequest.onIngredient / openCookbook take arrays (pendingIngredients in nutrition-ui-store).
   - The user turned Newly usage analytics OFF: the Newly.init block and its imports were removed from src/app/_layout.tsx (newly-analytics.json untouched; the SDK sends nothing without init). Do not re-enable it. The ML Kit disclosure stays.
   - Sheet has scrollToField (default true). PasteSheet sets it false because on Android, the KeyboardAwareScrollView inside the lifted sheet over-scrolled and hid the Text box until the first keystroke.
+
+## v0.8.5-alpha Drinks Tracker (build 805, SCHEMA_VERSION still 4, no migration)
+- Drinks are Meal entries with slotID 'drinks' + `drink: DrinkInfo` (kind, volumeOz, waterBased, abv?, waterOz?). They count in nutrient totals and ceilings, never in slot cards; drinks under 1 kcal don't reset the fasting timer.
+- Water-based target is Targets.drinks.waterOz (default 64 fl oz, user-set, app recommends none). Kinds water/sparkling/flavored_water/water_based count toward it. Legacy Hydration log entries are folded in by drinkDay.
+- The Drinks Tracker card replaces HydrationCard on Nutrition. It has paste (variant drinks), scan (mode 'drink'), file upload ("Open a file", text/CSV/MD, cache copy deleted), Log a drink sheet, Electrolytes (the old hydration sheet), a dismissible help notice plus an info button, and an animated water gauge with a success haptic on reaching the target.
+- Pasted carbs are never inferred from sugars: only the values that were pasted are recorded.
+- The CSV header is now effective_at, category, metric, value, unit, created_at, updated_at. It has a "Drinks" category and "Drinks Tracker (daily total)" rows.
