@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { FieldInput } from '@/components/field-input';
+import { CORE_PRIMARY } from '@/features/nutrition/utils/metric-catalog';
+import { useSelectionStore } from '@/features/selection/store/selection-store';
+import { defaultKeys } from '@/features/selection/utils/pick-catalog';
 import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
 import { PillToggle } from '@/components/pill-toggle';
@@ -52,7 +55,9 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
 
   const add = () => {
     if (!name.trim()) return;
-    addProfile(name.trim(), sex);
+    const id = addProfile(name.trim(), sex);
+    // Same starting picks as setup: the chosen purposes' core metrics, with the 6 core nutrition metrics plus Calories as Primary.
+    useSelectionStore.getState().setKeys(id, [...defaultKeys(useSettingsStore.getState().purposes), ...CORE_PRIMARY]);
     setName('');
   };
 

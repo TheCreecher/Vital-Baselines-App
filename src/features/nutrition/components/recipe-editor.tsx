@@ -9,6 +9,7 @@ import { IconBadge } from '@/components/icon-badge';
 import { ListRow } from '@/components/list-row';
 import { MintButton } from '@/components/mint-button';
 import { Section } from '@/components/section';
+import { Segmented } from '@/components/segmented';
 import { IngredientSheet } from '@/features/nutrition/components/ingredient-sheet';
 import { OverlayHeader } from '@/features/nutrition/components/overlay-frame';
 import { PasteReviewSheet } from '@/features/nutrition/components/paste-review-sheet';
@@ -66,7 +67,12 @@ export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onCl
           <FieldInput label="Recipe name" value={e.name} onChangeText={e.setName} placeholder="e.g. Chipotle chicken bowls" />
           <View className="flex-row gap-2">
             <FieldInput className="flex-1" label="Makes" value={e.servings} onChangeText={e.setServings} numeric unit="servings" hint="The yield the totals are divided by" />
-            <FieldInput className="flex-1" label="Tags" value={e.tags} onChangeText={e.setTags} placeholder="meal prep, low carb" hint="Separate with commas" />
+            <FieldInput className="flex-1" label="Category" value={e.category} onChangeText={e.setCategory} placeholder="e.g. Dinner" />
+          </View>
+          <FieldInput label="Tags" value={e.tags} onChangeText={e.setTags} placeholder="meal prep, low carb" hint="Separate with commas" />
+          <View className="flex-row gap-2">
+            <FieldInput className="flex-1" label="Prep" value={e.prep} onChangeText={e.setPrep} numeric unit="min" />
+            <FieldInput className="flex-1" label="Cook" value={e.cook} onChangeText={e.setCook} numeric unit="min" />
           </View>
         </View>
 
@@ -109,11 +115,36 @@ export function RecipeEditor({ profileID, recipe, pending, onSaved, onBack, onCl
           </Card>
         </Section>
 
+        <Section title={`Steps · ${e.steps.split('\n').filter((l) => l.trim() !== '').length}`}>
+          <FieldInput
+            label="One step per line"
+            value={e.steps}
+            onChangeText={e.setSteps}
+            multiline
+            placeholder={'Heat the oil in a skillet.\nCook the chicken 6 min per side.\nRest 5 minutes, then slice.'}
+            hint="A time in a step (\u201c12 min\u201d) becomes a timer in Cook Mode"
+          />
+        </Section>
+
         <Section title={`Per serving · makes ${trimNumber(e.yieldOf, 2)}`}>
+          <Segmented values={['ingredients', 'entered'] as const} value={e.mode} onChange={e.setMode} labels={['Add up ingredients', 'Enter per serving']} />
+          {e.mode === 'entered' ? (
+            <View className="gap-2">
+              <View className="flex-row gap-2">
+                <FieldInput className="flex-1" label="Calories" value={e.entered.calories} onChangeText={(v) => e.setEntered('calories', v)} numeric unit="kcal" />
+                <FieldInput className="flex-1" label="Protein" value={e.entered.protein} onChangeText={(v) => e.setEntered('protein', v)} numeric unit="g" />
+              </View>
+              <View className="flex-row gap-2">
+                <FieldInput className="flex-1" label="Total carbs" value={e.entered.carbs} onChangeText={(v) => e.setEntered('carbs', v)} numeric unit="g" />
+                <FieldInput className="flex-1" label="Fat" value={e.entered.fat} onChangeText={(v) => e.setEntered('fat', v)} numeric unit="g" />
+              </View>
+              <FieldInput label="Fiber" value={e.entered.fiber} onChangeText={(v) => e.setEntered('fiber', v)} numeric unit="g" hint="Used for net carbs" />
+            </View>
+          ) : null}
           <ServingSummary n={e.serving} />
         </Section>
 
-        <FieldInput label="Notes" value={e.notes} onChangeText={e.setNotes} multiline placeholder="Steps, swaps, storage…" />
+        <FieldInput label="Notes" value={e.notes} onChangeText={e.setNotes} multiline placeholder="Swaps, storage, where it came from…" />
         <MintButton label={recipe ? 'Save recipe' : 'Save to cookbook'} icon="check" onPress={save} />
         <Text className="text-xs text-dim">An organized record of what goes into a recipe. Values come from what you enter; this is not dietary advice.</Text>
       </KeyboardAwareScrollView>

@@ -5,7 +5,9 @@ import type { Meal, NetCarbRule, Nutrients, NutritionState, SavedMeal, Targets }
 import { POLYOL_KEYS } from '@/features/nutrition/utils/metric-catalog';
 import { drinksCategoryID, migrateNutrition, normalizeOrder } from '@/features/nutrition/utils/nutrition-migrate';
 import { computeNetCarbs, DEFAULT_NET_CARB_RULE, fiberOf, sugarAlcoholTotal } from '@/features/nutrition/utils/net-carbs';
+import { consolidate } from '@/features/nutrition/utils/cook/grocery';
 import { scaleNutrients } from '@/features/nutrition/utils/scale';
+import { TOUR_VERSION } from '@/features/nutrition/utils/tour-steps';
 import { archivedRows, editArchived, removeArchivedWhere } from '@/lib/archive';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
@@ -60,6 +62,49 @@ export const useNutritionStore = create<NutritionState>()(
       },
       // Plans keep their own copy of the nutrients, so deleting a recipe leaves them readable.
       deleteRecipe: (id) => set({ recipes: (get().recipes ?? []).filter((r) => r.id !== id) }),
+      duplicateRecipe: (id) => {
+        const r = (get().recipes ?? []).find((x) => x.id === id);
+        if (!r) return undefined;
+        const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = r;
+        const names = new Set((get().recipes ?? []).filter((x) => x.profileID === r.profileID).map((x) => x.name.toLowerCase()));
+        let n = 2;
+        while (names.has(`${r.name} (${n})`.toLowerCase())) n++;
+        return get().addRecipe({ ...rest, name: `${r.name} (${n})`, ingredients: r.ingredients.map((i) => ({ ...i, id: uid('ing') })), steps: [...(r.steps ?? [])] });
+      },
+      grocery: [],
+      addGrocery: (profileID, items) => {
+        const now = new Date().toISOString();
+        const kept = (get().grocery ?? []).filter((g) => g.profileID !== profileID || g.checked);
+        const open = (get().grocery ?? []).filter((g) => g.profileID === profileID && !g.checked);
+        const fresh = items.map((i) => ({ ...i, id: uid('gr'), profileID, checked: i.checked ?? false, createdAt: now, updatedAt: now }));
+        // New lines fold into the unchecked ones they match, so the list never holds "2 eggs" twice.
+        const merged = consolidate([...open, ...fresh]).map((g) => (open.some((o) => o.id === g.id && o.quantity === g.quantity && o.unit === g.unit) ? g : { ...g, updatedAt: now }));
+        set({ grocery: [...kept, ...merged] });
+      },
+      updateGrocery: (id, patch) => {
+        const now = new Date().toISOString();
+        set({ grocery: (get().grocery ?? []).map((g) => (g.id === id ? { ...g, ...patch, updatedAt: now } : g)) });
+      },
+      toggleGrocery: (id) => {
+        const g = (get().grocery ?? []).find((x) => x.id === id);
+        if (g) get().updateGrocery(id, { checked: !g.checked });
+      },
+      deleteGrocery: (id) => set({ grocery: (get().grocery ?? []).filter((g) => g.id !== id) }),
+      clearCheckedGrocery: (profileID) => set({ grocery: (get().grocery ?? []).filter((g) => g.profileID !== profileID || !g.checked) }),
+      clearGrocery: (profileID) => set({ grocery: (get().grocery ?? []).filter((g) => g.profileID !== profileID) }),
+      moveCategory: (id, by) => {
+        const all = get().categories ?? [];
+        const cat = all.find((c) => c.id === id);
+        if (!cat) return;
+        const mine = all.filter((c) => c.profileID === cat.profileID).sort((a, b) => a.order - b.order);
+        const i = mine.findIndex((c) => c.id === id);
+        const j = i + by;
+        if (j < 0 || j >= mine.length) return;
+        const swapped = [...mine];
+        [swapped[i], swapped[j]] = [swapped[j], swapped[i]];
+        const order = new Map(swapped.map((c, k) => [c.id, k + 1]));
+        set({ categories: all.map((c) => (order.has(c.id) ? { ...c, order: order.get(c.id) ?? c.order } : c)) });
+      },
       plans: [],
       addPlan: (plan) => {
         const id = uid('pl');
@@ -225,7 +270,7 @@ export const useNutritionStore = create<NutritionState>()(
       drinksHelpHidden: false,
       setDrinksHelpHidden: (drinksHelpHidden) => set({ drinksHelpHidden }),
       nutritionTourDone: false,
-      setNutritionTourDone: (nutritionTourDone) => set({ nutritionTourDone }),
+      setNutritionTourDone: (nutritionTourDone) => set({ nutritionTourDone, nutritionTourVersion: nutritionTourDone ? TOUR_VERSION : get().nutritionTourVersion }),
     }),
     {
       name: 'vl-nutrition',

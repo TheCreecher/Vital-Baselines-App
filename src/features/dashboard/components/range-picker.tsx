@@ -21,7 +21,7 @@ export function RangePicker({ value, onChange, custom, onCustomChange, caption }
   const today = new Date();
   return (
     <View className="gap-2">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-1.5">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-3" contentContainerClassName="gap-1.5 px-3">
         {RANGE_IDS.map((r) => (
           <Pressable
             key={r}

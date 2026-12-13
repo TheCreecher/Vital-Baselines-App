@@ -10,8 +10,9 @@ export function recipeTotal(ingredients: RecipeIngredient[]): Nutrients {
   return sumNutrients(asMeals);
 }
 
-/** One serving: the whole recipe divided by its yield. */
-export function perServing(recipe: Pick<Recipe, 'ingredients' | 'servings'>): Nutrients {
+/** One serving: the per-serving numbers the recipe was given, or the whole recipe divided by its yield. */
+export function perServing(recipe: Pick<Recipe, 'ingredients' | 'servings'> & Partial<Pick<Recipe, 'perServingNutrition' | 'nutritionFrom'>>): Nutrients {
+  if (recipe.nutritionFrom === 'entered' && recipe.perServingNutrition) return nutrientsOf(recipe.perServingNutrition);
   const yieldOf = recipe.servings > 0 ? recipe.servings : 1;
   return scaleNutrients(recipeTotal(recipe.ingredients), 1 / yieldOf);
 }

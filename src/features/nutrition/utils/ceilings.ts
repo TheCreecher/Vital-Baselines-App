@@ -21,6 +21,7 @@ export function goalOf(targets: Targets, kind: 'macro' | 'micro', key: string): 
     calories: targets.calories,
     protein: targets.protein,
     netCarbs: targets.netCarbs,
+    carbs: targets.carbs,
     fat: targets.fat,
     fiber: targets.fiber,
   };

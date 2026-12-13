@@ -46,6 +46,7 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
   const [plan, setPlan] = useState<NutritionPlan>(() => targets.plan ?? planFromPreset(presetByID('custom') ?? PRESETS[0]));
   const [calories, setCalories] = useState(trimNumber(targets.calories, 0));
   const [fiber, setFiber] = useState(trimNumber(targets.fiber, 1));
+  const [carbs, setCarbs] = useState(targets.carbs ? trimNumber(targets.carbs, 0) : '');
   const [grams, setGrams] = useState({ protein: targets.protein, netCarbs: targets.netCarbs, fat: targets.fat });
   const [micro, setMicro] = useState<Record<string, string>>(() => {
     const f: Record<string, string> = {};
@@ -104,7 +105,10 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
     }
     if (computed?.satFatMax !== undefined) upper.sat_fat = computed.satFatMax;
     if (computed?.addedSugarMax !== undefined) upper.added_sugar = computed.addedSugarMax;
+    const carbTarget = parseNumber(carbs);
     setTargets(profileID, {
+      ...targets,
+      carbs: carbTarget !== undefined && carbTarget > 0 ? carbTarget : undefined,
       calories: cal,
       protein: macros.protein,
       netCarbs: macros.netCarbs,
@@ -159,6 +163,9 @@ function Body({ onClose, profileID, targets }: { onClose: () => void; profileID:
         </View>
         <View className="w-1/2 pr-2">
           <FieldInput label="Fiber" unit="g" numeric value={fiber} onChangeText={setFiber} />
+        </View>
+        <View className="w-1/2 pr-2">
+          <FieldInput label="Total carbs" unit="g" numeric value={carbs} onChangeText={setCarbs} placeholder="None" hint="Optional; blank for none" />
         </View>
       </View>
 

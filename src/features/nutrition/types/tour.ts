@@ -1,6 +1,6 @@
 import type { IconName } from '@/components/icon-badge';
 
-export type TourTargetID = 'slots' | 'add' | 'cookbook' | 'drinks';
+export type TourTargetID = 'header' | 'day' | 'targets' | 'library' | 'top';
 
 export interface TourStep {
   target: TourTargetID;

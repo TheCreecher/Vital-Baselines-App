@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { DateField } from '@/components/date-field';
@@ -117,6 +117,7 @@ function MealSheetBody({ open, onClose, profileID, slots, meal, template, slotID
   const draftMicros = effectiveMicros(draft.micros);
 
   const save = (alsoSave: boolean) => {
+    Keyboard.dismiss();
     const id = meal ? meal.id : addMeal(draft);
     if (meal) updateMeal(meal.id, draft);
     onClose();

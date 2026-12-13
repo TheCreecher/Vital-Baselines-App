@@ -293,6 +293,7 @@ export function countRecords(stores: Record<string, unknown>): { label: string; 
     { label: 'Meals', count: pick('vl-nutrition', 'meals') + archived('meals') },
     { label: 'Recipes', count: pick('vl-nutrition', 'recipes') },
     { label: 'Planned meals', count: pick('vl-nutrition', 'plans') },
+    { label: 'Grocery items', count: pick('vl-nutrition', 'grocery') },
     { label: 'Lab results', count: pick('vl-labs', 'results') },
     { label: 'Medications', count: pick('vl-labs', 'meds') },
     { label: 'Chart notes', count: pick('vl-annotations', 'notes') },

@@ -10,15 +10,17 @@ import { MintButton } from '@/components/mint-button';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
 import { OverlayFrame, OverlayHeader } from '@/features/nutrition/components/overlay-frame';
+import { PlanImport } from '@/features/nutrition/components/plan-import';
 import { PlanItemSheet, type PlanDraft } from '@/features/nutrition/components/plan-item-sheet';
 import { PlanStatusBadge } from '@/features/nutrition/components/plan-status-badge';
 import { PlannedVsActual } from '@/features/nutrition/components/planned-vs-actual';
+import { useSelectedDay } from '@/features/day/hooks/use-selected-day';
 import { usePlanner, type PlannerDay } from '@/features/nutrition/hooks/use-planner';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useNutritionUIStore } from '@/features/nutrition/store/nutrition-ui-store';
 import type { PlannedMeal } from '@/features/nutrition/types/nutrition';
 import { planTotal } from '@/features/nutrition/utils/recipe';
-import { dayKey, fmtShort } from '@/lib/dates';
+import { dayKey, fmtShort, localTime } from '@/lib/dates';
 import { durations, easings } from '@/lib/motion';
 import { trimNumber } from '@/lib/units';
 
@@ -41,6 +43,9 @@ function PlannerBody({ onClose }: { onClose: () => void }) {
   const [editingID, setEditingID] = useState<string | null>(null);
   const [draft, setDraft] = useState<PlanDraft | null>(null);
   const [celebrate, setCelebrate] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState('');
+  const day = useSelectedDay({ allowFuture: true });
   const editing = plans.find((x) => x.id === editingID) ?? null;
 
   useEffect(() => {
@@ -56,6 +61,21 @@ function PlannerBody({ onClose }: { onClose: () => void }) {
   }, [celebrate]);
 
   const weekEnd = p.days[6]?.date ?? p.start;
+
+  if (importing) {
+    return (
+      <PlanImport
+        profileID={p.profile.id}
+        onBack={() => setImporting(false)}
+        onClose={onClose}
+        onSaved={(count, first) => {
+          if (first) day.setDay(first);
+          setImported(`Added ${count} planned ${count === 1 ? 'meal' : 'meals'}${first ? ` starting ${fmtShort(localTime(first))}` : ''}.`);
+          setImporting(false);
+        }}
+      />
+    );
+  }
 
   return (
     <View className="flex-1">
@@ -86,6 +106,11 @@ function PlannerBody({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
       <ScrollView className="flex-1" contentContainerClassName="px-5 pt-1 pb-safe-offset-4 gap-4">
+        <MintButton label="Import a plan" sublabel="Paste text or open a file" icon="file-import-outline" variant="ghost" onPress={() => {
+            setImported('');
+            setImporting(true);
+          }} />
+        {imported !== '' ? <Text className="text-sm text-muted">{imported}</Text> : null}
         {p.days.map((d) => (
           <DayCard key={d.key} day={d} profileID={p.profile.id} onAdd={() => setDraft({ date: d.key })} onOpen={(item) => setEditingID(item.id)} />
         ))}

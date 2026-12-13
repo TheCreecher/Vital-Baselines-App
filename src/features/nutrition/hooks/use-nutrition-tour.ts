@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { TourBounds, TourRect, TourTargetID } from '@/features/nutrition/types/tour';
-import { NUTRITION_TOUR } from '@/features/nutrition/utils/tour-steps';
+import { NUTRITION_TOUR, TOUR_VERSION } from '@/features/nutrition/utils/tour-steps';
 
 /** Room kept under a target for the step card, so scrolling leaves it a place to sit. */
 const CARD_ROOM = 260;
@@ -33,16 +33,17 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * scrolls it into view when needed and can be replayed at any time.
  */
 export function useNutritionTour() {
-  const done = useNutritionStore((s) => s.nutritionTourDone);
+  const done = useNutritionStore((s) => !!s.nutritionTourDone && (s.nutritionTourVersion ?? 1) >= TOUR_VERSION);
   const setDone = useNutritionStore((s) => s.setNutritionTourDone);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const scrollY = useRef(0);
-  const slots = useRef<View>(null);
-  const add = useRef<View>(null);
-  const cookbook = useRef<View>(null);
-  const drinks = useRef<View>(null);
-  const refs: Record<TourTargetID, typeof slots> = { slots, add, cookbook, drinks };
+  const header = useRef<View>(null);
+  const day = useRef<View>(null);
+  const targets = useRef<View>(null);
+  const library = useRef<View>(null);
+  const top = useRef<View>(null);
+  const refs: Record<TourTargetID, typeof header> = { header, day, targets, library, top };
   const [index, setIndex] = useState<number | null>(null);
   const [rect, setRect] = useState<TourRect | null>(null);
   const [bounds, setBounds] = useState<TourBounds>({ top: insets.top + EDGE, bottom: Dimensions.get('window').height - EDGE });

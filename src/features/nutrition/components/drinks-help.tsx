@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -8,7 +9,7 @@ import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 
 export type GuideTopic = 'food' | 'drinks' | 'recipes' | 'plans';
 
-type Point = { title: string; body: string };
+type Point = { title: string; body: string; example?: string };
 
 const SHARED: Point[] = [
   {
@@ -54,23 +55,61 @@ const TOPICS: Record<GuideTopic, Point[]> = {
   ],
   recipes: [
     {
-      title: 'Ingredients from text',
-      body: 'In the Cookbook, a recipe’s Paste text option reads a label or nutrition table for one ingredient or several. From any food review you can also tap Add to recipe to start or fill a recipe.',
+      title: 'Import a recipe',
+      body: 'In the Cookbook, Import reads pasted text or a .txt, .md, .csv or .json file. A title line, then Servings, Prep and Cook lines, an Ingredients section with one item per line and a Steps section with numbered lines. Several recipes in one file each get their own review card. Recipe JSON (including the schema.org Recipe format many sites use) is read too.',
+      example: `# Turkey chili
+Servings: 4
+Prep: 10 min
+Cook: 35 min
+Category: Dinner
+
+## Ingredients
+- 1 lb ground turkey
+- 1 can (15 oz) black beans, drained
+- 1 can (14.5 oz) diced tomatoes
+- 1 cup chopped onion
+- 2 tbsp chili powder
+
+## Steps
+1. Brown the turkey in a large pot over medium heat.
+2. Add the onion and cook 5 minutes.
+3. Stir in the beans, tomatoes and chili powder. Simmer 25 minutes.
+
+## Nutrition per serving
+Calories 320, Protein 32 g, Fat 9 g, Carbs 28 g, Fiber 9 g, Sodium 610 mg`,
     },
     {
-      title: 'Files and JSON',
-      body: 'Paste text in a recipe opens .txt, .md, .csv and .json files the same way, one ingredient per row. You check each ingredient before it is added.',
+      title: 'Ingredients from text',
+      body: 'Inside a recipe, Paste text reads a label or nutrition table for one ingredient or several. From any food review you can also tap Add to recipe to start or fill a recipe.',
+    },
+    {
+      title: 'Review before saving',
+      body: 'Every imported recipe opens in the editor first, with lines it could not read listed. Nothing is saved until you tap Save.',
     },
     SHARED[2],
   ],
   plans: [
     {
-      title: 'Planning ahead',
-      body: 'Meal planner lays out meals for the days ahead from a recipe, a saved preset or values you type in. A planned meal never counts toward a day until you log it.',
+      title: 'Import a meal plan',
+      body: 'In the Meal planner, Import a plan reads pasted text or a file. Start each day with a line of its own: a weekday ("Monday" is today if it is Monday, otherwise the next one), a date ("2026-12-20", "12/20", "Dec 20"), "Day 1" (today) or "Tomorrow". Under it, "Slot: item" lines, or a slot line with bullets. Future dates are fine.',
+      example: `## Monday
+Breakfast: Greek yogurt bowl
+Lunch: Turkey chili x2
+Dinner: Salmon and rice
+
+## 2026-12-20
+Breakfast:
+- Scrambled eggs
+- Toast
+Dinner: Turkey chili`,
     },
     {
-      title: 'Logging a plan',
-      body: 'Log a planned meal when you eat it; it is recorded on that day in its meal slot, and the plan shows planned against what was logged.',
+      title: 'Matching names',
+      body: 'An item whose name matches a Cookbook recipe or Saved Library entry uses its nutrition; "x2" or "2 servings" sets servings. Other items are planned by name with no values. You check every item before it is added.',
+    },
+    {
+      title: 'Planning and logging',
+      body: 'A planned meal never counts toward a day until you log it. Log it when you eat it; it is recorded on that day in its meal slot. The Grocery list can gather the ingredients for any range of planned days.',
     },
     SHARED[2],
   ],
@@ -80,12 +119,25 @@ const TOPIC_VALUES = ['food', 'drinks', 'recipes', 'plans'] as const;
 const TOPIC_LABELS = ['Food', 'Drinks', 'Recipes', 'Plans'] as const;
 
 function HelpPoints({ points }: { points: Point[] }) {
+  const [copied, setCopied] = useState('');
+  const copy = (p: Point) => {
+    void Clipboard.setStringAsync(p.example ?? '');
+    setCopied(p.title);
+  };
   return (
     <View className="gap-3">
       {points.map((p) => (
-        <View key={p.title} className="gap-0.5">
+        <View key={p.title} className="gap-1">
           <Text className="text-sm font-semibold text-foreground">{p.title}</Text>
           <Text className="text-sm text-muted">{p.body}</Text>
+          {p.example ? (
+            <View className="gap-2 rounded-xl bg-inset px-3 py-2.5">
+              <Text selectable className="font-mono text-xs text-foreground">
+                {p.example}
+              </Text>
+              <MintButton label={copied === p.title ? 'Copied' : 'Copy example'} icon={copied === p.title ? 'check' : 'content-copy'} variant="ghost" onPress={() => copy(p)} />
+            </View>
+          ) : null}
         </View>
       ))}
     </View>

@@ -6,7 +6,10 @@ import { Chip } from '@/components/chip';
 import { IconBadge } from '@/components/icon-badge';
 import { ListRow } from '@/components/list-row';
 import { MintButton } from '@/components/mint-button';
+import { FieldInput } from '@/components/field-input';
+import { CookMode } from '@/features/nutrition/components/cook-mode';
 import { OverlayFrame, OverlayHeader } from '@/features/nutrition/components/overlay-frame';
+import { RecipeImport } from '@/features/nutrition/components/recipe-import';
 import { RecipeDetail } from '@/features/nutrition/components/recipe-detail';
 import { RecipeEditor } from '@/features/nutrition/components/recipe-editor';
 import { netCarbs, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
@@ -15,7 +18,7 @@ import { perServing } from '@/features/nutrition/utils/recipe';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { trimNumber } from '@/lib/units';
 
-type View_ = { kind: 'list' } | { kind: 'detail'; id: string } | { kind: 'edit'; id?: string };
+type View_ = { kind: 'list' } | { kind: 'detail'; id: string } | { kind: 'edit'; id?: string } | { kind: 'cook'; id: string; factor: number } | { kind: 'import' };
 
 /** The Recipe Cookbook: a full-screen page over Nutrition. */
 export function CookbookScreen() {
@@ -24,6 +27,7 @@ export function CookbookScreen() {
   const [view, setView] = useState<View_>({ kind: 'list' });
   const back = () => {
     if (view.kind === 'list') return close();
+    if (view.kind === 'cook') return setView({ kind: 'detail', id: view.id });
     setView({ kind: 'list' });
   };
   const closeAll = () => {
@@ -46,8 +50,33 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
   const clearPending = useNutritionUIStore((s) => s.clearPendingIngredient);
   const openPlanner = useNutritionUIStore((s) => s.openPlanner);
   const [tag, setTag] = useState<string | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const tags = [...new Set(recipes.flatMap((r) => r.tags ?? []))].sort();
-  const shown = recipes.filter((r) => !tag || (r.tags ?? []).includes(tag)).sort((a, b) => a.name.localeCompare(b.name));
+  const categories = [...new Set(recipes.map((r) => r.category).filter((c): c is string => !!c))].sort();
+  const q = query.trim().toLowerCase();
+  const matches = (r: (typeof recipes)[number]) =>
+    q === '' || [r.name, r.category ?? '', ...(r.tags ?? []), ...r.ingredients.map((i) => i.name)].some((t) => t.toLowerCase().includes(q));
+  const shown = recipes
+    .filter((r) => (!tag || (r.tags ?? []).includes(tag)) && (!category || r.category === category) && matches(r))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  if (view.kind === 'import') {
+    return (
+      <RecipeImport
+        profileID={profile.id}
+        onBack={() => setView({ kind: 'list' })}
+        onClose={onClose}
+        onSaved={(ids) => setView(ids.length === 1 ? { kind: 'detail', id: ids[0] } : { kind: 'list' })}
+      />
+    );
+  }
+
+  if (view.kind === 'cook') {
+    const recipe = recipes.find((r) => r.id === view.id);
+    if (!recipe) return null;
+    return <CookMode recipe={recipe} factor={view.factor} onBack={() => setView({ kind: 'detail', id: recipe.id })} onClose={onClose} />;
+  }
 
   if (view.kind === 'edit') {
     const recipe = view.id ? recipes.find((r) => r.id === view.id) : undefined;
@@ -85,6 +114,8 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
         onLogged={() => {
           if (forLog) onClose();
         }}
+        onCook={(factor) => setView({ kind: 'cook', id: recipe.id, factor })}
+        onDuplicated={(id) => setView({ kind: 'edit', id })}
       />
     );
   }
@@ -105,10 +136,22 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
             <MintButton label={pending.length === 1 ? 'Discard ingredient' : 'Discard ingredients'} variant="ghost" onPress={clearPending} />
           </Card>
         ) : null}
-        <MintButton label="New recipe" icon="plus" onPress={() => setView({ kind: 'edit' })} />
+        <View className="flex-row gap-2">
+          <MintButton className="flex-1" label="New recipe" icon="plus" onPress={() => setView({ kind: 'edit' })} />
+          <MintButton className="flex-1" label="Import" sublabel="Paste or file" icon="file-import-outline" variant="ghost" onPress={() => setView({ kind: 'import' })} />
+        </View>
+        {recipes.length > 0 ? <FieldInput label="Search" value={query} onChangeText={setQuery} placeholder="Name, ingredient, tag or category" /> : null}
+        {categories.length > 0 ? (
+          <View className="flex-row flex-wrap gap-2">
+            <Chip label="All categories" tone="indigo" selected={category === null} onPress={() => setCategory(null)} />
+            {categories.map((c) => (
+              <Chip key={c} label={c} tone="indigo" selected={category === c} onPress={() => setCategory(category === c ? null : c)} />
+            ))}
+          </View>
+        ) : null}
         {tags.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
-            <Chip label="All" selected={tag === null} onPress={() => setTag(null)} />
+            <Chip label="All tags" selected={tag === null} onPress={() => setTag(null)} />
             {tags.map((t) => (
               <Chip key={t} label={t} tone="mint" selected={tag === t} onPress={() => setTag(tag === t ? null : t)} />
             ))}
@@ -122,7 +165,7 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
                 <ListRow
                   key={r.id}
                   title={r.name}
-                  subtitle={`${r.ingredients.length} ${r.ingredients.length === 1 ? 'ingredient' : 'ingredients'} · ${Math.round(one.calories)} cal · ${trimNumber(one.protein, 1)} g protein · ${trimNumber(netCarbs(one, rule), 1)} g net per serving`}
+                  subtitle={`${r.category ? `${r.category} · ` : ''}${r.ingredients.length} ${r.ingredients.length === 1 ? 'ingredient' : 'ingredients'} · ${Math.round(one.calories)} cal · ${trimNumber(one.protein, 1)} g protein · ${trimNumber(netCarbs(one, rule), 1)} g net per serving`}
                   left={<IconBadge icon="chef-hat" tint="mint" size="sm" />}
                   onPress={() => setView(pending.length > 0 ? { kind: 'edit', id: r.id } : { kind: 'detail', id: r.id })}
                 />
@@ -132,8 +175,8 @@ function CookbookBody({ view, setView, onClose }: { view: View_; setView: (v: Vi
         ) : (
           <View className="items-center gap-2 py-10">
             <IconBadge icon="chef-hat" tint="mint" />
-            <Text className="text-base font-semibold text-foreground">{recipes.length === 0 ? 'No recipes yet' : 'No recipes with this tag'}</Text>
-            <Text className="text-center text-sm text-muted">Record a recipe's ingredients once, then log or plan servings of it.</Text>
+            <Text className="text-base font-semibold text-foreground">{recipes.length === 0 ? 'No recipes yet' : 'No recipes match'}</Text>
+            <Text className="text-center text-sm text-muted">{recipes.length === 0 ? "Record a recipe once, or import ones you prepared elsewhere, then log, plan or cook from it." : 'Try another search, category or tag.'}</Text>
           </View>
         )}
       </ScrollView>

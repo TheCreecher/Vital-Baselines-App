@@ -12,6 +12,7 @@ export interface PlanRequest {
 interface NutritionUIState {
   cookbookOpen: boolean;
   plannerOpen: boolean;
+  groceryOpen: boolean;
   /** Ingredients read by Quick Paste or Scan label on the Nutrition screen, waiting for a recipe to be chosen. */
   pendingIngredients: RecipeIngredient[];
   /** Cookbook opened from "From recipe": picking a recipe goes straight to logging it. */
@@ -27,12 +28,15 @@ interface NutritionUIState {
   openPlanner: (request?: PlanRequest) => void;
   closePlanner: () => void;
   clearPlanRequest: () => void;
+  openGrocery: () => void;
+  closeGrocery: () => void;
 }
 
 /** Not persisted: which Nutrition overlay is open. */
 export const useNutritionUIStore = create<NutritionUIState>()((set) => ({
   cookbookOpen: false,
   plannerOpen: false,
+  groceryOpen: false,
   pendingIngredients: [],
   cookbookForLog: false,
   planRequest: null,
@@ -45,4 +49,6 @@ export const useNutritionUIStore = create<NutritionUIState>()((set) => ({
   openPlanner: (request) => set({ plannerOpen: true, planRequest: request ?? null }),
   closePlanner: () => set({ plannerOpen: false, planRequest: null }),
   clearPlanRequest: () => set({ planRequest: null }),
+  openGrocery: () => set({ groceryOpen: true }),
+  closeGrocery: () => set({ groceryOpen: false }),
 }));

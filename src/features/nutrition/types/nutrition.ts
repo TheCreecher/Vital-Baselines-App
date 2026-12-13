@@ -1,3 +1,4 @@
+import type { GroceryInput, GroceryItem } from '@/features/nutrition/types/cookbook';
 export type MealImage = 'oats-banana' | 'chicken-rice' | 'protein-oats' | 'chicken-bowl' | 'greek-yogurt';
 
 export interface Nutrients {
@@ -123,6 +124,8 @@ export interface Targets {
   netCarbs: number;
   fat: number;
   fiber: number;
+  /** Total carbs daily target, grams. 0 or missing: no target. */
+  carbs?: number;
   micros: Record<string, number>;
   /** Optional upper bounds (macro or micro key → amount). */
   upper?: Record<string, number>;
@@ -231,10 +234,19 @@ export interface Recipe {
   profileID: string;
   name: string;
   ingredients: RecipeIngredient[];
-  /** How many servings the whole recipe makes. */
+  /** How many servings the whole recipe makes (the base servings everything scales from). */
   servings: number;
   notes?: string;
   tags?: string[];
+  category?: string;
+  prepMinutes?: number;
+  cookMinutes?: number;
+  /** Ordered steps for Cook Mode. */
+  steps?: string[];
+  /** One serving's nutrients, written on save. */
+  perServingNutrition?: Nutrients;
+  /** 'entered' when the recipe's per-serving nutrients were typed or imported instead of added up from ingredients. */
+  nutritionFrom?: 'ingredients' | 'entered';
   createdAt: string;
   updatedAt: string;
 }
@@ -276,6 +288,15 @@ export interface NutritionState {
   addRecipe: (recipe: RecipeInput) => string;
   updateRecipe: (id: string, patch: Partial<RecipeInput>) => void;
   deleteRecipe: (id: string) => void;
+  duplicateRecipe: (id: string) => string | undefined;
+  grocery: GroceryItem[];
+  addGrocery: (profileID: string, items: GroceryInput[]) => void;
+  updateGrocery: (id: string, patch: Partial<Omit<GroceryItem, 'id' | 'profileID' | 'createdAt'>>) => void;
+  toggleGrocery: (id: string) => void;
+  deleteGrocery: (id: string) => void;
+  clearCheckedGrocery: (profileID: string) => void;
+  clearGrocery: (profileID: string) => void;
+  moveCategory: (id: string, by: -1 | 1) => void;
   plans: PlannedMeal[];
   addPlan: (plan: PlanInput) => string;
   updatePlan: (id: string, patch: Partial<Omit<PlannedMeal, 'id' | 'createdAt'>>) => void;
@@ -333,6 +354,8 @@ export interface NutritionState {
   setDrinksHelpHidden: (on: boolean) => void;
   /** The Nutrition tour was finished or skipped, so it no longer opens on its own. It can still be replayed. */
   nutritionTourDone?: boolean;
+  /** Which version of the tour was finished; an older one opens the new tour once. */
+  nutritionTourVersion?: number;
   setNutritionTourDone: (done: boolean) => void;
 }
 

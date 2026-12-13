@@ -17,7 +17,10 @@ type FieldInputProps = {
   autoFocus?: boolean;
 };
 
-/** Labeled text/number input on an inset field background. */
+/** "0100" → "100", "-05" → "-5"; "0", "0.5" and "-0.5" stay as typed. */
+const dropLeadingZeros = (t: string) => t.replace(/^(-?)0+(?=\d)/, '$1');
+
+/** Labeled text/number input on an inset field background. A numeric field showing 0 clears when typed into. */
 export function FieldInput({ label, value, onChangeText, placeholder, unit, numeric, signed, multiline, hint, className, autoFocus }: FieldInputProps) {
   return (
     <View className={cn('gap-1', className)}>
@@ -25,7 +28,8 @@ export function FieldInput({ label, value, onChangeText, placeholder, unit, nume
       <View className="flex-row items-center gap-2 rounded-xl border border-field-border bg-field px-3">
         <TextInput
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={numeric ? (t) => onChangeText(dropLeadingZeros(t)) : onChangeText}
+          selectTextOnFocus={numeric && value === '0'}
           placeholder={placeholder ?? '—'}
           placeholderTextColor={Palette.dim}
           keyboardType={numeric ? (signed ? 'numbers-and-punctuation' : 'decimal-pad') : 'default'}

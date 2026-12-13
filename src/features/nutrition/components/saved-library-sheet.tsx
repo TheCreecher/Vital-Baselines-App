@@ -9,6 +9,7 @@ import { FieldInput } from '@/components/field-input';
 import { Icon } from '@/components/icon-badge';
 import { ListRow } from '@/components/list-row';
 import { MintButton } from '@/components/mint-button';
+import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
 import { Palette } from '@/constants/theme';
 import { DayBadge } from '@/features/day/components/day-badge';
@@ -181,6 +182,7 @@ function CategoryManager({ profileID, onDone }: { profileID: string; onDone: () 
   const addCategory = useNutritionStore((s) => s.addCategory);
   const renameCategory = useNutritionStore((s) => s.renameCategory);
   const deleteCategory = useNutritionStore((s) => s.deleteCategory);
+  const moveCategory = useNutritionStore((s) => s.moveCategory);
   const [newCat, setNewCat] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const cats = (allCats ?? []).filter((c) => c.profileID === profileID).sort((a, b) => a.order - b.order);
@@ -199,7 +201,7 @@ function CategoryManager({ profileID, onDone }: { profileID: string; onDone: () 
   };
 
   return (
-    <Sheet open onClose={onDone} title="Categories" subtitle="Group saved foods and drinks your way." footer={<MintButton label="Done" icon="check" onPress={onDone} />}>
+    <Sheet open onClose={onDone} title="Categories" subtitle="Group saved foods and drinks your way. The arrows set the order of the library chips." footer={<MintButton label="Done" icon="check" onPress={onDone} />}>
       <View className="flex-row items-end gap-2">
         <FieldInput className="flex-1" label="New category" value={newCat} onChangeText={setNewCat} placeholder="e.g. Breakfasts" />
         <MintButton label="Add" icon="plus" variant="ghost" onPress={create} disabled={!newCat.trim()} />
@@ -214,11 +216,21 @@ function CategoryManager({ profileID, onDone }: { profileID: string; onDone: () 
         <Text className="text-sm text-muted">No categories yet.</Text>
       ) : (
         <Card list>
-          {cats.map((c) => (
+          {cats.map((c, i) => (
             <ListRow
               key={c.id}
               title={c.name}
               subtitle={`${countOf(c.id)} saved · tap to rename, hold to delete`}
+              right={
+                <View className="flex-row gap-1">
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Move ${c.name} up`} isDisabled={i === 0} onPress={() => moveCategory(c.id, -1)} className="p-2">
+                    <Icon name="chevron-up" size={22} color={i === 0 ? Palette.dim : Palette.mint} />
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Move ${c.name} down`} isDisabled={i === cats.length - 1} onPress={() => moveCategory(c.id, 1)} className="p-2">
+                    <Icon name="chevron-down" size={22} color={i === cats.length - 1 ? Palette.dim : Palette.mint} />
+                  </Pressable>
+                </View>
+              }
               onPress={() => setRenaming({ id: c.id, name: c.name })}
               onLongPress={() =>
                 confirmDelete({

@@ -8,6 +8,7 @@ import { Sheet } from '@/components/sheet';
 import { CeilingPreview } from '@/features/nutrition/components/ceiling-preview';
 import { ServingMultiplier } from '@/features/nutrition/components/serving-multiplier';
 import { ServingSummary } from '@/features/nutrition/components/serving-summary';
+import { useSelectedDay } from '@/features/day/hooks/use-selected-day';
 import { SlotChips } from '@/features/nutrition/components/slot-chips';
 import { timeOnDay } from '@/features/nutrition/hooks/use-nutrition-screen';
 import { slotForNow, useProfileSlots } from '@/features/nutrition/hooks/use-profile-slots';
@@ -33,8 +34,10 @@ function Body({ recipe, servings, onLogged, onClose }: RecipeLogSheetProps & { r
   const slots = useProfileSlots(recipe.profileID);
   const addMeal = useNutritionStore((s) => s.addMeal);
   const [by, setBy] = useState(servings);
+  const day = useSelectedDay().date;
   const [slotID, setSlotID] = useState(slotForNow(slots)?.id ?? '');
-  const [at, setAt] = useState(() => new Date());
+  // Starts on the day the Date Bar shows, so a past day's meal lands on that day.
+  const [at, setAt] = useState(() => timeOnDay(day, slots.find((s) => s.id === slotID)));
   const base = perServing(recipe);
   const total = scaleNutrients(base, by);
 

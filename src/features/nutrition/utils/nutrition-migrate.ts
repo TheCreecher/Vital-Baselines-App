@@ -1,3 +1,4 @@
+import type { GroceryItem } from '@/features/nutrition/types/cookbook';
 import type { Meal, MealSlot, PlannedMeal, Recipe, SavedCategory, SavedMeal, Tier } from '@/features/nutrition/types/nutrition';
 import { CATALOG_KEYS, LEGACY_PRIMARY } from '@/features/nutrition/utils/metric-catalog';
 import { DEFAULT_NET_CARB_RULE } from '@/features/nutrition/utils/net-carbs';
@@ -6,6 +7,7 @@ export interface PersistedNutrition {
   meals?: Meal[];
   recipes?: Recipe[];
   plans?: PlannedMeal[];
+  grocery?: GroceryItem[];
   slots?: MealSlot[];
   saved?: SavedMeal[];
   categories?: SavedCategory[];
@@ -96,6 +98,8 @@ export function migrateNutrition(persisted: unknown, from: number, extraProfileI
   }
   // Version 2 adds the cookbook and planner; a backup from before them restores with both empty.
   state = { ...state, recipes: state.recipes ?? [], plans: state.plans ?? [] };
+  // The grocery list arrived with the full cookbook; older data and backups start with an empty list.
+  state = { ...state, grocery: state.grocery ?? [] };
   if (from < 3) {
     const pids = profileIDsOf(state, extraProfileIDs);
     const lib = libraryFields(state, pids, at);

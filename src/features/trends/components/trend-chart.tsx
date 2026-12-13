@@ -6,6 +6,7 @@ import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanim
 import { Icon, type IconName } from '@/components/icon-badge';
 import { Palette } from '@/constants/theme';
 import type { ChartMarker, Point } from '@/features/trends/types/trends';
+import { assignLanes, badgeSpan, badgeWidth, LANE_STEP, pillLabel } from '@/features/trends/utils/marker-lanes';
 import { dateTicks, fmtTick, scaleFor } from '@/features/trends/utils/scale';
 import { dayKey, startOfDay } from '@/lib/dates';
 import { timing } from '@/lib/motion';
@@ -56,36 +57,52 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
   const sa = scaleFor(a);
   const sb = scaleFor(b ?? []);
   const plotW = Math.max(1, width - PAD.l - PAD.r);
-  const plotH = height - PAD.t - PAD.b;
   const x = (t: number) => PAD.l + (Math.max(0, t - t0) / (t1 - t0)) * plotW;
-  const ya = (v: number) => PAD.t + plotH - ((v - sa.min) / (sa.max - sa.min || 1)) * plotH;
-  const yb = (v: number) => PAD.t + plotH - ((v - sb.min) / (sb.max - sb.min || 1)) * plotH;
-  const ptsA = a.map((p) => ({ x: x(p.t), y: ya(p.v) }));
-  const ptsB = (b ?? []).map((p) => ({ x: x(p.t), y: yb(p.v) }));
   const visibleMarkers = markers.filter((m) => m.t >= startOfDay(t0).getTime() && m.t <= t1);
-  const pills: { m: ChartMarker; extra: number }[] = [];
+  const merged: { m: ChartMarker; extra: number }[] = [];
   for (const m of visibleMarkers) {
-    const last = pills[pills.length - 1];
+    const last = merged[merged.length - 1];
     if (last && dayKey(last.m.t) === dayKey(m.t)) {
-      pills[pills.length - 1] = { m: last.m.kind === 'lab' || last.m.kind === 'exam' ? last.m : m, extra: last.extra + 1 };
+      merged[merged.length - 1] = { m: last.m.kind === 'lab' || last.m.kind === 'exam' ? last.m : m, extra: last.extra + 1 };
       continue;
     }
-    pills.push({ m, extra: 0 });
+    merged.push({ m, extra: 0 });
   }
-  const lanes = pills.map((_, i) => i % 2);
+  const pills: { m: ChartMarker; extra: number; lane: number }[] = [];
+  const ends: [number, number][] = [];
+  for (const p of merged) {
+    const label = pillLabel(p.m.label, p.extra);
+    const span = badgeSpan(x(p.m.t), badgeWidth(label), width);
+    const lane = assignLanes([...ends, span]).at(-1) ?? -1;
+    const prev = pills[pills.length - 1];
+    if (lane < 0 && prev) {
+      prev.extra += p.extra + 1;
+      continue;
+    }
+    ends.push(span);
+    pills.push({ ...p, lane: Math.max(0, lane) });
+  }
+  const laneCount = pills.reduce((n, p) => Math.max(n, p.lane + 1), 1);
+  const padT = Math.max(PAD.t, laneCount * LANE_STEP + 9);
+  const fullH = height + (padT - PAD.t);
+  const plotH = fullH - padT - PAD.b;
+  const ya = (v: number) => padT + plotH - ((v - sa.min) / (sa.max - sa.min || 1)) * plotH;
+  const yb = (v: number) => padT + plotH - ((v - sb.min) / (sb.max - sb.min || 1)) * plotH;
+  const ptsA = a.map((p) => ({ x: x(p.t), y: ya(p.v) }));
+  const ptsB = (b ?? []).map((p) => ({ x: x(p.t), y: yb(p.v) }));
   const dots = a.length <= 32;
   const ticks = dateTicks(t0, t1, plotW);
 
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: fullH }}>
       {width > 0 ? (
         <>
-          <Canvas style={{ width, height, position: 'absolute' }}>
+          <Canvas style={{ width, height: fullH, position: 'absolute' }}>
             {sa.ticks.map((tk) => (
               <Line key={`g${tk}`} p1={vec(PAD.l, ya(tk))} p2={vec(width - PAD.r, ya(tk))} color={Palette.grid} strokeWidth={1} />
             ))}
             {visibleMarkers.map((m) => (
-              <Line key={m.id} p1={vec(x(m.t), PAD.t - 4)} p2={vec(x(m.t), PAD.t + plotH)} color={markerColor(m.tone)} strokeWidth={1.2}>
+              <Line key={m.id} p1={vec(x(m.t), padT - 4)} p2={vec(x(m.t), padT + plotH)} color={markerColor(m.tone)} strokeWidth={1.2}>
                 <DashPathEffect intervals={[4, 4]} />
               </Line>
             ))}
@@ -107,18 +124,18 @@ export function TrendChart({ a, b, start, end, markers, animateKey, height = 210
               ))
             : null}
           {ticks.map((tk) => (
-            <Text key={`d${tk.t}`} className="absolute text-xs text-muted" style={{ top: height - 16, left: Math.min(width - 44, Math.max(0, x(tk.t) - 22)), width: 44, textAlign: 'center' }} numberOfLines={1}>
+            <Text key={`d${tk.t}`} className="absolute text-xs text-muted" style={{ top: fullH - 16, left: Math.min(width - 44, Math.max(0, x(tk.t) - 22)), width: 44, textAlign: 'center' }} numberOfLines={1}>
               {tk.label}
             </Text>
           ))}
-          {pills.map(({ m, extra }, i) => (
+          {pills.map(({ m, extra, lane }) => (
             <View
               key={`p${m.id}`}
               className={cn('absolute flex-row items-center gap-1 rounded-full px-2 py-0.5', m.tone === 'violet' ? 'bg-violet' : cn('border bg-ink', TONE_BORDER[m.tone]))}
-              style={pillPlacement(x(m.t), width, lanes[i] * 13)}>
+              style={pillPlacement(x(m.t), width, lane * LANE_STEP)}>
               <Icon name={MARKER_ICON[m.kind]} size={11} color={m.tone === 'violet' ? Palette.white : markerColor(m.tone)} />
               <Text className={cn('text-xs', m.tone === 'violet' ? 'text-white' : TONE_TEXT[m.tone])}>
-                {extra > 0 ? `${m.label} +${extra}` : m.label}
+                {pillLabel(m.label, extra)}
               </Text>
             </View>
           ))}
