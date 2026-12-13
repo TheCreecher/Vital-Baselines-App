@@ -7,6 +7,7 @@ import { bestUnit, familyOf, kitchenNumber, toBase, unitKey } from '../src/featu
 import { noRoomReason, roomFor, suggest } from '../src/features/nutrition/utils/cook/suggest';
 import type { GroceryItem, SuggestionCandidate } from '../src/features/nutrition/types/cookbook';
 import type { Nutrients, Targets } from '../src/features/nutrition/types/nutrition';
+import { assignLanes, badgeSpan, badgeWidth, pillLabel } from '../src/features/trends/utils/marker-lanes';
 
 let failures = 0;
 let passes = 0;
@@ -134,6 +135,22 @@ const none = roomFor(Z, { calories: 0, protein: 0, netCarbs: 0, fat: 0, fiber: 0
 const unranked = suggest(cands, none, { netCarbs: net });
 check('no targets keeps all, sorted by protein', unranked.length === cands.length && unranked[0].candidate.id === 'seed-1', J(unranked.map((s) => s.candidate.id)));
 check('no targets reason', unranked[0]?.reason === 'No daily targets set, so this is sorted by protein', unranked[0]?.reason);
+
+// Chart marker badges: lanes never overlap, a 4th crowded badge returns -1 to be folded in.
+{
+  const W = 360;
+  const spans = [40, 60, 80, 100, 300].map((at) => badgeSpan(at, badgeWidth('Metformin start'), W));
+  const lanes = assignLanes(spans);
+  check('lanes first three stacked', J(lanes.slice(0, 3)) === '[0,1,2]', J(lanes));
+  check('lanes fourth folded', lanes[3] === -1, J(lanes));
+  check('lanes far badge reuses row 0', lanes[4] === 0, J(lanes));
+  const placed = spans.map((sp, i) => ({ sp, lane: lanes[i] })).filter((p) => p.lane >= 0);
+  const clash = placed.some((a, i) => placed.some((b, j) => j > i && a.lane === b.lane && a.sp[0] < b.sp[1] && b.sp[0] < a.sp[1]));
+  check('lanes no overlap in a row', !clash, J(placed));
+  const right = badgeSpan(350, 100, W);
+  check('right-half badge stays on chart', right[1] <= W && right[0] >= 0, J(right));
+  check('pill label extra', pillLabel('A1C', 2) === 'A1C +2' && pillLabel('A1C', 0) === 'A1C');
+}
 
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);

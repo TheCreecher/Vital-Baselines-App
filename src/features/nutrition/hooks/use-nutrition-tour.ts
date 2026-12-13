@@ -89,6 +89,7 @@ export function useNutritionTour() {
     setDone(true);
     setIndex(null);
     setRect(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
   return {

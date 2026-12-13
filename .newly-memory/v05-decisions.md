@@ -76,4 +76,15 @@ metadata:
 - One "Add food or drink" sheet (Food/Drink toggle; Paste, Scan, File, Quick, Saved, Recipe, Manual) replaces AddMenuSheet; shared ImportGuideSheet "How text, scan and upload work" (Food/Drinks/Recipes/Plans). MicrosCard, SavedMealsCard removed.
 - Import kit in src/features/import-kit: .txt/.md/.csv/.json, JSON rows → "Name\nLabel: value" blocks → existing splitter + review. Fixed splitter bug: "Total fat"/"Total carbohydrate" lines were treated as meal-total lines.
 - Saved Library sheet: search, All/Food/Drinks/Recent/category chips, one tap logs to the shown day, hold → edit/categories/delete (confirm). Duplicate names ask "Replace or keep both?" (keep → "Name (2)").
-- Checks: scripts/check-nutrition-migration.ts (31), check-import-kit.ts (55). Phase 3 (cook view, plan importer, suggestions, grocery list, tour rewrite) not started.
+- Checks: scripts/check-nutrition-migration.ts (31), check-import-kit.ts (55). Phase 3 done (see below).
+
+## Native rebuild Phase 3 (v0.10.3-alpha, build 1003)
+- Version lives in app.json expo.version + ios.buildNumber/android.versionCode, package.json version, and src/lib/app-version.ts (APP_VERSION/APP_BUILD; launch notice re-shows per version). Bump all together.
+- Grocery list overlay (grocery-screen.tsx, openGrocery): from planned meals in a date range (recipes scaled by planned/base servings, skipped plans excluded), by hand, or from a recipe; aisle groups; tap to check, hold to remove (confirm); share text/Markdown via the share sheet.
+- "What fits" sheet: Saved Library + Cookbook ranked by room left against the person's own targets; Log / Plan tomorrow; copy says no AI, not dietary advice.
+- Targets: optional Total carbs (Targets.carbs). setTargets replaces the whole record: always spread existing targets (fixed bug that wiped the drinks water target on save).
+- Chart badges: greedy rows (max 3, src/features/trends/utils/marker-lanes.ts); a 4th crowded badge folds into the previous one as "+N"; chart grows taller per row. Range pills scroll full-bleed.
+- Tour is 5 steps (tour-steps.ts, TOUR_VERSION 2; nutritionTourVersion re-shows it once to people who finished v1). Step 5 points at the top bar and names the Dashboard/Medical/Reports tabs.
+- Removed unused packages: expo-audio, expo-speech, expo-video, expo-network, expo-blur, expo-haptics, slider, picker, pager-view, easing-gradient. Kept peers of heroui-native, expo-router and @newly/sdk-react-native.
+- Checks: check-cookbook-importers (133, TZ=America/Chicago), check-grocery-suggestions (66, incl. badge lanes).
+- Device-checked on Android: tour, Total carbs, range pills, category arrows. Not yet device-checked: recipe import/scale/Cook Mode, plan import, grocery generation, What fits, Phase 2 leftovers (Add sheet toggle, guide, JSON review, Replace or keep both, past-day edit).
