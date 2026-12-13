@@ -59,3 +59,12 @@ metadata:
 - Auto-opens once on first Nutrition focus; persisted flag `nutritionTourDone` in vl-nutrition store (no migration, SCHEMA_VERSION still 4). Done or Skip sets it. "Nutrition tour" pill under Quick log / Repeat recent replays it.
 - Measures targets with measureInWindow; bottom limit = min(scroll frame bottom, window − insets.bottom − tab bar 80 Android / 49 iOS) because the Android screen frame runs under the native tab bar. Tall targets (Drinks card) keep their top part ringed above the pinned card.
 - Drinks Tracker info sheet stays the full reference; the tour only points to it.
+
+## Native rebuild Phase 1 (Dec 2026): Date Bar, schema 5 archive, restore modes
+- Shared Date Bar (src/components/date-bar.tsx; features/day store + useSelectedDay): in-memory, starts Today; Today/Yesterday/2 days ago/Date. Amber "Past day", sky "Planned day" badges (DayBadge). allowFuture only on the Meal planner; everything else caps at today. On Nutrition, Log, Medical and Planner; entry sheets default to the selected day (noon on past days).
+- SCHEMA_VERSION 5: <5 migration takes a safety backup, backfills createdAt/updatedAt (+ meal source), then compacts rows older than 90 local days into monthly segments `vl-arc:<meals|entries|marks>:YYYY-MM` (src/lib/storage-core). Newest eye exam / waist pinned hot. "Preparing your data…" screen while it runs.
+- Reads: hooks/use-history (useMeals/useEntries/useMarks(fromDay)) merge archive only when fromDay is before the cutoff; hot wins on a shared id. Edits/deletes fall back to the archive. Last meal: hot then latestArchivedMealAt.
+- Not archived in Phase 1: mind entries, wearables days, labs. Known limits: loggingStreak sees hot+pinned only; future persist migrations must also be applied to segments.
+- Restore: migrateRestored runs the same upgrade (G1); "Restore" keeps stores missing from the file, "Replace everything" is the opt-in wipe (G2). Segments ride in export/restore. CSV log rows now carry ISO created/updated stamps like meals.
+- Wording: Charts card is "Recorded change" (buildSummary, "X went from A on date to B on date, down/up …"); mascot-insight.png renamed mascot-summary.png; layout-limit note no longer says "improving".
+- Checks: scripts/check-migrations (101), check-archive (29), check-restore (19); pass in Chicago/UTC/Auckland/LA. Tiers and "Reset to the 6 core" untouched (Phase 2).
