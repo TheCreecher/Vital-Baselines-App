@@ -1,6 +1,8 @@
 import { Switch, Text, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
+import { DayBadge } from '@/features/day/components/day-badge';
+import { dayKey } from '@/lib/dates';
 import { FieldInput } from '@/components/field-input';
 import { Icon } from '@/components/icon-badge';
 import { MintButton } from '@/components/mint-button';
@@ -82,6 +84,7 @@ function ResultForm({ panelID, editID, onClose }: { panelID: PanelID; editID?: s
       footer={<MintButton label={f.original ? 'Save changes' : 'Save results'} icon="check" onPress={f.save} disabled={!f.canSave} />}>
       <View className="gap-4">
         <DateField label="Test date" value={f.date} onChange={f.setDate} maximumDate={new Date()} />
+        <DayBadge dayKey={dayKey(f.date)} today={dayKey(new Date())} />
         <View className="flex-row gap-2">
           <FieldInput className="flex-1" label="Lab or clinic (optional)" value={f.labName} onChangeText={f.setLabName} placeholder="CentraCare" />
           <FieldInput className="w-28" label="Fasting" value={f.fasting} onChangeText={f.setFasting} numeric unit="h" placeholder="12" />

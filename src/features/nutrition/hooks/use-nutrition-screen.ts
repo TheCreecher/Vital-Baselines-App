@@ -1,9 +1,10 @@
-import { useState } from 'react';
-
 import { latestMealAt, netCarbs, sumNutrients, useNutritionStore, DEFAULT_TARGETS } from '@/features/nutrition/store/nutrition-store';
 import type { Meal, MealSlot, Nutrients } from '@/features/nutrition/types/nutrition';
 import { fiberOf } from '@/features/nutrition/utils/net-carbs';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
+import { useSelectedDay } from '@/features/day/hooks/use-selected-day';
+import { useMeals } from '@/hooks/use-history';
+import { latestArchivedMealAt } from '@/lib/archive';
 import { dayKey } from '@/lib/dates';
 
 export interface SlotView {
@@ -58,22 +59,18 @@ export function recentDistinct(meals: Meal[], limit = 10): Meal[] {
 
 export function useNutritionScreen() {
   const profile = useActiveProfile();
-  const meals = useNutritionStore((s) => s.meals);
+  const sel = useSelectedDay();
+  const meals = useMeals(sel.key);
   const slots = useNutritionStore((s) => s.slots);
   const saved = useNutritionStore((s) => s.saved);
   const targetsMap = useNutritionStore((s) => s.targets);
   const rule = useNutritionStore((s) => s.netCarbRule);
   const addMeal = useNutritionStore((s) => s.addMeal);
-  const [day, setDayState] = useState(() => startOfDayDate(new Date()));
+  const day = sel.date;
   const targets = targetsMap[profile.id] ?? DEFAULT_TARGETS;
-  const selected = dayKey(day);
-  const isToday = selected === dayKey(new Date());
-
-  const setDay = (d: Date) => {
-    const next = startOfDayDate(d);
-    const today = startOfDayDate(new Date());
-    setDayState(next > today ? today : next);
-  };
+  const selected = sel.key;
+  const isToday = sel.isToday;
+  const setDay = (d: Date) => sel.setDay(d);
 
   const mine = meals.filter((m) => m.profileID === profile.id);
   const ofDay = mine.filter((m) => dayKey(m.eatenAt) === selected);
@@ -126,7 +123,7 @@ export function useNutritionScreen() {
     recent: recentDistinct(mine.filter((m) => !m.drink)),
     savedDrinks: saved.filter((s) => s.profileID === profile.id && s.drink),
     recentDrinks: recentDistinct(mine.filter((m) => m.drink), 8),
-    lastMealAt: latestMealAt(meals, profile.id),
+    lastMealAt: latestMealAt(meals, profile.id) ?? latestArchivedMealAt(profile.id),
     day,
     isToday,
     setDay,

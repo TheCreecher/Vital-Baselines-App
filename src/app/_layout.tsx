@@ -1,3 +1,5 @@
+// The schema upgrade must run before any store module loads its row, so this import stays first.
+import '@/lib/boot';
 import { StatusBar } from 'expo-status-bar';
 import '@/global.css';
 
@@ -23,7 +25,7 @@ import { SettingsScreen } from '@/features/settings/components/settings-screen';
 import { ChartsScreen } from '@/features/trends/components/charts-screen';
 import { SetupScreen } from '@/features/settings/components/setup-screen';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
-import { migrateStorage } from '@/lib/db';
+import { DataPrep } from '@/features/storage/components/data-prep';
 import { hideExpoDeveloperUi } from '@/lib/dev-menu';
 
 // Dashboard sits in the middle of the tab bar but is still the screen the app opens on.
@@ -37,7 +39,6 @@ export const unstable_settings = { initialRouteName: 'index' };
 // the person looking at their own app. See src/lib/dev-menu.ts for why this is JS and
 // not an app.json plugin option.
 hideExpoDeveloperUi();
-migrateStorage();
 Uniwind.setTheme(useSettingsStore.getState().theme);
 
 // The theme comes from Settings (Light / Dark / System). Native props (tab bar, icons, charts)
@@ -69,6 +70,7 @@ function ThemedApp() {
         <DailyFormSheet />
         <LaunchNotice />
         <LockGate />
+        <DataPrep />
       </ThemeSwitchHost>
     </ThemeProvider>
   );

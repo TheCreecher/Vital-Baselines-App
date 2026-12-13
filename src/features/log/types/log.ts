@@ -71,6 +71,9 @@ export interface LogEntry {
   tags: string[];
   /** Set when one section card saved this entry on its own; master saves leave it out. */
   section?: SectionID;
+  /** ISO 8601. Rows saved before schema 5 are backfilled from `measuredAt`. */
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Draft {
@@ -109,6 +112,8 @@ export interface SaveDraftOptions {
   session?: boolean;
   section?: SectionID;
   lastMealFallback?: string;
+  /** When the draft has no measured time of its own: the selected past day, at a time on it. */
+  defaultAt?: string;
 }
 
 export interface LogState {
@@ -132,7 +137,7 @@ export interface LogState {
   /** With `keys`, saves only those keys (plus tags/session when asked) and leaves the rest of the draft; without, saves the whole draft. */
   saveDraft: (profileID: string, opts?: SaveDraftOptions) => LogEntry | null;
   /** Saves only `keys` from the draft as their own entry; the rest of the draft stays unsaved. */
-  saveSection: (profileID: string, sectionID: SectionID, keys: string[], lastMealFallback?: string) => LogEntry | null;
+  saveSection: (profileID: string, sectionID: SectionID, keys: string[], lastMealFallback?: string, defaultAt?: string) => LogEntry | null;
   /** Replaces a saved entry's values in place (blank values are dropped); an entry left with nothing is removed. */
   updateEntry: (id: string, values: Record<string, FieldValue>) => void;
   deleteEntry: (id: string) => void;

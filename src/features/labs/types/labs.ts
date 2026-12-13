@@ -50,6 +50,9 @@ export interface LabResult {
   labName?: string;
   note?: string;
   source?: 'manual' | 'import';
+  /** ISO 8601. Rows saved before schema 5 are backfilled from `date`. */
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CustomMarker extends MarkerDef {
@@ -93,6 +96,8 @@ export interface Med {
   schedule?: { slots: string[] };
   /** Adds a "combined" state to the dots, for a dose taken together with another slot's. */
   allowCombined?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Condition {
@@ -102,6 +107,8 @@ export interface Condition {
   diagnosedAt: string;
   resolvedAt?: string;
   tone: 'rose' | 'violet' | 'mint' | 'amber';
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Topic {

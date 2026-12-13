@@ -1,5 +1,6 @@
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
+import { ARCHIVE_DAYS, archivedCount } from '@/lib/archive';
 
 import { useLabsStore } from '@/features/labs/store/labs-store';
 import { useLogStore } from '@/features/log/store/log-store';
@@ -22,7 +23,8 @@ export function diagnosticText(): string {
     `Theme: ${s.theme}`,
     `Modules: ${purposes.join(', ')}${s.showSteps ? ', steps on' : ''}`,
     `App lock: ${usePrefsStore.getState().lockEnabled ? 'on' : 'off'}`,
-    `Entries: ${useLogStore.getState().entries.length} logs, ${useNutritionStore.getState().meals.length} meals, ${labs.results.length} lab results, ${labs.meds.length} meds`,
+    `Entries: ${useLogStore.getState().entries.length + archivedCount('entries')} logs, ${useNutritionStore.getState().meals.length + archivedCount('meals')} meals, ${labs.results.length} lab results, ${labs.meds.length} meds`,
+    `Archive: ${archivedCount('entries')} logs, ${archivedCount('meals')} meals, ${archivedCount('marks')} dose marks older than ${ARCHIVE_DAYS} days`,
   ];
   return lines.join('\n');
 }

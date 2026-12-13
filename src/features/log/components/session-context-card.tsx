@@ -1,3 +1,4 @@
+import { useDayStore } from '@/features/day/store/day-store';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -135,7 +136,10 @@ function SessionSheet({ open, onClose, draft, profileID, measured, fastStart }: 
       <View className="flex-row items-center justify-between gap-3">
         <DateField label="Measured at" mode="datetime" value={measured} maximumDate={new Date()} onChange={(d) => set({ measuredAt: d.toISOString() })} />
         {draft.measuredAt ? (
-          <Pressable accessibilityRole="button" onPress={() => set({ measuredAt: null })} className="rounded-full bg-inset px-3 py-1.5">
+          <Pressable accessibilityRole="button" onPress={() => {
+              set({ measuredAt: null });
+              useDayStore.getState().setDay(null);
+            }} className="rounded-full bg-inset px-3 py-1.5">
             <Text className="text-xs text-lavender">Use now</Text>
           </Pressable>
         ) : null}

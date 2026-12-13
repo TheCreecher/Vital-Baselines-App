@@ -544,20 +544,22 @@ export function buildCSV(input: ReportInput): string {
   };
   const fields = SECTIONS.filter((s) => CSV_SECTION[s.id]).flatMap((s) => s.fields.map((f) => ({ f, section: s.title })));
   for (const e of entries) {
-    if (on.sleep && e.sleepHours !== undefined) rows.push([e.measuredAt, 'Sleep', 'Sleep hours', e.sleepHours, 'h']);
-    if (on.fasting && e.fastingHours !== undefined) rows.push([e.measuredAt, 'Fasting', 'Fasting window', e.fastingHours, 'h']);
+    const at = new Date(e.measuredAt).toISOString();
+    const stamp = [e.createdAt ?? at, e.updatedAt ?? e.createdAt ?? at];
+    if (on.sleep && e.sleepHours !== undefined) rows.push([at, 'Sleep', 'Sleep hours', e.sleepHours, 'h', ...stamp]);
+    if (on.fasting && e.fastingHours !== undefined) rows.push([at, 'Fasting', 'Fasting window', e.fastingHours, 'h', ...stamp]);
     for (const { f, section } of fields) {
       const v = e.values[f.key];
       if (v === undefined) continue;
       if (PRIVATE_TEXT.has(f.key) && !input.includeJournalText) continue;
       if (typeof v === 'string') {
-        rows.push([e.measuredAt, section, f.label, v, '']);
+        rows.push([at, section, f.label, v, '', ...stamp]);
         continue;
       }
       const spec = unitSpec(f.unitKind, f.unit, u, f.digits ?? 1);
-      rows.push([e.measuredAt, section, f.label, trimNumber(spec.toDisplay(v), spec.digits), spec.label]);
+      rows.push([at, section, f.label, trimNumber(spec.toDisplay(v), spec.digits), spec.label, ...stamp]);
     }
-    for (const t of on.body ? e.tags : []) rows.push([e.measuredAt, 'Symptoms', 'Tag', t, '']);
+    for (const t of on.body ? e.tags : []) rows.push([at, 'Symptoms', 'Tag', t, '', ...stamp]);
   }
   const flc = unitSpec('fluid', undefined, u);
   for (const m of on.fasting ? meals : []) {
@@ -649,6 +651,5 @@ export function buildCSV(input: ReportInput): string {
     for (const j of input.includeJournalText ? journal : []) rows.push([j.date, 'Journal', `${j.slot}${j.tags.length ? ` · ${j.tags.join('; ')}` : ''}`, j.text, '']);
     if (!input.includeJournalText && journal.length) rows.push(['', 'Journal', 'Entries in period (text kept private)', journal.length, '']);
   }
-  // Log entries carry no separate created/updated times; their two stamp columns stay empty.
   return rows.map((r) => [...r, ...new Array(Math.max(0, 7 - r.length)).fill('')].map(csvCell).join(',')).join('\n');
 }

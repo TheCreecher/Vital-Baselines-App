@@ -9,29 +9,25 @@ import { nutritionDaily } from '@/features/dashboard/utils/nutrition-summary';
 import { ouraDaily } from '@/features/dashboard/utils/oura-summary';
 import { defaultCustom, resolveRange } from '@/features/dashboard/utils/range';
 import { logDaily, summarize } from '@/features/dashboard/utils/summary';
-import { useDosesStore } from '@/features/doses/store/doses-store';
 import { useLabsStore } from '@/features/labs/store/labs-store';
-import { useLogStore } from '@/features/log/store/log-store';
-import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { useUIStore } from '@/features/settings/store/settings-store';
 import { METRICS, metricKey } from '@/features/trends/utils/metrics';
 import { useWearablesStore } from '@/features/wearables/store/wearables-store';
+import { useEntries, useMarks, useMeals } from '@/hooks/use-history';
 import { useToday } from '@/hooks/use-today';
+import { dayKey } from '@/lib/dates';
 
 export function useDashboardScreen() {
   const profile = useActiveProfile();
   const units = useUnits();
   const today = useToday();
-  const entries = useLogStore((s) => s.entries);
-  const meals = useNutritionStore((s) => s.meals);
   const ouraDays = useWearablesStore((s) => s.days);
   const results = useLabsStore((s) => s.results);
   const customMarkers = useLabsStore((s) => s.customMarkers);
   const overrides = useLabsStore((s) => s.ranges[profile.id]);
   const meds = useLabsStore((s) => s.meds);
-  const marks = useDosesStore((s) => s.marks);
   const showAll = useUIStore((s) => s.showAllMetrics);
   const setShowAll = useUIStore((s) => s.setShowAllMetrics);
   const openCharts = useUIStore((s) => s.openCharts);
@@ -41,6 +37,12 @@ export function useDashboardScreen() {
 
   // useToday re-renders this screen at midnight and on foreground, so the range follows the calendar.
   const resolved = resolveRange(range, Date.now(), custom);
+  // The comparison covers the period before the range too, so 90D reaches back 180 days into the archive.
+  const first = resolved.prior?.start ?? resolved.start;
+  const fromDay = Number.isFinite(first) ? dayKey(first) : null;
+  const entries = useEntries(fromDay);
+  const meals = useMeals(fromDay);
+  const marks = useMarks(fromDay);
 
   const tracked = METRICS.filter((m) => {
     if (m.group === 'Labs') return false;

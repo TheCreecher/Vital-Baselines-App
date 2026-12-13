@@ -1,5 +1,6 @@
 import { useLabsStore } from '@/features/labs/store/labs-store';
 import type { LabResult, PanelID } from '@/features/labs/types/labs';
+import { archivedRows, removeArchivedWhere } from '@/lib/archive';
 import { useLogStore } from '@/features/log/store/log-store';
 import type { FieldValue, LogEntry } from '@/features/log/types/log';
 import { DEFAULT_TARGETS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
@@ -327,6 +328,8 @@ export function hasSampleData(): boolean {
   return (
     useLogStore.getState().entries.some(isSample) ||
     useNutritionStore.getState().meals.some(isSample) ||
+    archivedRows<{ id: string }>('entries', null).some(isSample) ||
+    archivedRows<{ id: string }>('meals', null).some(isSample) ||
     useLabsStore.getState().results.some(isSample) ||
     useLabsStore.getState().meds.some(isSample)
   );
@@ -346,6 +349,8 @@ export function loadSampleData(profileID: string): void {
 /** Removes only the sample rows; anything the person typed in stays. */
 export function removeSampleData(): void {
   const keep = <T extends { id: string }>(rows: T[]) => rows.filter((r) => !isSample(r));
+  removeArchivedWhere<{ id: string }>('entries', isSample);
+  removeArchivedWhere<{ id: string }>('meals', isSample);
   useLogStore.setState({ entries: keep(useLogStore.getState().entries) });
   const n = useNutritionStore.getState();
   useNutritionStore.setState({ slots: keep(n.slots), meals: keep(n.meals), saved: keep(n.saved) });

@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Draft, LogEntry, LogState } from '@/features/log/types/log';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
+import { editArchived, removeArchivedWhere } from '@/lib/archive';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
@@ -73,7 +74,8 @@ export const useLogStore = create<LogState>()(
         // A scoped save takes the session (sleep, wake, bed) only when asked, so it lands on one entry, not every form.
         const withSession = (scoped ? Boolean(opts.session) : true) && hasSession;
         if (picked.length === 0 && !withTags && !withSession) return null;
-        const measuredAt = d.measuredAt ?? new Date().toISOString();
+        const measuredAt = d.measuredAt ?? opts.defaultAt ?? new Date().toISOString();
+        const stampedAt = new Date().toISOString();
         const lastMealAt = d.lastMealAt ?? opts.lastMealFallback;
         const fastingHours = lastMealAt
           ? Math.max(0, (new Date(measuredAt).getTime() - new Date(lastMealAt).getTime()) / 3_600_000)
@@ -88,6 +90,8 @@ export const useLogStore = create<LogState>()(
           values: Object.fromEntries(picked.map((k) => [k, d.values[k]])),
           tags: withTags ? d.tags : [],
           ...(opts.section ? { section: opts.section } : {}),
+          createdAt: stampedAt,
+          updatedAt: stampedAt,
         };
         const rest = { ...d.values };
         for (const k of picked) delete rest[k];
@@ -101,7 +105,7 @@ export const useLogStore = create<LogState>()(
         set({ entries: [...get().entries, entry], drafts });
         return entry;
       },
-      saveSection: (profileID, sectionID, keys) => {
+      saveSection: (profileID, sectionID, keys, _lastMealFallback, defaultAt) => {
         const d = draftOf(get().drafts, profileID);
         const picked = keys.filter((k) => d.values[k] !== undefined && d.values[k] !== '');
         const withTags = sectionID === 'energy' && d.tags.length > 0;
@@ -111,10 +115,12 @@ export const useLogStore = create<LogState>()(
         const entry: LogEntry = {
           id: uid('e'),
           profileID,
-          measuredAt: d.measuredAt ?? new Date().toISOString(),
+          measuredAt: d.measuredAt ?? defaultAt ?? new Date().toISOString(),
           values,
           tags: withTags ? d.tags : [],
           section: sectionID,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
         };
         const rest = { ...d.values };
         for (const k of picked) delete rest[k];
@@ -128,14 +134,24 @@ export const useLogStore = create<LogState>()(
       },
       updateEntry: (id, values) => {
         const kept = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== ''));
+        const updatedAt = new Date().toISOString();
+        const edit = (e: LogEntry): LogEntry | null => (Object.keys(kept).length === 0 && e.tags.length === 0 ? null : { ...e, values: kept, updatedAt });
+        if (!get().entries.some((e) => e.id === id)) {
+          const { toHot } = editArchived<LogEntry>('entries', (e) => e.id === id, edit);
+          if (toHot.length > 0) set({ entries: [...get().entries, ...toHot] });
+          return;
+        }
         const next = get().entries.flatMap((e) => {
           if (e.id !== id) return [e];
-          if (Object.keys(kept).length === 0 && e.tags.length === 0) return [];
-          return [{ ...e, values: kept }];
+          const edited = edit(e);
+          return edited ? [edited] : [];
         });
         set({ entries: next });
       },
-      deleteEntry: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
+      deleteEntry: (id) => {
+        if (!get().entries.some((e) => e.id === id)) removeArchivedWhere<LogEntry>('entries', (e) => e.id === id);
+        set({ entries: get().entries.filter((e) => e.id !== id) });
+      },
       addCustomField: (profileID, input) => {
         const id = `custom_${uid('f')}`;
         set({ customFields: [...get().customFields, { ...input, id, profileID }] });

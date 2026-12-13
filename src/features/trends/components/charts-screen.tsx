@@ -117,12 +117,12 @@ function ChartsBody({ onClose }: { onClose: () => void }) {
 
       <Card compact>
         <View className="flex-row items-center gap-3">
-          <IconBadge icon="lightbulb-on-outline" tint="violet" size="sm" />
+          <IconBadge icon="chart-timeline-variant" tint="violet" size="sm" />
           <View className="flex-1 gap-0.5">
-            <Text className="text-sm font-semibold text-foreground">Insight</Text>
-            <Text className="text-sm text-lavender">{s.insight}</Text>
+            <Text className="text-sm font-semibold text-foreground">Recorded change</Text>
+            <Text className="text-sm text-lavender">{s.summary}</Text>
           </View>
-          <Image source={require('../../../../assets/images/art/mascot-insight.png')} className="h-16 w-16" contentFit="contain" />
+          <Image source={require('../../../../assets/images/art/mascot-summary.png')} className="h-16 w-16" contentFit="contain" />
         </View>
       </Card>
 

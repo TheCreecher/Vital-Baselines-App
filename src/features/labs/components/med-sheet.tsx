@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
+import { dayKey } from '@/lib/dates';
+import { DayBadge } from '@/features/day/components/day-badge';
+import { selectedDayDefault } from '@/features/day/hooks/use-selected-day';
 
 import { Chip } from '@/components/chip';
 import { DateField } from '@/components/date-field';
@@ -63,7 +66,7 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
     setDose(med?.dose ?? '');
     setFrequency(med?.frequency ?? 'Once daily');
     setTiming(med?.timing ?? 'Morning');
-    setStart(med ? new Date(med.startDate) : new Date());
+    setStart(med ? new Date(med.startDate) : selectedDayDefault());
     setStopped(Boolean(med?.stopDate));
     setStop(med?.stopDate ? new Date(med.stopDate) : new Date());
     setCategory(med?.category ?? 'general');
@@ -206,6 +209,7 @@ export function MedSheet({ target, onClose }: { target: Med | 'new' | null; onCl
           </View>
         )}
         <DateField label="Started" value={start} onChange={setStart} maximumDate={new Date()} />
+        <DayBadge dayKey={dayKey(start)} today={dayKey(new Date())} />
         <View className="flex-row items-center justify-between">
           <Text className="text-sm text-foreground">{therapy ? 'Stopped going' : 'Stopped taking it'}</Text>
           <Switch value={stopped} onValueChange={setStopped} trackColor={{ true: Palette.sky, false: Palette.inset }} thumbColor={Palette.white} />

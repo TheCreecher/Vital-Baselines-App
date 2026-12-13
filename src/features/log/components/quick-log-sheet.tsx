@@ -11,6 +11,8 @@ import { MeasureCadenceCard } from '@/features/log/components/measure-cadence-ca
 import { PapSummaryCard } from '@/features/log/components/pap-summary-card';
 import { GroupedFields, RemoveCustom, Symmetry, TagChips, WaistHip } from '@/features/log/components/field-blocks';
 import { SaveEntryButton } from '@/features/log/components/save-entry-button';
+import { dayKey } from '@/lib/dates';
+import { DayBadge } from '@/features/day/components/day-badge';
 import { latestEntryWith, profileEntries, useDraft, useLogStore } from '@/features/log/store/log-store';
 import type { FieldDef } from '@/features/log/types/log';
 import { formBlocks, quickForm, type FormBlock, type QuickFormID } from '@/features/log/utils/quick-forms';
@@ -20,6 +22,8 @@ import { useSettingsStore, useUIStore } from '@/features/settings/store/settings
 import { useNow } from '@/hooks/use-now';
 
 type Props = {
+  /** The time the entry saves at, when it is not now. Drives the past-day badge. */
+  measuredAt?: string | null;
   form: QuickFormID | null;
   onClose: () => void;
   /** Called after a save; returns true when something was saved. */
@@ -30,12 +34,12 @@ type Props = {
 };
 
 /** One Quick Log pop-up. Save writes only this form's fields; anything typed in other forms stays in the draft. */
-export function QuickLogSheet({ form, onClose, onSave, onAddNode, onEditDailyForm }: Props) {
+export function QuickLogSheet({ form, onClose, onSave, onAddNode, onEditDailyForm, measuredAt }: Props) {
   if (form === null) return null;
-  return <QuickLogForm key={form} form={form} onClose={onClose} onSave={onSave} onAddNode={onAddNode} onEditDailyForm={onEditDailyForm} />;
+  return <QuickLogForm key={form} form={form} onClose={onClose} onSave={onSave} onAddNode={onAddNode} onEditDailyForm={onEditDailyForm} measuredAt={measuredAt} />;
 }
 
-function QuickLogForm({ form, onClose, onSave, onAddNode, onEditDailyForm }: Props & { form: QuickFormID }) {
+function QuickLogForm({ form, onClose, onSave, onAddNode, onEditDailyForm, measuredAt }: Props & { form: QuickFormID }) {
   const profile = useActiveProfile();
   const draft = useDraft(profile.id);
   const allEntries = useLogStore((s) => s.entries);
@@ -80,6 +84,7 @@ function QuickLogForm({ form, onClose, onSave, onAddNode, onEditDailyForm }: Pro
           }}
         />
       }>
+      <DayBadge dayKey={dayKey(measuredAt ?? now)} today={dayKey(now)} />
       <View className="flex-row flex-wrap gap-2">
         {keys.length > 0 ? <ChipButton icon="content-copy" label="Copy previous values" onPress={() => copyPrevious(profile.id, keys)} /> : null}
         {form === 'daily' ? <ChipButton icon="tune-variant" label="Edit daily form" onPress={onEditDailyForm} /> : null}

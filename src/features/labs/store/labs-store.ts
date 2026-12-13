@@ -33,17 +33,19 @@ export const useLabsStore = create<LabsState>()(
         else mine[panelID] = date;
         set({ retakes: { ...get().retakes, [profileID]: mine } });
       },
-      updateResult: (id, patch) => set({ results: get().results.map((r) => (r.id === id ? { ...r, ...patch, id: r.id, profileID: r.profileID } : r)) }),
+      updateResult: (id, patch) =>
+        set({ results: get().results.map((r) => (r.id === id ? { ...r, ...patch, id: r.id, profileID: r.profileID, updatedAt: new Date().toISOString() } : r)) }),
       updateReport: (reportID, patch) => {
         const clean: { date?: string; labName?: string } = {};
         if (patch.date !== undefined) clean.date = patch.date;
         if (patch.labName !== undefined) clean.labName = patch.labName.trim() || undefined;
-        set({ results: get().results.map((r) => (r.reportID === reportID ? { ...r, ...clean } : r)) });
+        set({ results: get().results.map((r) => (r.reportID === reportID ? { ...r, ...clean, updatedAt: new Date().toISOString() } : r)) });
       },
       setPrepNotes: (profileID, text) => set({ prepNotes: { ...get().prepNotes, [profileID]: text } }),
       addResult: (r) => {
         const id = uid('lr');
-        set({ results: [...get().results, { ...r, id }] });
+        const now = new Date().toISOString();
+        set({ results: [...get().results, { ...r, id, createdAt: now, updatedAt: now }] });
         return id;
       },
       deleteResult: (id) => set({ results: get().results.filter((r) => r.id !== id) }),
@@ -60,10 +62,11 @@ export const useLabsStore = create<LabsState>()(
       removeCustomMarker: (key) => set({ customMarkers: get().customMarkers.filter((c) => c.key !== key) }),
       upsertMed: (med) => {
         if (med.id) {
-          set({ meds: get().meds.map((x) => (x.id === med.id ? { ...x, ...med, id: x.id } : x)) });
+          set({ meds: get().meds.map((x) => (x.id === med.id ? { ...x, ...med, id: x.id, updatedAt: new Date().toISOString() } : x)) });
           return;
         }
-        set({ meds: [...get().meds, { ...med, id: uid('med') }] });
+        const now = new Date().toISOString();
+        set({ meds: [...get().meds, { ...med, id: uid('med'), createdAt: now, updatedAt: now }] });
       },
       deleteMed: (id) => {
         set({ meds: get().meds.filter((x) => x.id !== id) });
@@ -71,10 +74,11 @@ export const useLabsStore = create<LabsState>()(
       },
       upsertCondition: (c) => {
         if (c.id) {
-          set({ conditions: get().conditions.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) });
+          set({ conditions: get().conditions.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id, updatedAt: new Date().toISOString() } : x)) });
           return;
         }
-        set({ conditions: [...get().conditions, { ...c, id: uid('cond') }] });
+        const now = new Date().toISOString();
+        set({ conditions: [...get().conditions, { ...c, id: uid('cond'), createdAt: now, updatedAt: now }] });
       },
       deleteCondition: (id) => set({ conditions: get().conditions.filter((x) => x.id !== id) }),
       addTopic: (profileID, text) =>

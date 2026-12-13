@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
+import { useSelectedDay } from '@/features/day/hooks/use-selected-day';
 import { Presets } from 'react-native-pulsar';
 
 import { markersFor, useLabsStore } from '@/features/labs/store/labs-store';
@@ -84,7 +85,8 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
     return out;
   };
 
-  const [date, setDate] = useState(original ? new Date(original.date) : new Date());
+  const selected = useSelectedDay();
+  const [date, setDate] = useState(original ? new Date(original.date) : selected.defaultAt());
   const [fasting, setFasting] = useState(original?.fastingHours !== undefined ? String(original.fastingHours) : '');
   const [labName, setLabName] = useState(original?.labName ?? '');
   const [note, setNote] = useState(original?.note ?? '');

@@ -1,5 +1,6 @@
 import { useCliniciansStore } from '@/features/clinicians/store/clinicians-store';
 import { useDosesStore } from '@/features/doses/store/doses-store';
+import { removeArchivedWhere } from '@/lib/archive';
 import { useLabsStore } from '@/features/labs/store/labs-store';
 import { useLogStore } from '@/features/log/store/log-store';
 import { useMindStore } from '@/features/mind/store/mind-store';
@@ -35,6 +36,10 @@ export function wipeProfile(id: string): boolean {
   if (profiles.length < 2 || !profiles.some((p) => p.id === id)) return false;
   const mine = (row: { profileID: string }) => row.profileID !== id;
   const byKey = (k: string) => k === id || k.startsWith(`${id}:`);
+
+  // Archived months first, so a crash part-way never leaves old rows for a profile that is gone.
+  removeArchivedWhere<{ profileID: string }>('entries', (r) => r.profileID === id);
+  removeArchivedWhere<{ profileID: string }>('meals', (r) => r.profileID === id);
 
   const log = useLogStore.getState();
   const removedFields = new Set(log.customFields.filter((f) => f.profileID === id).map((f) => f.id));

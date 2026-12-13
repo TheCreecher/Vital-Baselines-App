@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
+import { dayKey } from '@/lib/dates';
+import { DayBadge } from '@/features/day/components/day-badge';
+import { selectedDayDefault } from '@/features/day/hooks/use-selected-day';
 
 import { Chip } from '@/components/chip';
 import { DateField } from '@/components/date-field';
@@ -30,7 +33,7 @@ export function ConditionSheet({ target, onClose }: { target: Condition | 'new' 
     if (target === null) return;
     setName(cond?.name ?? '');
     setTone(cond?.tone ?? 'rose');
-    setDate(cond ? new Date(cond.diagnosedAt) : new Date());
+    setDate(cond ? new Date(cond.diagnosedAt) : selectedDayDefault());
     setResolved(Boolean(cond?.resolvedAt));
     setResolvedAt(cond?.resolvedAt ? new Date(cond.resolvedAt) : new Date());
   }, [target, cond]);
@@ -68,6 +71,7 @@ export function ConditionSheet({ target, onClose }: { target: Condition | 'new' 
       <View className="gap-3">
         <FieldInput label="Condition" value={name} onChangeText={setName} placeholder="Hypertension" />
         <DateField label="Diagnosed" value={date} onChange={setDate} maximumDate={new Date()} />
+        <DayBadge dayKey={dayKey(date)} today={dayKey(new Date())} />
         <View className="gap-1.5">
           <Text className="text-xs text-muted">Icon</Text>
           <View className="flex-row gap-1.5">

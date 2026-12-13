@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { DayBadge } from '@/features/day/components/day-badge';
 import { Presets } from 'react-native-pulsar';
 
 import { Chip } from '@/components/chip';
@@ -190,6 +191,7 @@ function Body({ profileID, plan, draft, onClose, onLogged }: PlanItemSheetProps)
       <ServingMultiplier serving={{}} value={servings} onChange={setServings} label="Servings" />
       {shown ? <ServingSummary n={planTotal({ nutrients: shown.nutrients, servings })} /> : null}
       <DateField label="Planned for" value={date} onChange={setDate} mode="date" />
+      <DayBadge dayKey={dayKey(date)} today={dayKey(new Date())} />
       <View className="gap-2">
         <Text className="text-xs text-muted">Meal slot</Text>
         <SlotChips

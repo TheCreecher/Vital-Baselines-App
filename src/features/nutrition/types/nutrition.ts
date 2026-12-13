@@ -100,6 +100,8 @@ export interface SavedMeal extends Nutrients {
   image?: MealImage;
   /** A saved drink; volume is one serving. Saved drinks stay out of the food preset lists. */
   drink?: DrinkInfo;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Targets {

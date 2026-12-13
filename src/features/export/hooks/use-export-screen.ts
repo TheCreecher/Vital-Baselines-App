@@ -8,25 +8,23 @@ import { Alert } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import { useCliniciansStore } from '@/features/clinicians/store/clinicians-store';
-import { useDosesStore } from '@/features/doses/store/doses-store';
 import type { RangePreset, ReportInput } from '@/features/export/types/export';
 import { avg, buildCSV, buildReportHTML, dailyHydration, hydrationAvg, journalInRange, notesInRange, numbersFor, sliceInput } from '@/features/export/utils/report';
 import { isActiveMed } from '@/features/labs/hooks/use-labs-screen';
 import { markersFor, panelResults, useLabsStore } from '@/features/labs/store/labs-store';
 import { PANELS } from '@/features/labs/utils/lab-catalog';
 import { useLogStore } from '@/features/log/store/log-store';
-import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
-import { useWearablesStore } from '@/features/wearables/store/wearables-store';
 import { type ReportSection, usePrefsStore } from '@/features/prefs/store/prefs-store';
 import { useMindStore } from '@/features/mind/store/mind-store';
 import { useRemindersStore } from '@/features/reminders/store/reminders-store';
 import { SLOT_LABEL } from '@/features/mind/utils/mind-catalog';
 import { useAnnotationsStore } from '@/features/trends/store/annotations-store';
-import { useSelectionStore } from '@/features/selection/store/selection-store';
 import { useReportAvailability } from '@/features/export/hooks/use-report-availability';
 import { useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
-import { SCHEMA_VERSION, countRecords, readAllStores, writeAllStores, writeSafetyBackup } from '@/lib/db';
+import { rehydrateAll } from '@/features/storage/utils/rehydrate-all';
+import { entriesFrom, useEntries, useMarks, useMeals } from '@/hooks/use-history';
+import { SCHEMA_VERSION, countRecords, readAllStores, restoreBackup, type BackupPayload, type RestoreMode } from '@/lib/db';
 import { displayName, useSettingsStore } from '@/features/settings/store/settings-store';
 import { addDays, dayKey, daysBetween, endOfDay, fmtHoursMinutes, startOfDay } from '@/lib/dates';
 import { trimNumber, unitSpec } from '@/lib/units';
@@ -63,8 +61,6 @@ function writeTemp(name: string, text: string): File {
 
 export function useExportScreen() {
   const profile = useActiveProfile();
-  const entries = useLogStore((s) => s.entries);
-  const meals = useNutritionStore((s) => s.meals);
   const labs = useLabsStore();
   const chosen = usePrefsStore((s) => s.sections);
   const available = useReportAvailability();
@@ -79,8 +75,10 @@ export function useExportScreen() {
   const [busy, setBusy] = useState<'pdf' | 'share' | 'json' | 'transfer' | 'csv' | 'restore' | null>(null);
   const [lastPDF, setLastPDF] = useState<File | null>(null);
 
-  const mine = entries.filter((e) => e.profileID === profile.id);
-  const earliest = mine.reduce((min, e) => (e.measuredAt < min ? e.measuredAt : min), new Date().toISOString());
+  const fromDay = dayKey(startDate);
+  const entries = useEntries(fromDay);
+  const meals = useMeals(fromDay);
+  const doseMarks = useMarks(fromDay);
 
   const setPreset = (p: RangePreset) => {
     setPresetState(p);
@@ -88,6 +86,9 @@ export function useExportScreen() {
     if (p === 'custom') return;
     setEndDate(new Date());
     if (p === 'all') {
+      const earliest = entriesFrom(null)
+        .filter((e) => e.profileID === profile.id)
+        .reduce((min, e) => (e.measuredAt < min ? e.measuredAt : min), new Date().toISOString());
       setStartDate(startOfDay(earliest));
       return;
     }
@@ -111,7 +112,6 @@ export function useExportScreen() {
   const journal = useMindStore((s) => s.entries);
   const customFields = useLogStore((s) => s.customFields);
   const activeTags = useMindStore((s) => s.activeTags);
-  const doseMarks = useDosesStore((s) => s.marks);
   const input: ReportInput = {
     profile,
     appName: displayName(appName),
@@ -209,7 +209,7 @@ export function useExportScreen() {
     });
 
   const snapshot = (name: string) => {
-    const payload = { app: 'vital-baselines', version: 2, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), stores: readAllStores() };
+    const payload = { app: 'vital-baselines', version: 3, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), stores: readAllStores() };
     return writeTemp(name, JSON.stringify(payload, null, 2));
   };
 
@@ -268,38 +268,38 @@ export function useExportScreen() {
       const counts = countRecords(stores)
         .map((c) => `${c.label}: ${c.count}`)
         .join('\n');
-      const keptNote = stores['vl-mind'] === undefined ? '\n\nNot in this backup, kept as is: Journal' : '';
-      confirmDelete({
-        title: 'Replace everything with this backup?',
-        message: `All profiles, logs, meals, labs and settings on this phone will be replaced with the backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}. A safety copy of your current data is saved first.\n\nSchema: v${schema ?? 'older'} (this app v${SCHEMA_VERSION})\nBackup contains:\n${counts}${keptNote}`,
-        confirmLabel: 'Restore',
-        onConfirm: () => {
-          writeSafetyBackup('Before restore');
-          writeAllStores(stores);
-          void Promise.all([
-            useProfileStore.persist.rehydrate(),
-            useLogStore.persist.rehydrate(),
-            useNutritionStore.persist.rehydrate(),
-            useLabsStore.persist.rehydrate(),
-            usePrefsStore.persist.rehydrate(),
-            useWearablesStore.persist.rehydrate(),
-            useSettingsStore.persist.rehydrate(),
-            useSelectionStore.persist.rehydrate(),
-            useAnnotationsStore.persist.rehydrate(),
-            useMindStore.persist.rehydrate(),
-            useDosesStore.persist.rehydrate(),
-            useCliniciansStore.persist.rehydrate(),
-            useRemindersStore.persist.rehydrate(),
-          ]).then(() => {
-            // Older backups have no clinicians or reminders; drop any left under profiles the backup doesn't have.
-            const ids = useProfileStore.getState().profiles.map((p) => p.id);
-            useCliniciansStore.getState().keepProfiles(ids);
-            useRemindersStore.getState().keepProfiles(ids);
-            Presets.System.notificationSuccess();
-            Alert.alert('Backup restored', 'Your data has been restored from the backup.');
-          });
-        },
-      });
+      const payload = parsed as BackupPayload;
+      const apply = (mode: RestoreMode) => {
+        restoreBackup(payload, mode);
+        void rehydrateAll().then(() => {
+          // Older backups have no clinicians or reminders; drop any left under profiles the backup doesn't have.
+          const ids = useProfileStore.getState().profiles.map((p) => p.id);
+          useCliniciansStore.getState().keepProfiles(ids);
+          useRemindersStore.getState().keepProfiles(ids);
+          Presets.System.notificationSuccess();
+          Alert.alert('Backup restored', mode === 'replace' ? 'This phone now holds exactly what the backup holds.' : 'Your data has been restored from the backup.');
+        });
+      };
+      Presets.System.notificationWarning();
+      Alert.alert(
+        'Restore this backup?',
+        `Backup${when ? ` from ${new Date(when).toLocaleDateString()}` : ''}, data schema v${schema ?? 1} (this app v${SCHEMA_VERSION}). Older backups are upgraded the same way this phone was. A safety copy of your current data is saved first.\n\nBackup contains:\n${counts}\n\nRestore: stores in the backup replace the ones here. Stores missing from this backup are kept as they are.\nReplace everything: this phone ends up holding only what the backup holds.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Restore', onPress: () => apply('keep') },
+          {
+            text: 'Replace everything',
+            style: 'destructive',
+            onPress: () =>
+              confirmDelete({
+                title: 'Replace everything?',
+                message: 'Anything on this phone that is not in the backup will be removed. The safety copy is saved first.',
+                confirmLabel: 'Replace everything',
+                onConfirm: () => apply('replace'),
+              }),
+          },
+        ],
+      );
     });
 
   const toggleLock = async (on: boolean) => {

@@ -3,6 +3,7 @@ const DAY = 86_400_000;
 export const MS = { minute: 60_000, hour: 3_600_000, day: DAY } as const;
 
 export function dayKey(d: Date | string | number): string {
+  if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
   const x = new Date(d);
   const m = `${x.getMonth() + 1}`.padStart(2, '0');
   const day = `${x.getDate()}`.padStart(2, '0');

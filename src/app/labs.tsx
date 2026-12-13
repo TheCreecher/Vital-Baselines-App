@@ -9,6 +9,7 @@ import { Chip } from '@/components/chip';
 import { Icon, IconBadge, type IconName } from '@/components/icon-badge';
 import { PillToggle } from '@/components/pill-toggle';
 import { Pressable } from '@/components/pressable';
+import { DateBar } from '@/components/date-bar';
 import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
@@ -69,6 +70,7 @@ export default function LabsScreen() {
         <Card compact>
           <ScreenHeader icon="flask-outline" iconColor={Palette.lavender} title="Medical" subtitle="Labs, medications, conditions and visit prep" art={require('../../assets/images/art/mascot-labs.png')} />
         </Card>
+        <DateBar />
 
         <DueBanner />
 

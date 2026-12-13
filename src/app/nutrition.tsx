@@ -11,7 +11,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
 import { AddMenuSheet, type AddChoice } from '@/features/nutrition/components/add-menu-sheet';
-import { DaySwitcher } from '@/features/nutrition/components/day-switcher';
+import { DateBar } from '@/components/date-bar';
 import { DrinksTrackerCard } from '@/features/nutrition/components/drinks-tracker-card';
 import { MealSheet } from '@/features/nutrition/components/meal-sheet';
 import { MealSlotCard } from '@/features/nutrition/components/meal-slot-card';
@@ -95,7 +95,7 @@ export default function NutritionScreen() {
       keyboardShouldPersistTaps="handled">
       <TopBar />
       <ScreenHeader icon="food-apple" iconColor={Palette.mint} title="Nutrition" subtitle="Fuel your goals" art={require('../../assets/images/art/mascot-nutrition.png')} />
-      <DaySwitcher day={s.day} isToday={s.isToday} onChange={s.setDay} />
+      <DateBar />
       <TargetsCard
         total={s.total}
         net={s.net}

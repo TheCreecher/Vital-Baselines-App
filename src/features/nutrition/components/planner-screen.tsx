@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { DateBar } from '@/components/date-bar';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
@@ -44,9 +45,9 @@ function PlannerBody({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (!request) return;
-    setDraft({ date: dayKey(new Date()), recipeID: request.recipeID, servings: request.servings });
+    setDraft({ date: p.selected, recipeID: request.recipeID, servings: request.servings });
     clearRequest();
-  }, [request, clearRequest]);
+  }, [request, clearRequest, p.selected]);
 
   useEffect(() => {
     if (!celebrate) return;
@@ -67,6 +68,9 @@ function PlannerBody({ onClose }: { onClose: () => void }) {
           </View>
         </Animated.View>
       ) : null}
+      <View className="px-5 pb-2">
+        <DateBar allowFuture />
+      </View>
       <View className="flex-row items-center gap-2 px-5 pb-3">
         <Pressable accessibilityRole="button" accessibilityLabel="Previous week" onPress={() => p.shiftWeek(-1)} className="size-10 items-center justify-center rounded-full border border-border bg-surface">
           <Icon name="arrow-left" size={20} color={Palette.text} />

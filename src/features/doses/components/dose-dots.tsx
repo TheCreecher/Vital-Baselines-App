@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { Palette } from '@/constants/theme';
 import { markState, useDosesStore } from '@/features/doses/store/doses-store';
+import { useMarks } from '@/hooks/use-history';
 import type { DoseState } from '@/features/doses/types/doses';
 import { DOSE_LABEL, nextDoseState, scheduledSlots } from '@/features/doses/utils/cycle';
 import type { Med } from '@/features/labs/types/labs';
@@ -31,7 +32,7 @@ interface DoseDotsProps {
 /** One dot per scheduled slot. Each tap moves it to the next state: taken, combined (if allowed), missed, not marked. */
 export function DoseDots({ med, day, readOnly = false, labels = true }: DoseDotsProps) {
   const slots = scheduledSlots(med);
-  const marks = useDosesStore((s) => s.marks);
+  const marks = useMarks(day);
   const setMark = useDosesStore((s) => s.setMark);
   if (slots.length === 0) return null;
   return (

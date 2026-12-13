@@ -5,6 +5,7 @@ import type { Meal, NetCarbRule, Nutrients, NutritionState, PlannedMeal, Recipe,
 import { POLYOL_KEYS } from '@/features/nutrition/utils/metric-catalog';
 import { computeNetCarbs, DEFAULT_NET_CARB_RULE, fiberOf, sugarAlcoholTotal } from '@/features/nutrition/utils/net-carbs';
 import { scaleNutrients } from '@/features/nutrition/utils/scale';
+import { archivedRows, editArchived, removeArchivedWhere } from '@/lib/archive';
 import { sqliteStorage } from '@/lib/db';
 import { uid } from '@/lib/uid';
 
@@ -97,7 +98,7 @@ export const useNutritionStore = create<NutritionState>()(
         const { [profileID]: _gone, ...rest } = get().tiers;
         set({ tiers: rest });
       },
-      renameSaved: (id, name) => set({ saved: get().saved.map((s) => (s.id === id ? { ...s, name } : s)) }),
+      renameSaved: (id, name) => set({ saved: get().saved.map((s) => (s.id === id ? { ...s, name, updatedAt: new Date().toISOString() } : s)) }),
       slots: [],
       saved: [],
       targets: {},
@@ -110,9 +111,17 @@ export const useNutritionStore = create<NutritionState>()(
       updateMeal: (id, patch) => {
         const { createdAt: _keep, ...rest } = patch;
         const now = new Date().toISOString();
-        set({ meals: get().meals.map((m) => (m.id === id ? { ...m, ...rest, updatedAt: now } : m)) });
+        if (get().meals.some((m) => m.id === id)) {
+          set({ meals: get().meals.map((m) => (m.id === id ? { ...m, ...rest, updatedAt: now } : m)) });
+          return;
+        }
+        const { toHot } = editArchived<Meal>('meals', (m) => m.id === id, (m) => ({ ...m, ...rest, updatedAt: now }));
+        if (toHot.length > 0) set({ meals: [...get().meals, ...toHot] });
       },
-      deleteMeal: (id) => set({ meals: get().meals.filter((m) => m.id !== id) }),
+      deleteMeal: (id) => {
+        if (!get().meals.some((m) => m.id === id)) removeArchivedWhere<Meal>('meals', (m) => m.id === id);
+        set({ meals: get().meals.filter((m) => m.id !== id) });
+      },
       addSlot: (profileID, label) => {
         const mine = get().slots.filter((s) => s.profileID === profileID);
         const order = mine.length + 1;
@@ -124,20 +133,24 @@ export const useNutritionStore = create<NutritionState>()(
         });
       },
       renameSlot: (id, label) => set({ slots: get().slots.map((s) => (s.id === id ? { ...s, label } : s)) }),
-      deleteSlot: (id) =>
-        set({ slots: get().slots.filter((s) => s.id !== id), meals: get().meals.filter((m) => m.slotID !== id) }),
+      deleteSlot: (id) => {
+        removeArchivedWhere<Meal>('meals', (m) => m.slotID === id);
+        set({ slots: get().slots.filter((s) => s.id !== id), meals: get().meals.filter((m) => m.slotID !== id) });
+      },
       saveMealAsSaved: (mealID) => {
-        const m = get().meals.find((x) => x.id === mealID);
+        const m = get().meals.find((x) => x.id === mealID) ?? archivedRows<Meal>('meals', null).find((x) => x.id === mealID);
         if (!m) return;
         if (get().saved.some((s) => s.profileID === m.profileID && s.name === m.name)) return;
         const { id: _id, slotID: _slot, eatenAt: _at, notes: _notes, createdAt: _c, updatedAt: _u, source: _s, flags: _f, serving: _sv, drink, ...rest } = m;
         // The preset keeps the whole entry's nutrients, so a drink keeps the whole entry's volume with them.
-        set({ saved: [...get().saved, { ...rest, ...(drink ? { drink: { ...drink } } : {}), id: uid('sv') }] });
+        const now = new Date().toISOString();
+        set({ saved: [...get().saved, { ...rest, ...(drink ? { drink: { ...drink } } : {}), id: uid('sv'), createdAt: now, updatedAt: now }] });
       },
       addSaved: (saved) => {
         const same = get().saved.find((s) => s.profileID === saved.profileID && s.name === saved.name);
         const id = same?.id ?? uid('sv');
-        set({ saved: [...get().saved.filter((s) => s.id !== id), { ...saved, id }] });
+        const now = new Date().toISOString();
+        set({ saved: [...get().saved.filter((s) => s.id !== id), { ...saved, id, createdAt: same?.createdAt ?? now, updatedAt: now }] });
         return id;
       },
       deleteSaved: (id) => set({ saved: get().saved.filter((s) => s.id !== id) }),
@@ -148,7 +161,7 @@ export const useNutritionStore = create<NutritionState>()(
       },
       removePasteAlias: (profileID, alias) => {
         const all = get().pasteAliases ?? {};
-        const { [alias]: _gone, ...rest } = all[profileID] ?? {};
+        const { [alias.toLowerCase().trim()]: _gone, ...rest } = all[profileID] ?? {};
         set({ pasteAliases: { ...all, [profileID]: rest } });
       },
       setTargets: (profileID, targets) => set({ targets: { ...get().targets, [profileID]: targets } }),

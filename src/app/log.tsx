@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 
 import { Card } from '@/components/card';
 import { Chevron } from '@/components/chevron';
+import { DateBar } from '@/components/date-bar';
 import { DisclaimerFooter } from '@/components/disclaimer-footer';
 import { Icon, IconBadge, type IconName } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
@@ -95,6 +96,8 @@ export default function LogScreen() {
         <Text className="text-sm text-lavender">Pick a form, fill in what you have, save. Blank fields are never saved.</Text>
       </View>
 
+      <DateBar />
+
       <View className="gap-2">
         <Text className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">Quick log</Text>
         {forms.map((f) => (
@@ -128,6 +131,7 @@ export default function LogScreen() {
         form={form}
         onClose={() => setForm(null)}
         onSave={saveForm}
+        measuredAt={draft.measuredAt}
         onAddNode={() => {
           setForm(null);
           setNodeOpen(true);

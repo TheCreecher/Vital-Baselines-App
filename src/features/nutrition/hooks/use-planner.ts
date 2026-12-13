@@ -1,11 +1,11 @@
-import { useState } from 'react';
-
+import { useSelectedDay } from '@/features/day/hooks/use-selected-day';
 import { useProfileSlots } from '@/features/nutrition/hooks/use-profile-slots';
 import { sumNutrients, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { MealSlot, Nutrients, PlannedMeal } from '@/features/nutrition/types/nutrition';
 import { planTotal } from '@/features/nutrition/utils/recipe';
 import { weekStart } from '@/features/nutrition/utils/planner';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
+import { useMeals } from '@/hooks/use-history';
 import { addDays, dayKey } from '@/lib/dates';
 
 export interface PlannerDay {
@@ -28,9 +28,10 @@ const asMeal = (n: Nutrients) => ({ ...n, id: '', profileID: '', slotID: '', nam
 export function usePlanner() {
   const profile = useActiveProfile();
   const plans = useNutritionStore((s) => s.plans ?? []);
-  const meals = useNutritionStore((s) => s.meals);
+  const sel = useSelectedDay({ allowFuture: true });
+  const start = weekStart(sel.date);
+  const meals = useMeals(dayKey(start));
   const slots = useProfileSlots(profile.id);
-  const [start, setStart] = useState(() => weekStart(new Date()));
   const today = dayKey(new Date());
   const mine = plans.filter((p) => p.profileID === profile.id);
   const myMeals = meals.filter((m) => m.profileID === profile.id);
@@ -54,9 +55,9 @@ export function usePlanner() {
     };
   });
 
-  const shiftWeek = (by: number) => setStart(addDays(start, by * 7));
-  const thisWeek = () => setStart(weekStart(new Date()));
+  const shiftWeek = (by: number) => sel.shift(by * 7);
+  const thisWeek = () => sel.setDay(sel.today);
   const isThisWeek = dayKey(start) === dayKey(weekStart(new Date()));
 
-  return { profile, slots, days, start, shiftWeek, thisWeek, isThisWeek };
+  return { profile, slots, days, start, selected: sel.key, shiftWeek, thisWeek, isThisWeek };
 }

@@ -2,7 +2,8 @@ import { Text, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { IconBadge } from '@/components/icon-badge';
-import { markState, useDosesStore } from '@/features/doses/store/doses-store';
+import { markState } from '@/features/doses/store/doses-store';
+import { useMarks } from '@/hooks/use-history';
 import { medOnDay, scheduledSlots } from '@/features/doses/utils/cycle';
 import { DoseDots } from '@/features/doses/components/dose-dots';
 import { useLabsStore } from '@/features/labs/store/labs-store';
@@ -20,7 +21,7 @@ interface DoseCardProps {
 /** Dose dots for every scheduled medication or supplement active on `day`. Days after today are read-only. */
 export function DoseCard({ profileID, day, today, title }: DoseCardProps) {
   const meds = useLabsStore((s) => s.meds);
-  const marks = useDosesStore((s) => s.marks);
+  const marks = useMarks(day);
   const own = meds.filter((m) => m.profileID === profileID && m.kind !== 'therapy' && medOnDay(m, day));
   if (own.length === 0) return null;
   const scheduled = own.filter((m) => scheduledSlots(m).length > 0);
