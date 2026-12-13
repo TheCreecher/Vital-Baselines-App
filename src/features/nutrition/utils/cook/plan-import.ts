@@ -259,11 +259,26 @@ export interface ResolveSources {
 
 /** Matches a written slot ("Breakfast", "meal 2") to the profile's slots by name or label; the first slot otherwise. */
 export function slotFor(name: string | undefined, slots: MealSlot[]): MealSlot | undefined {
-  const sorted = [...slots].sort((a, b) => a.order - b.order);
+  const sorted = [...slots].sort((a, b) => a.order - b.order || a.defaultMinutes - b.defaultMinutes);
   if (!name) return sorted[0];
   const n = name.toLowerCase().trim();
-  return sorted.find((s) => s.name.toLowerCase() === n || s.label.toLowerCase() === n) ?? sorted.find((s) => s.name.toLowerCase().startsWith(n) || n.startsWith(s.name.toLowerCase())) ?? sorted[0];
+  const named = sorted.find((s) => s.name.toLowerCase() === n || s.label.toLowerCase() === n) ?? sorted.find((s) => s.name.toLowerCase().startsWith(n) || n.startsWith(s.name.toLowerCase()));
+  if (named) return named;
+  // Numbered slots ("Meal 1", "Meal 2") have no meal words, so a written meal maps by where it falls in the day.
+  const at = MEAL_ORDER.find(([re]) => re.test(n))?.[1];
+  if (at === undefined || sorted.length === 0) return sorted[0];
+  const last = sorted.length - 1;
+  const index = { first: 0, middle: Math.floor(sorted.length / 2), last }[at];
+  return sorted[Math.min(index, last)];
 }
+
+/** Common meal words and where in the day they fall: first slot, middle slot or last slot. */
+const MEAL_ORDER: [RegExp, 'first' | 'middle' | 'last'][] = [
+  [/^(breakfast|brunch|morning)/, 'first'],
+  [/^(lunch|midday|noon)/, 'middle'],
+  [/^(dinner|supper|evening)/, 'last'],
+  [/^snack/, 'last'],
+];
 
 /** Each item → a slot and a source: a Cookbook recipe by name, then a Saved Library entry, then the text's own numbers. */
 export function resolvePlan(days: PlanDraftDay[], src: ResolveSources): ResolvedPlanItem[] {

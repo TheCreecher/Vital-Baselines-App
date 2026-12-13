@@ -286,6 +286,28 @@ const slots: MealSlot[] = [
 check('slotFor name', slotFor('dinner', slots)?.id === 's3');
 check('slotFor label', slotFor('Meal 2', slots)?.id === 's2');
 check('slotFor unknown → first', slotFor('Second breakfast', slots)?.id === 's1');
+const numbered: MealSlot[] = [
+  { id: 'n1', profileID: 'p', name: 'Meal 1', label: '', defaultMinutes: 420, order: 1 },
+  { id: 'n2', profileID: 'p', name: 'Meal 2', label: '', defaultMinutes: 1080, order: 2 },
+];
+check('numbered breakfast → first', slotFor('Breakfast', numbered)?.id === 'n1');
+check('numbered lunch → second', slotFor('Lunch', numbered)?.id === 'n2');
+check('numbered dinner → last when only 2', slotFor('Dinner', numbered)?.id === 'n2');
+check('numbered snack → last', slotFor('Snacks', numbered)?.id === 'n2');
+check('numbered Meal 2 by name', slotFor('meal 2', numbered)?.id === 'n2');
+check('numbered unknown → first', slotFor('Pre-workout', numbered)?.id === 'n1');
+const three: MealSlot[] = [1, 2, 3].map((i) => ({ id: `t${i}`, profileID: 'p', name: `Meal ${i}`, label: '', defaultMinutes: 300 * i, order: i - 1 }));
+check('3 numbered: lunch → Meal 2', slotFor('Lunch', three)?.id === 't2');
+check('3 numbered: dinner → Meal 3', slotFor('Dinner', three)?.id === 't3');
+// Demo profile: three numbered slots plus two sample slots sharing order values.
+const mixed: MealSlot[] = [
+  ...three,
+  { id: 'x1', profileID: 'p', name: 'Sample meal 1', label: 'Pre-Shift', defaultMinutes: 390, order: 1 },
+  { id: 'x2', profileID: 'p', name: 'Sample meal 2', label: 'Post-Shift', defaultMinutes: 1155, order: 2 },
+];
+check('mixed: breakfast → first slot', slotFor('Breakfast', mixed)?.id === 't1');
+check('mixed: lunch → middle slot, not a sample slot', slotFor('Lunch', mixed)?.id === 't2');
+check('mixed: dinner → last slot', slotFor('Dinner', mixed)?.id === 'x2');
 const recipe = { id: 'seed-rc', profileID: 'p', name: 'Seed Chili', ingredients: [], servings: 6, createdAt: '', updatedAt: '' } as Recipe;
 const saved = [{ ...Z, id: 'seed-sv', profileID: 'p', name: 'Seed overnight oats', calories: 350 }] as SavedMeal[];
 const resolved = resolvePlan(plan, { slots, recipes: [recipe], saved, recipeNutrients: () => ({ ...Z, calories: 420 }), empty: Z });

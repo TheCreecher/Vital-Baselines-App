@@ -1,10 +1,13 @@
 /** Height of one badge row on the chart, in points (text-xs line plus vertical padding, plus a gap). */
 export const LANE_STEP = 24;
 const MAX_LANES = 3;
-const GAP = 4;
+const GAP = 6;
 
-/** Rough badge width: icon, padding and about 6.5 pt per character at text-xs. */
-export const badgeWidth = (label: string) => 26 + label.length * 6.5;
+/**
+ * Badge width, kept on the generous side: icon, padding and about 7.6 pt per character at text-xs.
+ * Measured on Android, "Magnesium" draws at about 97 pt and "Eye exam" at about 85 pt.
+ */
+export const badgeWidth = (label: string) => 30 + label.length * 7.6;
 
 /**
  * Left and right edges of a badge anchored at x. Badges on the right half grow leftward
