@@ -56,7 +56,7 @@ export function GoRedirect({ channel }: { channel: ReleaseChannel }) {
           <p className="leading-relaxed text-muted-foreground">
             There&apos;s no {name} link yet. See{" "}
             <Link href="/alpha" className="font-medium text-primary hover:underline">
-              Get the Alpha
+              Get the App
             </Link>{" "}
             for what you can install today.
           </p>

@@ -13,7 +13,7 @@ export const DEFAULT_UNITS: Units = { weight: 'lb', length: 'in', fluid: 'oz', g
 export const DEFAULT_PROFILE_NAME = 'Default Profile';
 
 /** Stands in while no profile exists yet (behind first-launch setup). Never saved. */
-const PLACEHOLDER: Profile = { id: 'p-none', name: DEFAULT_PROFILE_NAME, sex: 'custom', units: DEFAULT_UNITS, createdAt: '' };
+const FALLBACK_PROFILE: Profile = { id: 'p-none', name: DEFAULT_PROFILE_NAME, sex: 'custom', units: DEFAULT_UNITS, createdAt: '' };
 
 export const useProfileStore = create<ProfilesState>()(
   persist(
@@ -60,7 +60,7 @@ export const useProfileStore = create<ProfilesState>()(
 export function useActiveProfile(): Profile {
   const profiles = useProfileStore((s) => s.profiles);
   const activeID = useProfileStore((s) => s.activeProfileID);
-  return profiles.find((p) => p.id === activeID) ?? profiles[0] ?? PLACEHOLDER;
+  return profiles.find((p) => p.id === activeID) ?? profiles[0] ?? FALLBACK_PROFILE;
 }
 
 /** The id new rows should be saved under, creating the neutral fallback profile if none exists yet. */

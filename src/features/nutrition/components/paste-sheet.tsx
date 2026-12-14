@@ -9,6 +9,10 @@ import { Sheet } from '@/components/sheet';
 import { useImportFile } from '@/features/import-kit/hooks/use-import-file';
 import { looksLikeJSON, readImport } from '@/features/import-kit/utils/read-import';
 
+/** Hint text inside the empty Text box: what kinds of text the reader accepts. */
+const FOOD_HINT = 'Nutrition Facts panel, Supplement Facts, an AI summary, a table from a website…';
+const DRINK_HINT = 'One drink per line:\nWater: 16 fl oz\nCola: 12 fl oz, 140 kcal, 39 g sugar\nor a drink label';
+
 type PasteSheetProps = {
   open: boolean;
   onClose: () => void;
@@ -77,11 +81,7 @@ function PasteSheetBody({ onClose, onRead, initial = '', variant = 'food' }: Pas
         value={text}
         onChangeText={setText}
         multiline
-        placeholder={
-          drinks
-            ? 'One drink per line, e.g.\nWater: 16 fl oz\nCola: 12 fl oz, 140 kcal, 39 g sugar\nor a drink label'
-            : 'Nutrition Facts panel, Supplement Facts, an AI summary, a table from a website…'
-        }
+        placeholder={drinks ? DRINK_HINT : FOOD_HINT}
       />
       <View className="gap-1 rounded-xl bg-inset px-3 py-2.5">
         <Text className="text-xs font-semibold text-foreground">Works with</Text>

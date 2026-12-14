@@ -57,7 +57,7 @@ export default function SupportPage() {
       <p className="text-sm text-muted-foreground">
         Want to try the Android alpha? See{" "}
         <Link href="/alpha" className="text-primary hover:underline">
-          Get the Alpha
+          Get the App
         </Link>
         . Vital Baselines doesn&apos;t give medical advice. For questions about your results, talk with your clinician. See{" "}
         <Link href="/privacy" className="text-primary hover:underline">

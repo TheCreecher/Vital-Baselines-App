@@ -2,6 +2,7 @@
 
 import { useChannelLive } from "@/components/cms/release-link";
 import { useRelease } from "@/components/cms/release-provider";
+import { IOS_TIMING, STORES_TIMING } from "@/lib/copy";
 import { displayVersion } from "@/lib/release-defaults";
 
 const on = "bg-primary text-primary-foreground";
@@ -14,9 +15,9 @@ export function ReleaseStatusList() {
   const store = useChannelLive("app-store");
   const rows = [
     { platform: "Android", state: `Alpha via .apk (${displayVersion(config.release_version)})`, tone: on },
-    { platform: "iOS", state: ios ? "Alpha available to testers" : "Preview builds in internal testing. No public install yet.", tone: ios ? on : off },
-    { platform: "Google Play", state: play ? "Available" : "Not released", tone: play ? on : off },
-    { platform: "App Store", state: store ? "Available" : "Not released", tone: store ? on : off },
+    { platform: "iOS", state: ios ? "Alpha available to testers" : `IPA coming ${IOS_TIMING.toLowerCase()}`, tone: ios ? on : off },
+    { platform: "Google Play", state: play ? "Available" : `Alpha release ${STORES_TIMING}`, tone: play ? on : off },
+    { platform: "App Store", state: store ? "Available" : `Alpha release ${STORES_TIMING}`, tone: store ? on : off },
   ];
   return (
     <ul className="overflow-hidden rounded-2xl border border-border bg-card">

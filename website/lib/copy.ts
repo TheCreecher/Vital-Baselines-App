@@ -1,9 +1,12 @@
 export const SUPPORT_EMAIL = "support@vitalbaselines.com";
 export const NEWSLETTER_EMAIL = "newsletter@vitalbaselines.com";
 export const APK_VERSION: string = "v0.10.3-alpha";
-/** The newest .apk actually uploaded to GitHub Releases. Set to APK_VERSION once that release is published. */
-export const DOWNLOAD_VERSION: string = "v0.5.2-alpha";
-export const APK_URL = `https://github.com/TheCreecher/Vital-Baselines-App/releases/download/${DOWNLOAD_VERSION}/Vital_Baselines_${DOWNLOAD_VERSION}.apk`;
+/** The newest .apk actually uploaded to GitHub Releases. File names changed at v0.10.3, so APK_URL is the exact link. */
+export const DOWNLOAD_VERSION: string = "v0.10.3-alpha";
+export const APK_URL = "https://github.com/TheCreecher/Vital-Baselines-App/releases/download/v0.10.3-alpha/VitalBaselines_v0.10.3-alpha.apk";
+/** Planned store timing, shown on Get the App. */
+export const IOS_TIMING = "Late December 2026 to January 2027";
+export const STORES_TIMING = "January to February 2027";
 export const SUBSCRIBE_MAILTO = `mailto:${NEWSLETTER_EMAIL}?subject=Subscribe`;
 
 export const APP_LOCK =
@@ -11,7 +14,7 @@ export const APP_LOCK =
 
 export const NAV = [
   { href: "/", label: "Home" },
-  { href: "/alpha", label: "Get the Alpha" },
+  { href: "/alpha", label: "Get the App" },
   { href: "/support", label: "Support" },
   { href: "/privacy", label: "Privacy & Terms" },
 ] as const;
