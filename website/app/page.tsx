@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Activity,
+  ArchiveRestore,
   CalendarCheck,
   FlaskConical,
   LineChart,
@@ -14,7 +15,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { CmsBlocks } from "@/components/cms/cms-blocks";
 import { AlphaStatusCard } from "@/components/site/alpha-status-card";
+import { Changelog } from "@/components/site/changelog";
 import { InformationalNote } from "@/components/site/informational-note";
 import { NewsletterSignup } from "@/components/site/newsletter-signup";
 import { APP_LOCK } from "@/lib/copy";
@@ -62,12 +65,14 @@ const features: Feature[] = [
   {
     icon: Salad,
     title: "Nutrition, sugars and hydration",
-    body: "Record meals with their macros and micronutrients against targets you set yourself.",
+    body: "Record meals with their macros and micronutrients against targets you set yourself, then plan the week ahead.",
     points: [
-      "Added sugars and sugar alcohols tracked as their own lines",
-      "Hydration counted in ounces, with today's list of drinks",
-      "Fasting windows and meal timing",
-      "Micronutrients, including ones you add yourself",
+      "Quick Paste: paste a meal or a list of foods and review every line before it's saved, read on the phone",
+      "Scan a nutrition label with the camera; the numbers it reads are shown for you to check",
+      "Cookbook of your own recipes, a Meal planner, and a Grocery list built from the plan",
+      "What fits: foods from your Saved Library that fit what's left of today's targets",
+      "Net or total carbs, added sugars and sugar alcohols tracked as their own lines",
+      "Drinks Tracker with a water-based daily target and today's list of drinks",
     ],
   },
   {
@@ -75,6 +80,7 @@ const features: Feature[] = [
     title: "Daily accountability",
     body: "Make recording a habit that takes seconds, then look back on what each day held.",
     points: [
+      "A shared Date Bar to move between days on every tab",
       "A Daily form with the fields you pick, filled in one pass",
       "Quick Log for a single value on the go",
       "Journal with time-of-day slots (morning, midday, evening, night, shift, anytime) and tags",
@@ -106,6 +112,17 @@ const features: Feature[] = [
     ],
   },
   {
+    icon: ArchiveRestore,
+    title: "Backups and imports you control",
+    body: "Move your records in and out as files you hold, with no account and no cloud copy.",
+    points: [
+      "A JSON and CSV import kit with templates for foods, recipes and past entries",
+      "Saved Library with categories for the foods and drinks you log most",
+      "A monthly archive covering the last 90 days, kept on the phone",
+      "Restore adds a backup to what's there; Replace everything swaps it out, after you confirm",
+    ],
+  },
+  {
     icon: Pill,
     title: "Medical records you keep",
     body: "The history you're asked to recite at every intake, kept current and on hand.",
@@ -120,13 +137,14 @@ const features: Feature[] = [
 
 const screens = [
   { file: "dashboard", title: "Dashboard", caption: "Averages for the chosen range, compared with the previous range.", alt: "Vital Baselines Dashboard showing sample weight, body fat, heart rate and blood pressure averages" },
+  { file: "nutrition", title: "Nutrition", caption: "Today's meals, drinks and targets, with Quick Paste and Scan label.", alt: "Vital Baselines Nutrition tab showing sample meals, macros and drink totals for the day" },
   { file: "medical", title: "Medical", caption: "Lab panels with the reference range labels you set.", alt: "Vital Baselines Medical tab showing sample lab panels with reference range labels" },
   { file: "reports", title: "Reports", caption: "Pick a date range and visit preset, then prepare a report to share yourself.", alt: "Vital Baselines Reports tab showing the date range picker and visit presets" },
 ];
 
 const privacy: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Smartphone, title: "Data only on the phone", body: "Everything you enter is saved in the app's private storage and works with no connection." },
-  { icon: UserX, title: "No account", body: "There's nothing to sign up for and no server holding your records." },
+  { icon: UserX, title: "No account", body: "There's nothing to sign up for in the app and no server holding your records." },
   { icon: FileLock2, title: "Lab PDFs never uploaded", body: "Lab reports are read on the phone. Reports and backups leave only when you share them." },
   { icon: Lock, title: "App lock, optional", body: APP_LOCK },
 ];
@@ -220,7 +238,7 @@ export default function Home() {
               Example data. Screens from the app with made-up sample values, not real health records. The screens follow your phone&apos;s light or dark setting.
             </p>
           </div>
-          <div className="mt-12 grid gap-8 sm:grid-cols-3">
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {screens.map((s) => (
               <figure key={s.file} className="flex flex-col gap-3">
                 <div className="relative overflow-hidden rounded-[2rem] border border-border bg-card p-2">
@@ -260,7 +278,7 @@ export default function Home() {
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card">
                       <f.icon className="h-5 w-5 text-primary" strokeWidth={1.75} aria-hidden />
                     </span>
-                    <span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")} / 07</span>
+                    <span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")} / {String(features.length).padStart(2, "0")}</span>
                   </div>
                   <h3 className="font-display text-2xl font-semibold sm:text-3xl">{f.title}</h3>
                   {f.lead ? <p className="font-display text-lg font-medium text-sub">{f.lead}</p> : null}
@@ -308,6 +326,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Changelog />
+
+      <CmsBlocks slug="/" />
 
       <NewsletterSignup />
     </>

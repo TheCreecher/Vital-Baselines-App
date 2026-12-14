@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { BrandLogo } from "@/components/cms/brand-logo";
+import { EditSitePill } from "@/components/cms/staff-links";
 import { NAV } from "@/lib/copy";
 
 function isActive(pathname: string, href: string) {
@@ -16,10 +18,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2.5 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-0">
         <Link href="/" className="flex items-center gap-2.5 self-start sm:self-auto">
-          <picture>
-            <source srcSet="/vb-mark-light.png" media="(prefers-color-scheme: light)" />
-            <img src="/vb-mark-dark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
-          </picture>
+          <BrandLogo place="brand" />
           <span className="font-display text-lg font-semibold tracking-tight">Vital Baselines</span>
         </Link>
         <nav aria-label="Main" className="-mx-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -41,6 +40,9 @@ export function SiteHeader() {
                 </li>
               );
             })}
+            <li>
+              <EditSitePill />
+            </li>
           </ul>
         </nav>
       </div>

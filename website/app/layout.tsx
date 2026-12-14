@@ -5,6 +5,7 @@ import "./globals.css";
 import { pairFor } from "@/lib/fonts";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
+import { SiteShell } from "@/components/cms/site-shell";
 
 const description =
   "Private, offline health baselines on your phone. Log vitals, nutrition, hydration, labs and vision exams by hand, see your trends, and export a clean PDF report. No account. No cloud.";
@@ -32,9 +33,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={pairFor("bold")}>
       <body className="font-body min-h-screen antialiased">
-        <SiteHeader />
-        <main>{children}</main>
-        <SiteFooter />
+        <SiteShell>
+          <SiteHeader />
+          <main>{children}</main>
+          <SiteFooter />
+        </SiteShell>
       </body>
     </html>
   );

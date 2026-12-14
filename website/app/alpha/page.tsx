@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CmsBlocks } from "@/components/cms/cms-blocks";
+import { ReleaseLink } from "@/components/cms/release-link";
 import { NewsletterSignup } from "@/components/site/newsletter-signup";
-import { APK_URL, APK_VERSION, DOWNLOAD_VERSION, SUPPORT_EMAIL } from "@/lib/copy";
+import { ReleaseStatusList } from "@/components/site/release-status-list";
+import { SUPPORT_EMAIL } from "@/lib/copy";
 
 export const metadata: Metadata = {
   title: "Get the Alpha",
   description: "Download the Vital Baselines Android .apk alpha and see how to install it.",
 };
-
-const status = [
-  { platform: "Android", state: `Alpha via .apk (${APK_VERSION})`, tone: "bg-primary text-primary-foreground" },
-  { platform: "iOS", state: "Preview builds in internal testing. No public install yet.", tone: "border border-border text-muted-foreground" },
-  { platform: "App Store / Google Play", state: "Not released", tone: "border border-border text-muted-foreground" },
-];
 
 const steps = [
   {
@@ -21,8 +18,8 @@ const steps = [
     body: (
       <>
         On your Android phone,{" "}
-        <a href={APK_URL} download className="font-medium text-primary hover:underline">
-          download Vital_Baselines_{DOWNLOAD_VERSION}.apk
+        <a href="/go/android-alpha/" className="font-medium text-primary hover:underline">
+          download the newest Android alpha .apk
         </a>
         . No sign-up needed.
       </>
@@ -59,23 +56,19 @@ export default function AlphaPage() {
           Vital Baselines isn&apos;t in the app stores yet. Android testers can install the alpha directly from an .apk file.
         </p>
         <div className="flex flex-col gap-2">
-          <a href={APK_URL} download className="w-fit rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5">
-            Download .apk ({DOWNLOAD_VERSION})
-          </a>
+          <div className="flex flex-wrap gap-3">
+            <ReleaseLink channel="android-alpha" className="w-fit rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5" />
+            <ReleaseLink channel="ios-alpha" className="w-fit rounded-lg border border-border px-5 py-3 text-sm font-semibold transition-colors hover:bg-card" />
+            <ReleaseLink channel="google-play" className="w-fit rounded-lg border border-border px-5 py-3 text-sm font-semibold transition-colors hover:bg-card" />
+            <ReleaseLink channel="app-store" className="w-fit rounded-lg border border-border px-5 py-3 text-sm font-semibold transition-colors hover:bg-card" />
+          </div>
           <span className="font-mono text-xs text-muted-foreground">Hosted on GitHub Releases. No email or sign-up required.</span>
         </div>
       </header>
 
       <section aria-labelledby="stand" className="flex flex-col gap-5">
         <h2 id="stand" className="font-display text-2xl font-semibold">Where things stand</h2>
-        <ul className="overflow-hidden rounded-2xl border border-border bg-card">
-          {status.map((s) => (
-            <li key={s.platform} className="flex flex-col gap-2 border-t border-border px-5 py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between">
-              <span className="font-semibold">{s.platform}</span>
-              <span className={`w-fit rounded-full px-3 py-1 text-xs font-medium sm:max-w-[60%] sm:text-right ${s.tone}`}>{s.state}</span>
-            </li>
-          ))}
-        </ul>
+        <ReleaseStatusList />
       </section>
 
       <section aria-labelledby="install" className="flex flex-col gap-5">
@@ -119,6 +112,8 @@ export default function AlphaPage() {
           for what to include.
         </p>
       </section>
+
+      <CmsBlocks slug="/alpha" />
 
       <NewsletterSignup compact />
     </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { CmsBlocks } from "@/components/cms/cms-blocks";
 import { APP_LOCK, NEWSLETTER_EMAIL, SUPPORT_EMAIL } from "@/lib/copy";
 
 export const metadata: Metadata = {
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Vital Baselines stores, what it sends, and the terms for using it.",
 };
 
-const updated = "December 13, 2026";
+const updated = "December 14, 2026";
 
 function Block({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -33,6 +34,7 @@ export default function PrivacyPage() {
           <li>Your health entries, lab results, notes and reports are never sent to us or anyone else.</li>
           <li>The app sends no usage analytics. The one exception is Scan label on Android, where Google&apos;s ML Kit, built into the app, sends Google usage and performance metrics.</li>
           <li>We don&apos;t sell data, show ads or share data with advertisers.</li>
+          <li>This website has a sign-in for our own team only. It never sees anything you record in the app.</li>
         </ul>
       </Block>
 
@@ -70,6 +72,18 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Scan label on Android.</strong> Reading a food label photo on Android uses Google&apos;s ML Kit, which is built into the app and reads the text on your phone. Under Google&apos;s terms, ML Kit sends Google usage and performance metrics: device and app details, an install identifier, how long reading took, the photo&apos;s size and format, and error codes. Google&apos;s published list of what it collects does not include the photo or the text it reads. On iPhone, Scan label uses Apple&apos;s built-in Vision framework. If you never use Scan label, ML Kit sends nothing.
+        </p>
+      </Block>
+
+      <Block id="website" title="This website">
+        <p>
+          The website loads its page text, download links and logos from a Supabase database we control, so the team can update the site without a new release. Visitors don&apos;t sign in, and the site sets no advertising or tracking cookies.
+        </p>
+        <p>
+          <strong>Team sign-in.</strong> A sign-in page lets the people who edit the site (owners, IT and developers) log in. Their email address and sign-in session are handled by Supabase. Only those accounts can change the website.
+        </p>
+        <p>
+          <strong>Separate from the app.</strong> The Vital Baselines app does not connect to this database or to any server of ours. It has no accounts and never signs in, and nothing you record in it reaches the website.
         </p>
       </Block>
 
@@ -119,6 +133,8 @@ export default function PrivacyPage() {
           <strong>Contact.</strong> Questions about this policy: <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">{SUPPORT_EMAIL}</a>.
         </p>
       </Block>
+
+      <CmsBlocks slug="/privacy" />
     </div>
   );
 }

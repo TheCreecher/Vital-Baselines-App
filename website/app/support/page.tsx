@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
+
+import { CmsBlocks } from "@/components/cms/cms-blocks";
 
 import { SUPPORT_EMAIL } from "@/lib/copy";
 
@@ -62,6 +65,8 @@ export default function SupportPage() {
         </Link>
         .
       </p>
+
+      <CmsBlocks slug="/support" />
     </div>
   );
 }
