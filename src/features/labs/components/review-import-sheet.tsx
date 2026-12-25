@@ -65,7 +65,8 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
       onClose={s.close}
       title={review ? 'Review import' : 'Import lab report'}
       subtitle={review ? 'Tick what to save and compare each row with your report.' : 'Paste the results text, or open a text-based PDF or text file.'}
-      footer={footer}>
+      footer={footer}
+      scrollToField={false}>
       <View className="gap-3">
         <LabRecordBanner />
         {review ? (
