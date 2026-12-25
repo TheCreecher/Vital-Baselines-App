@@ -22,6 +22,7 @@ import { CookbookScreen } from '@/features/nutrition/components/cookbook-screen'
 import { PlannerScreen } from '@/features/nutrition/components/planner-screen';
 import { GroceryScreen } from '@/features/nutrition/components/grocery-screen';
 import { ScanScreen } from '@/features/nutrition/components/scan-screen';
+import { LabScanScreen } from '@/features/labs/components/lab-scan-screen';
 import { SettingsScreen } from '@/features/settings/components/settings-screen';
 import { ChartsScreen } from '@/features/trends/components/charts-screen';
 import { SetupScreen } from '@/features/settings/components/setup-screen';
@@ -66,6 +67,7 @@ function ThemedApp() {
         <PlannerScreen />
         <GroceryScreen />
         <ScanScreen />
+        <LabScanScreen />
         <SettingsScreen />
         <SetupScreen />
         <MetricPickerSheet />

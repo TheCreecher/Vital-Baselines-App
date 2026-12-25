@@ -36,6 +36,8 @@ export interface LabStatusRow {
   value: string;
   status: RangeStatus;
   date: string;
+  /** The flag or marker printed on the report, copied as printed. */
+  printedFlag?: 'H' | 'L' | 'A' | '★';
 }
 
 export interface LabStatusSummary {

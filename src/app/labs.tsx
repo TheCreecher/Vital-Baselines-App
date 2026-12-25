@@ -15,6 +15,8 @@ import { TopBar } from '@/components/top-bar';
 import { Palette } from '@/constants/theme';
 import { DoctorPrepCard } from '@/features/labs/components/doctor-prep-card';
 import { LabQuickStatus } from '@/features/labs/components/lab-quick-status';
+import { LabRecordBanner } from '@/features/labs/components/lab-record-banner';
+import { useLabsUIStore } from '@/features/labs/store/labs-ui-store';
 import { ConditionChip } from '@/features/labs/components/condition-chip';
 import { ConditionSheet } from '@/features/labs/components/condition-sheet';
 import { ConditionTagsCard } from '@/features/mind/components/condition-tags-card';
@@ -59,6 +61,7 @@ export default function LabsScreen() {
   const [cond, setCond] = useState<Condition | 'new' | null>(null);
   const [topicsOpen, setTopicsOpen] = useState(false);
   const sel = useSelection();
+  const openScan = useLabsUIStore((st) => st.openScan);
   const mindVisible = useSectionVisible('mind');
   // Selections saved before the Condition tags pick existed don't list it, so a tracked mind metric shows it too.
   const showTags = s.mentalOn && (sel.isOn('mind:tags') || mindVisible);
@@ -71,6 +74,7 @@ export default function LabsScreen() {
           <ScreenHeader icon="flask-outline" iconColor={Palette.lavender} title="Medical" subtitle="Labs, medications, conditions and visit prep" art={require('../../assets/images/art/mascot-labs.png')} />
         </Card>
         <DateBar />
+        <LabRecordBanner />
 
         <DueBanner />
 
@@ -102,6 +106,7 @@ export default function LabsScreen() {
             ) : null}
           </View>
           <AddLink label="Import lab report" icon="file-import-outline" onPress={() => s.setImportOpen(true)} />
+          <AddLink label="Scan lab report" icon="camera-outline" onPress={openScan} />
         </Card>
 
         <Card compact>

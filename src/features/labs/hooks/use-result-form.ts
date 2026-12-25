@@ -84,23 +84,30 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
     }
     return out;
   };
+  const initQualitative = () => ({ ...(original?.textValues ?? {}) });
 
   const selected = useSelectedDay();
   const [date, setDate] = useState(original ? new Date(original.date) : selected.defaultAt());
   const [fasting, setFasting] = useState(original?.fastingHours !== undefined ? String(original.fastingHours) : '');
   const [labName, setLabName] = useState(original?.labName ?? '');
+  const [orderingClinician, setOrderingClinician] = useState(original?.orderingClinician ?? '');
+  const [collectedAt, setCollectedAt] = useState(original?.collectedAt ?? '');
   const [note, setNote] = useState(original?.note ?? '');
   const [text, setText] = useState<Record<string, string>>(initText);
   const [printed, setPrinted] = useState<Record<string, string>>(initPrinted);
+  const [qualitative, setQualitative] = useState<Record<string, string>>(initQualitative);
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [touchedRefs, setTouchedRefs] = useState<Set<string>>(new Set());
-  const [extras, setExtras] = useState<string[]>(() => Object.keys(original?.values ?? {}).filter((k) => !panelMarkers.some((mk) => mk.key === k)));
+  const [touchedQual, setTouchedQual] = useState<Set<string>>(new Set());
+  const [extras, setExtras] = useState<string[]>(() =>
+    [...Object.keys(original?.values ?? {}), ...Object.keys(original?.textValues ?? {})].filter((k) => !panelMarkers.some((mk) => mk.key === k)),
+  );
   const [picking, setPicking] = useState(false);
   const [wholeReport, setWholeReport] = useState(true);
 
   const core = panelMarkers.filter((mk) => mk.tier !== 'expanded' || panelID === 'custom');
   const expanded = panelMarkers.filter((mk) => mk.tier === 'expanded' && panelID !== 'custom');
-  const [showExpanded, setShowExpanded] = useState(() => expanded.some((mk) => (initText()[mk.key] ?? '') !== ''));
+  const [showExpanded, setShowExpanded] = useState(() => expanded.some((mk) => (initText()[mk.key] ?? '') !== '' || (initQualitative()[mk.key] ?? '') !== ''));
   const extraMarkers = extras.map(byKey).filter((mk): mk is MarkerDef => mk !== undefined);
   const pickable = allMarkers.filter((mk) => mk.panelID !== panelID && !extras.includes(mk.key));
   const siblings = original?.reportID ? results.filter((r) => r.reportID === original.reportID).length : 0;
@@ -112,6 +119,10 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
   const setPrintedValue = (key: string, t: string) => {
     setPrinted({ ...printed, [key]: t });
     setTouchedRefs(new Set(touchedRefs).add(key));
+  };
+  const setQualitativeValue = (key: string, t: string) => {
+    setQualitative({ ...qualitative, [key]: t });
+    setTouchedQual(new Set(touchedQual).add(key));
   };
   const addExtra = (key: string) => {
     setExtras([...extras, key]);
@@ -129,22 +140,34 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
   /** Merge typed values over a base, honoring the untouched-blank rule when editing. */
   const collect = (markers: MarkerDef[], base: LabResult | undefined) => {
     const values: Record<string, number> = { ...(base?.values ?? {}) };
+    const textValues: Record<string, string> = { ...(base?.textValues ?? {}) };
     const refs: Record<string, RefRange> = { ...(base?.refs ?? {}) };
     for (const mk of markers) {
       const spec = markerSpec(mk, units);
       const n = parseNumber(text[mk.key] ?? '');
+      const q = (qualitative[mk.key] ?? '').trim();
       if (n !== undefined) values[mk.key] = spec.fromDisplay(n);
       if (n === undefined && (!base || touched.has(mk.key))) delete values[mk.key];
+      if (q !== '') textValues[mk.key] = q;
+      if (q === '' && (!base || touchedQual.has(mk.key))) delete textValues[mk.key];
+      const hasResult = values[mk.key] !== undefined || textValues[mk.key] !== undefined;
       const ref = toCanonicalRef(printed[mk.key] ?? '', spec);
-      if (ref && values[mk.key] !== undefined) refs[mk.key] = ref;
+      if (ref && hasResult) refs[mk.key] = ref;
       if (!ref && (!base || touchedRefs.has(mk.key))) delete refs[mk.key];
-      if (values[mk.key] === undefined) delete refs[mk.key];
+      if (!hasResult) delete refs[mk.key];
     }
-    return { values, refs };
+    return { values, textValues, refs };
   };
 
-  const filled = [...panelMarkers, ...extraMarkers].some((mk) => parseNumber(text[mk.key] ?? '') !== undefined);
-  const keepsValues = original ? Object.keys(collect([...panelMarkers, ...extraMarkers], original).values).length > 0 : filled;
+  const filled = [...panelMarkers, ...extraMarkers].some(
+    (mk) => parseNumber(text[mk.key] ?? '') !== undefined || (qualitative[mk.key] ?? '').trim() !== '',
+  );
+  const keepsValues = original
+    ? (() => {
+        const c = collect([...panelMarkers, ...extraMarkers], original);
+        return Object.keys(c.values).length > 0 || Object.keys(c.textValues).length > 0;
+      })()
+    : filled;
 
   const promptRetakeDone = () => {
     const open = useRemindersStore.getState().reminders.find((r) => r.profileID === profile.id && r.kind === 'lab_retake' && r.panelID === panelID && !r.doneAt);
@@ -166,38 +189,56 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
     const iso = date.toISOString();
     const fh = Number.parseFloat(fasting);
     const lab = labName.trim();
+    const clinician = orderingClinician.trim();
+    const collected = collectedAt.trim();
     const memo = note.trim();
-    const own = extraMarkers.filter((mk) => original?.values[mk.key] !== undefined);
+    const own = extraMarkers.filter((mk) => original?.values[mk.key] !== undefined || original?.textValues?.[mk.key] !== undefined);
     const home = new Map<PanelID, MarkerDef[]>();
     for (const mk of extraMarkers) {
       if (own.includes(mk)) continue;
       home.set(mk.panelID, [...(home.get(mk.panelID) ?? []), mk]);
     }
     const main = collect([...panelMarkers, ...own], original);
-    const extraGroups = [...home.entries()].map(([pid, list]) => ({ pid, ...collect(list, undefined) })).filter((g) => Object.keys(g.values).length > 0);
+    const extraGroups = [...home.entries()]
+      .map(([pid, list]) => ({ pid, ...collect(list, undefined) }))
+      .filter((g) => Object.keys(g.values).length > 0 || Object.keys(g.textValues).length > 0);
     const reportID = original?.reportID ?? (extraGroups.length > 0 ? uid('rp') : undefined);
     const shared = {
       date: iso,
       ...(lab !== '' ? { labName: lab } : {}),
+      ...(clinician !== '' ? { orderingClinician: clinician } : {}),
+      ...(collected !== '' ? { collectedAt: collected } : {}),
       ...(reportID ? { reportID } : {}),
     };
+    const textField = (t: Record<string, string>) => (Object.keys(t).length > 0 ? { textValues: t } : {});
 
     if (original) {
       store().updateResult(original.id, {
         ...shared,
         values: main.values,
+        textValues: Object.keys(main.textValues).length > 0 ? main.textValues : undefined,
         refs: Object.keys(main.refs).length > 0 ? main.refs : undefined,
         fastingHours: Number.isFinite(fh) ? fh : undefined,
         labName: lab !== '' ? lab : undefined,
+        orderingClinician: clinician !== '' ? clinician : undefined,
+        collectedAt: collected !== '' ? collected : undefined,
         note: memo !== '' ? memo : undefined,
       });
-      if (original.reportID && wholeReport && siblings > 1) store().updateReport(original.reportID, { date: iso, labName: lab });
+      if (original.reportID && wholeReport && siblings > 1) {
+        store().updateReport(original.reportID, {
+          date: iso,
+          labName: lab,
+          orderingClinician: clinician,
+          collectedAt: collected,
+        });
+      }
     }
-    if (!original && Object.keys(main.values).length > 0) {
+    if (!original && (Object.keys(main.values).length > 0 || Object.keys(main.textValues).length > 0)) {
       store().addResult({
         profileID: profile.id,
         panelID,
         values: main.values,
+        ...textField(main.textValues),
         source: 'manual',
         ...shared,
         ...(Object.keys(main.refs).length > 0 ? { refs: main.refs } : {}),
@@ -210,6 +251,7 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
         profileID: profile.id,
         panelID: g.pid,
         values: g.values,
+        ...textField(g.textValues),
         source: 'manual',
         ...shared,
         ...(Object.keys(g.refs).length > 0 ? { refs: g.refs } : {}),
@@ -237,12 +279,18 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
     setFasting,
     labName,
     setLabName,
+    orderingClinician,
+    setOrderingClinician,
+    collectedAt,
+    setCollectedAt,
     note,
     setNote,
     text,
     printed,
+    qualitative,
     setValue,
     setPrintedValue,
+    setQualitativeValue,
     showExpanded,
     setShowExpanded,
     picking,

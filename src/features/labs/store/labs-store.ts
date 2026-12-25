@@ -36,9 +36,11 @@ export const useLabsStore = create<LabsState>()(
       updateResult: (id, patch) =>
         set({ results: get().results.map((r) => (r.id === id ? { ...r, ...patch, id: r.id, profileID: r.profileID, updatedAt: new Date().toISOString() } : r)) }),
       updateReport: (reportID, patch) => {
-        const clean: { date?: string; labName?: string } = {};
+        const clean: { date?: string; labName?: string; orderingClinician?: string; collectedAt?: string } = {};
         if (patch.date !== undefined) clean.date = patch.date;
         if (patch.labName !== undefined) clean.labName = patch.labName.trim() || undefined;
+        if (patch.orderingClinician !== undefined) clean.orderingClinician = patch.orderingClinician.trim() || undefined;
+        if (patch.collectedAt !== undefined) clean.collectedAt = patch.collectedAt.trim() || undefined;
         set({ results: get().results.map((r) => (r.reportID === reportID ? { ...r, ...clean, updatedAt: new Date().toISOString() } : r)) });
       },
       setPrepNotes: (profileID, text) => set({ prepNotes: { ...get().prepNotes, [profileID]: text } }),

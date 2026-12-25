@@ -53,17 +53,18 @@ export function parseLocaleNumber(raw: string): number | undefined {
 interface ValueToken {
   value: number;
   text: string;
-  comparator?: '<' | '>';
+  comparator?: '<' | '>' | '<=' | '>=';
   flag?: ParsedLabRow['flag'];
 }
 
 function readValue(tok: string, next: string | undefined): { v: ValueToken; used: number } | undefined {
   let t = tok;
   let used = 1;
-  let comparator: '<' | '>' | undefined;
+  let comparator: '<' | '>' | '<=' | '>=' | undefined;
   const cmp = /^(<=|>=|<|>|≤|≥)(.*)$/.exec(t);
   if (cmp) {
-    comparator = cmp[1].startsWith('<') || cmp[1] === '≤' ? '<' : '>';
+    const op = cmp[1];
+    comparator = op === '<=' || op === '≤' ? '<=' : op === '>=' || op === '≥' ? '>=' : op === '<' ? '<' : '>';
     t = cmp[2];
     if (t === '' && next !== undefined) {
       t = next;
@@ -84,6 +85,39 @@ function readValue(tok: string, next: string | undefined): { v: ValueToken; used
 
 function flagOf(tok: string): ParsedLabRow['flag'] {
   return FLAG_WORDS[tok.replace(/^\((.*)\)$/, '$1').toLowerCase()];
+}
+
+const QUALITATIVE: [RegExp, string][] = [
+  [/^not\s+detected$/i, 'Not detected'],
+  [/^non[-\s]?reactive$/i, 'Nonreactive'],
+  [/^reactive$/i, 'Reactive'],
+  [/^negative$/i, 'Negative'],
+  [/^positive$/i, 'Positive'],
+  [/^trace$/i, 'Trace'],
+  [/^detected$/i, 'Detected'],
+  [/^indeterminate$/i, 'Indeterminate'],
+  [/^pending$/i, 'Pending'],
+];
+
+function qualAt(toks: string[], i: number): { text: string; used: number } | undefined {
+  const two = toks[i + 1] !== undefined ? `${toks[i]} ${toks[i + 1]}` : '';
+  if (two !== '') {
+    for (const [re, text] of QUALITATIVE) {
+      if (re.test(two)) return { text, used: 2 };
+    }
+  }
+  for (const [re, text] of QUALITATIVE) {
+    if (re.test(toks[i])) return { text, used: 1 };
+  }
+  return undefined;
+}
+
+function qualitativeOnly(line: string): string | undefined {
+  const toks = line.replace(/[.:]+$/, '').trim().split(/\s+/).filter((t) => t !== '');
+  if (toks.length === 0 || toks.length > 2) return undefined;
+  const q = qualAt(toks, 0);
+  if (!q || q.used !== toks.length) return undefined;
+  return q.text;
 }
 
 function isFlag(tok: string): boolean {
@@ -191,7 +225,36 @@ function parseLine(line: string, sliders = false): (Row & { leftover: number }) 
     // LabCorp prints a two-digit lab code ("01") between the name and the value.
     if (/^0\d$/.test(toks[i]) && toks[i + 1] !== undefined && readValue(toks[i + 1], toks[i + 2])) continue;
     const r = readValue(toks[i], toks[i + 1]);
-    if (!r) continue;
+    if (!r) {
+      const q = qualAt(toks, i);
+      if (!q) continue;
+      const name = toks
+        .slice(0, i)
+        .join(' ')
+        .replace(/\s0\d$/, '')
+        .replace(/[:.\s]+$/, '')
+        .trim();
+      if (!nameOk(name)) return undefined;
+      const restToks = toks.slice(i + q.used);
+      let flag: ParsedLabRow['flag'];
+      if (restToks[0] && isFlag(restToks[0])) {
+        flag = flagOf(restToks[0]);
+        restToks.shift();
+      }
+      const rest = splitRest(restToks.join(' '));
+      return {
+        name,
+        value: undefined,
+        valueText: q.text,
+        textValue: q.text,
+        comparator: undefined,
+        flag: flag ?? rest.flag,
+        unit: rest.unit,
+        rangeText: rest.range,
+        line,
+        leftover: rest.leftover,
+      };
+    }
     const name = toks
       .slice(0, i)
       .join(' ')
@@ -276,6 +339,23 @@ function strictValue(line: string): StrictValue | undefined {
   return { v: r.v, unit: rest.unit, range: rest.range, flag: r.v.flag ?? rest.flag };
 }
 
+interface StrictQualitative {
+  text: string;
+  unit: string;
+  range: string;
+  flag?: ParsedLabRow['flag'];
+}
+
+/** A line that is only a printed qualitative result, optionally followed by a flag, a unit and one range. */
+function strictQualitative(line: string): StrictQualitative | undefined {
+  const toks = tokenize(line);
+  const q = toks[0] === undefined ? undefined : qualAt(toks, 0);
+  if (!q) return undefined;
+  const rest = splitRest(toks.slice(q.used).join(' '));
+  if (rest.leftover > 0) return undefined;
+  return { text: q.text, unit: rest.unit, range: rest.range, flag: rest.flag };
+}
+
 function unitOnly(line: string): string | undefined {
   const toks = line.split(/\s+/).filter((t) => t !== '');
   if (toks.length === 0 || toks.length > 2) return undefined;
@@ -318,12 +398,12 @@ function isGrid(line: string): boolean {
 
 function startsWithValue(line: string): boolean {
   const toks = tokenize(line);
-  return toks.length > 0 && readValue(toks[0], toks[1]) !== undefined;
+  return toks.length > 0 && (readValue(toks[0], toks[1]) !== undefined || qualAt(toks, 0) !== undefined);
 }
 
 function hasValueToken(line: string): boolean {
   const toks = tokenize(line);
-  return toks.some((t, i) => readValue(t, toks[i + 1]) !== undefined);
+  return toks.some((t, i) => readValue(t, toks[i + 1]) !== undefined || qualAt(toks, i) !== undefined);
 }
 
 const LAB_NAMES: [RegExp, string][] = [
@@ -516,10 +596,66 @@ function joinDateFragments(lines: string[], skip: (line: string, reason: SkipRea
   return out;
 }
 
+const ORDERING = /^(?:ordering\s+(?:provider|physician|clinician|practitioner)|ordered\s+by|authorizing\s+provider|referring\s+provider|provider|physician)\s*:?\s*(.*)$/i;
+const NOT_CLINICIAN = /^(office|n\/a|na|none|self|unknown|--|-)$/i;
+
+/** The ordering clinician or provider printed on the report, when one is named. */
+export function detectOrderingClinician(lines: string[]): string | undefined {
+  for (let i = 0; i < lines.length; i++) {
+    const m = ORDERING.exec(lines[i]);
+    if (!m) continue;
+    let name = m[1].trim();
+    const next = lines[i + 1];
+    if (name === '' && next !== undefined && !isBoilerplate(next) && findDate(next) === undefined && next.length <= 80) name = next.trim();
+    if (name === '' || NOT_CLINICIAN.test(name)) continue;
+    return name.slice(0, 80).trim();
+  }
+  return undefined;
+}
+
+const COLLECTED_LABEL = /^.*?\b(?:collected|collection|collect\s*date|drawn|date\s*of\s*service|specimen\s*date|service\s*date)\b\s*:?\s*/i;
+
+/** The collection date and time as printed ("11/14/2026 7:42 AM"), when one is found. */
+export function detectCollectedAt(lines: string[]): string | undefined {
+  for (let i = 0; i < lines.length; i++) {
+    if (!COLLECTED.test(lines[i]) || NOT_COLLECTION.test(lines[i])) continue;
+    const rest = lines[i].replace(COLLECTED_LABEL, '').trim();
+    if (findDate(rest) !== undefined) return rest.slice(0, 60);
+    const next = lines[i + 1];
+    if (next !== undefined && findDate(next) !== undefined) return next.trim().slice(0, 60);
+  }
+  return undefined;
+}
+
+const RANGE_GLOBAL = /(?:(?:<=|>=|<|>|≤|≥)\s*\d[\d.,]*)|(?:\d[\d.,]*\s*(?:-|–|—|to)\s*\d[\d.,]*)/gi;
+
+/**
+ * A plain check for pasted text that looks like two or more report columns were flattened onto one line
+ * (two readings with units or ranges on the same line). It only decides whether to show a manual-review note.
+ */
+export function detectMultiColumnPaste(text: string): boolean {
+  const lines = text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter((l) => l !== '');
+  let hits = 0;
+  for (const line of lines) {
+    const toks = tokenize(line);
+    const values = toks.filter((t, i) => readValue(t, toks[i + 1]) !== undefined).length;
+    const units = toks.filter(isUnit).length;
+    const ranges = (line.match(RANGE_GLOBAL) ?? []).length;
+    if (values >= 2 && (units >= 2 || ranges >= 2)) hits++;
+  }
+  return hits >= 2;
+}
+
 interface Block {
   name: string;
   lines: string[];
   value?: ValueToken;
+  /** A printed qualitative result for this block ("Nonreactive"). */
+  textValue?: string;
   /** The value came from a bare number or a lone cutoff, so a later reading with a unit replaces it. */
   provisional?: string;
   range: string;
@@ -554,7 +690,7 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
   let legend = 0;
 
   const push = (r: Row) => {
-    const key = `${foldName(r.name)}|${r.comparator ?? ''}${r.value}|${r.unit.toLowerCase()}`;
+    const key = `${foldName(r.name)}|${r.comparator ?? ''}${r.value ?? r.textValue ?? ''}|${r.unit.toLowerCase()}`;
     if (seen.has(key)) return;
     seen.add(key);
     const row: ParsedLabRow = { ...r, id: `row${rows.length}` };
@@ -564,13 +700,26 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
   const closeBlock = () => {
     const b = block;
     block = undefined;
-    if (!b?.value) return;
+    if (!b?.value && b?.textValue === undefined) return;
+    if (b.value) {
+      push({
+        name: b.name,
+        value: b.value.value,
+        valueText: b.value.text,
+        comparator: b.value.comparator,
+        flag: b.flag ?? b.value.flag,
+        unit: b.unit,
+        rangeText: b.range,
+        line: b.lines.join(' · '),
+      });
+      return;
+    }
     push({
       name: b.name,
-      value: b.value.value,
-      valueText: b.value.text,
-      comparator: b.value.comparator,
-      flag: b.flag ?? b.value.flag,
+      value: undefined,
+      valueText: b.textValue ?? '',
+      textValue: b.textValue,
+      flag: b.flag,
       unit: b.unit,
       rangeText: b.range,
       line: b.lines.join(' · '),
@@ -580,10 +729,10 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
   const valueAhead = (from: number): boolean => {
     for (let j = from; j < Math.min(lines.length, from + MAX_LOOKAHEAD); j++) {
       const l = lines[j];
-      if (strictValue(l)) return true;
+      if (strictValue(l) || strictQualitative(l)) return true;
       const label = LABEL.exec(l);
       if (label) {
-        if (label[2] !== '' && strictValue(label[2]) && !rangeOnly(label[2])) return true;
+        if (label[2] !== '' && (strictValue(label[2]) || strictQualitative(label[2])) && !rangeOnly(label[2])) return true;
         continue;
       }
       if (unitOnly(l) !== undefined || flagOnly(l) !== undefined || isSliderEnds(l)) continue;
@@ -625,6 +774,14 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
         if (sv.range !== '') b.range = sv.range;
         if (sv.unit !== '') b.unit = sv.unit;
         b.flag = sv.flag ?? b.flag;
+        return true;
+      }
+      const sq = strictQualitative(rest);
+      if (sq && !b.value && b.textValue === undefined) {
+        b.textValue = sq.text;
+        if (sq.range !== '') b.range = sq.range;
+        if (sq.unit !== '') b.unit = sq.unit;
+        b.flag = sq.flag ?? b.flag;
         return true;
       }
       const u = unitOnly(rest);
@@ -675,6 +832,15 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
         if (sv.range !== '') b.range = sv.range;
         if (sv.unit !== '') b.unit = sv.unit;
         b.flag = sv.flag ?? b.flag;
+        b.lines.push(line);
+        return true;
+      }
+      const sq = strictQualitative(line);
+      if (sq && b.textValue === undefined) {
+        b.textValue = sq.text;
+        if (sq.range !== '') b.range = sq.range;
+        if (sq.unit !== '') b.unit = sq.unit;
+        b.flag = sq.flag ?? b.flag;
         b.lines.push(line);
         return true;
       }
@@ -780,9 +946,11 @@ export function parseLabText(text: string, now: Date = new Date(), options: Pars
   closeBlock();
 
   const labName = detectLabName(lines.slice(0, 60).join('\n')) ?? detectLabName(lines.join('\n'));
+  const orderingClinician = detectOrderingClinician(lines);
+  const collectedAt = detectCollectedAt(lines);
   const found = detectDate(lines);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  const base = { rows, skipped, labName };
+  const base = { rows, skipped, labName, orderingClinician, collectedAt };
   if (!found) return { ...base, date: today, dateFound: false, dateClamped: false };
   if (found.getTime() > now.getTime()) return { ...base, date: today, dateFound: true, dateClamped: true };
   return { ...base, date: found, dateFound: true, dateClamped: false };

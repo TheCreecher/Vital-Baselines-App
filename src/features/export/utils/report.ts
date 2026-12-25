@@ -475,20 +475,32 @@ export function buildReportHTML(input: ReportInput): string {
 
   if (sections.labs) {
     parts.push('<h2>Labs &amp; health markers</h2>');
+    parts.push(
+      '<p class="muted">Results, flags and reference ranges are copied as printed on the report. Any comparison with a range is calculated by this app and is not a diagnosis.</p>',
+    );
     for (const panel of PANELS) {
       const res = panelResults(input.labs.results, profile.id, panel.id);
       if (res.length === 0) continue;
       const markers = markersFor(panel.id, input.labs.customMarkers, profile.id);
+      const latest = res[0];
       const rows = markers
-        .map((mk) => readMarker(mk, res[0], res[1], input.labs.ranges[profile.id], u))
-        .filter((r) => r.value !== undefined)
-        .map(
-          (r) =>
-            `<tr><td>${esc(r.marker.label)}</td><td class="nw"><b>${fmtValue(r.value, r.spec)}</b> ${esc(r.spec.label)}</td><td class="nw">${r.prior !== undefined ? fmtValue(r.prior, r.spec) : '—'}</td><td class="nw">${esc(fmtRange(r.range, r.spec))}</td><td class="nw"><span class="pill ${r.status ?? ''}">${r.status ?? ''}</span></td><td class="nw">${esc(r.vsRange)}</td></tr>`,
-        )
+        .map((mk) => readMarker(mk, latest, res[1], input.labs.ranges[profile.id], u))
+        .filter((r) => r.value !== undefined || r.textValue !== undefined)
+        .map((r) => {
+          const printed = r.value !== undefined ? `${fmtValue(r.value, r.spec)} ${esc(r.spec.label)}`.trim() : esc(r.textValue ?? '');
+          const flag = r.printedFlag ? esc(r.printedFlag) : '—';
+          const status = r.status ?? '—';
+          const vs = r.value !== undefined ? esc(r.vsRange) : '—';
+          return `<tr><td>${esc(r.marker.label)}</td><td class="nw"><b>${printed}</b></td><td class="nw">${r.prior !== undefined ? fmtValue(r.prior, r.spec) : '—'}</td><td class="nw">${esc(fmtRange(r.range, r.spec))}</td><td class="nw">${flag}</td><td class="nw"><span class="pill ${r.status ?? ''}">${status}</span></td><td class="nw">${vs}</td></tr>`;
+        })
         .join('');
+      const meta = [
+        latest.labName ? `Testing facility / laboratory: ${esc(latest.labName)}` : '',
+        latest.orderingClinician ? `Ordering clinician / provider: ${esc(latest.orderingClinician)}` : '',
+        latest.collectedAt ? `Collected date &amp; time: ${esc(latest.collectedAt)}` : '',
+      ].filter(Boolean);
       parts.push(
-        `<h3>${esc(panel.title)} · <span class="nw">${fmtDate(res[0].date)}</span>${res[1] ? ` <span class="muted nw">(prior ${fmtDate(res[1].date)})</span>` : ''}</h3><table><thead><tr><th>Marker</th><th>Latest</th><th>Prior</th><th>Range</th><th>Status</th><th>vs range</th></tr></thead><tbody>${rows}</tbody></table>`,
+        `<h3>${esc(panel.title)} · <span class="nw">${fmtDate(latest.date)}</span>${res[1] ? ` <span class="muted nw">(prior ${fmtDate(res[1].date)})</span>` : ''}</h3>${meta.length ? `<p class="muted">${meta.join(' · ')}</p>` : ''}<table><thead><tr><th>Marker</th><th>Result as printed</th><th>Prior</th><th>Printed reference range</th><th>Report flag / marker</th><th>App comparison</th><th>vs range</th></tr></thead><tbody>${rows}</tbody></table>`,
       );
     }
     const topics = input.labs.topics.filter((t) => t.profileID === profile.id);
@@ -601,9 +613,19 @@ export function buildCSV(input: ReportInput): string {
   for (const r of on.labs ? labs : []) {
     for (const mk of markersFor(r.panelID, input.labs.customMarkers, input.profile.id)) {
       const v = r.values[mk.key];
-      if (v === undefined) continue;
+      const textValue = r.textValues?.[mk.key];
+      if (v === undefined && textValue === undefined) continue;
       const read = readMarker(mk, r, undefined, input.labs.ranges[input.profile.id], u);
-      rows.push([r.date, `Labs · ${r.panelID.toUpperCase()}`, mk.label, fmtValue(v, read.spec), read.spec.label]);
+      const value = v !== undefined ? fmtValue(v, read.spec) : textValue ?? '';
+      const unit = v !== undefined ? read.spec.label : '';
+      const meta = [
+        r.labName ? `facility: ${r.labName}` : '',
+        r.orderingClinician ? `ordering clinician: ${r.orderingClinician}` : '',
+        r.collectedAt ? `collected: ${r.collectedAt}` : '',
+        r.flags?.[mk.key] ? `report flag: ${r.flags[mk.key]}` : '',
+        `printed range: ${fmtRange(read.range, read.spec)}`,
+      ].filter(Boolean);
+      rows.push([r.date, `Labs · ${r.panelID.toUpperCase()}`, `${mk.label} (${meta.join('; ')})`, value, unit]);
     }
   }
   for (const n of on.notes ? notesInRange(input) : []) rows.push([n.date, 'Chart note', 'Note', n.label, '']);

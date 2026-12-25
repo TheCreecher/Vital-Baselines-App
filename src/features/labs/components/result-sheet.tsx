@@ -10,6 +10,7 @@ import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
 import { Palette } from '@/constants/theme';
 import { AddMarkerPicker } from '@/features/labs/components/add-marker-picker';
+import { LabRecordBanner } from '@/features/labs/components/lab-record-banner';
 import { aliasHint, useResultForm } from '@/features/labs/hooks/use-result-form';
 import { effectiveRange } from '@/features/labs/store/labs-store';
 import type { MarkerDef, PanelID } from '@/features/labs/types/labs';
@@ -39,15 +40,22 @@ function grouped(markers: MarkerDef[]): { title?: string; list: MarkerDef[] }[] 
 
 function MarkerField({ mk, f }: { mk: MarkerDef; f: Form }) {
   const spec = markerSpec(mk, f.units);
-  const hasValue = (f.text[mk.key] ?? '').trim() !== '';
+  const hasValue = (f.text[mk.key] ?? '').trim() !== '' || (f.qualitative[mk.key] ?? '').trim() !== '';
   const alias = aliasHint(mk);
-  const range = `Range ${fmtRange(effectiveRange(mk, f.overrides), spec)}`;
+  const range = `Printed reference range ${fmtRange(effectiveRange(mk, f.overrides), spec)}`;
   return (
     <View className="gap-2">
       <FieldInput label={mk.label} hint={alias ? `${range} · ${alias}` : range} value={f.text[mk.key] ?? ''} onChangeText={(t) => f.setValue(mk.key, t)} numeric unit={spec.label} />
+      <FieldInput
+        label="Result as printed (optional)"
+        hint="A printed word result such as Nonreactive or Negative"
+        value={f.qualitative[mk.key] ?? ''}
+        onChangeText={(t) => f.setQualitativeValue(mk.key, t)}
+        placeholder="e.g. Nonreactive"
+      />
       {hasValue ? (
         <FieldInput
-          label="Printed range (optional)"
+          label="Printed reference range (optional)"
           hint={`As shown on your report, in ${spec.label || 'the same units'}`}
           value={f.printed[mk.key] ?? ''}
           onChangeText={(t) => f.setPrintedValue(mk.key, t)}
@@ -83,15 +91,18 @@ function ResultForm({ panelID, editID, onClose }: { panelID: PanelID; editID?: s
       subtitle={f.original ? 'Untouched fields keep their saved value. Clear a field to remove it.' : "Leave a field blank if it wasn't tested."}
       footer={<MintButton label={f.original ? 'Save changes' : 'Save results'} icon="check" onPress={f.save} disabled={!f.canSave} />}>
       <View className="gap-4">
-        <DateField label="Test date" value={f.date} onChange={f.setDate} maximumDate={new Date()} />
+        <LabRecordBanner />
+        <DateField label="Collected date & time" value={f.date} onChange={f.setDate} maximumDate={new Date()} />
         <DayBadge dayKey={dayKey(f.date)} today={dayKey(new Date())} />
+        <FieldInput label="Collected date & time as printed (optional)" value={f.collectedAt} onChangeText={f.setCollectedAt} placeholder="e.g. 11/14/2026 7:42 AM" />
         <View className="flex-row gap-2">
-          <FieldInput className="flex-1" label="Lab or clinic (optional)" value={f.labName} onChangeText={f.setLabName} placeholder="CentraCare" />
+          <FieldInput className="flex-1" label="Testing facility / laboratory (optional)" value={f.labName} onChangeText={f.setLabName} placeholder="CentraCare" />
           <FieldInput className="w-28" label="Fasting" value={f.fasting} onChangeText={f.setFasting} numeric unit="h" placeholder="12" />
         </View>
+        <FieldInput label="Ordering clinician / provider (optional)" value={f.orderingClinician} onChangeText={f.setOrderingClinician} placeholder="e.g. A. Rivera, MD" />
         {f.siblings > 1 ? (
           <View className="flex-row items-center gap-3">
-            <Text className="flex-1 text-sm text-foreground">Apply date and lab to all {f.siblings} panels from this report</Text>
+            <Text className="flex-1 text-sm text-foreground">Apply date, facility and collected time to all {f.siblings} panels from this report</Text>
             <Switch value={f.wholeReport} onValueChange={f.setWholeReport} trackColor={{ true: Palette.mint }} />
           </View>
         ) : null}

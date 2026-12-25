@@ -27,7 +27,7 @@ export function LabStatusCard({ labs, rangeLabel, hasAnyLabs }: LabStatusCardPro
         <IconBadge icon="flask-outline" tint="sky" size="sm" />
         <View className="flex-1">
           <Text className="text-sm font-semibold text-foreground">Lab results</Text>
-          <Text className="text-xs text-lavender">Latest result per marker · {rangeLabel}</Text>
+          <Text className="text-xs text-lavender">Latest result per marker · app comparison with printed range · {rangeLabel}</Text>
         </View>
       </View>
       {total === 0 ? (
@@ -54,6 +54,7 @@ export function LabStatusCard({ labs, rangeLabel, hasAnyLabs }: LabStatusCardPro
             <View key={r.key} className="flex-row items-center gap-2">
               <Text className="flex-1 text-sm text-foreground">{r.label}</Text>
               <Text className="text-sm text-foreground">{r.value}</Text>
+              {r.printedFlag ? <Text className="text-xs text-muted">Report flag {r.printedFlag}</Text> : null}
               <Text className={cn('w-24 text-right text-xs font-semibold', TONE[r.status])}>{r.status}</Text>
               <Text className="w-12 text-right text-xs text-muted">{fmtShort(localTime(r.date.slice(0, 10)))}</Text>
             </View>

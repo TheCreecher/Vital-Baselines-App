@@ -44,10 +44,18 @@ export interface LabResult {
   values: Record<string, number>;
   /** The range printed on this report, per marker, in canonical units. Older results have none. */
   refs?: Record<string, RefRange>;
+  /** Printed qualitative results ("Nonreactive", "Negative"), per marker. Numeric values stay in `values`. */
+  textValues?: Record<string, string>;
+  /** The flag or marker printed beside each result ("H", "L", "A", "★"), copied as printed. */
+  flags?: Record<string, 'H' | 'L' | 'A' | '★'>;
   /** Results saved together from one imported report share this id. */
   reportID?: string;
   /** The laboratory or health system printed on the report. */
   labName?: string;
+  /** The ordering clinician or provider printed on the report. */
+  orderingClinician?: string;
+  /** The collection date and time printed on the report, as written. */
+  collectedAt?: string;
   note?: string;
   source?: 'manual' | 'import';
   /** ISO 8601. Rows saved before schema 5 are backfilled from `date`. */
@@ -134,8 +142,8 @@ export interface LabsState {
   setPin: (profileID: string, panelID: PanelID, markerKey: string | null) => void;
   setRetake: (profileID: string, panelID: PanelID, date: string | null) => void;
   updateResult: (id: string, patch: Partial<Omit<LabResult, 'id' | 'profileID'>>) => void;
-  /** Change the date or lab name on every panel saved from one report. */
-  updateReport: (reportID: string, patch: { date?: string; labName?: string }) => void;
+  /** Change the date, facility, ordering clinician or collected time on every panel saved from one report. */
+  updateReport: (reportID: string, patch: { date?: string; labName?: string; orderingClinician?: string; collectedAt?: string }) => void;
   setPrepNotes: (profileID: string, text: string) => void;
   addResult: (r: Omit<LabResult, 'id'>) => string;
   deleteResult: (id: string) => void;

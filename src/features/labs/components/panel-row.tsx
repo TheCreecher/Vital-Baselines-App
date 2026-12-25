@@ -58,6 +58,7 @@ export function PanelRow({ view, trends, onPress, onPin, onRetake }: PanelRowPro
                 <Text className={cn('text-xs font-semibold', k.status === 'Within Range' ? 'text-mint' : 'text-rose')}>{k.status}</Text>
               </View>
             ) : null}
+            {k.printedFlag ? <Text className="text-xs text-muted">Report flag {k.printedFlag}</Text> : null}
             <View className="min-w-12 flex-1">
               {has && trends ? <Spark history={view.history} /> : null}
               {has && !trends && k.value !== undefined ? <RangeBar value={k.value} range={k.range} status={k.status} /> : null}
@@ -100,11 +101,11 @@ export function rangeText(k: NonNullable<PanelView['key']>): string {
   const { low, high, lowInclusive, highInclusive, text } = k.range;
   const f = (v: number) => fmtValue(v, k.spec);
   const t = (text ?? '').trim();
-  if (t !== '') return `Range ${t}`;
-  if (low !== undefined && high !== undefined) return `Range ${f(low)} – ${f(high)}`;
-  if (low !== undefined) return `Range ${lowInclusive === false ? '>' : '≥'} ${f(low)}`;
-  if (high !== undefined) return `Range ${highInclusive === false ? '<' : '≤'} ${f(high)}`;
-  return 'No range';
+  if (t !== '') return `Printed reference range ${t}`;
+  if (low !== undefined && high !== undefined) return `Printed reference range ${f(low)} – ${f(high)}`;
+  if (low !== undefined) return `Printed reference range ${lowInclusive === false ? '>' : '≥'} ${f(low)}`;
+  if (high !== undefined) return `Printed reference range ${highInclusive === false ? '<' : '≤'} ${f(high)}`;
+  return 'No printed reference range';
 }
 
 function Spark({ history }: { history: { t: number; v: number }[] }) {

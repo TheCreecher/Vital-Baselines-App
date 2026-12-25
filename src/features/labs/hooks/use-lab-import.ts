@@ -9,8 +9,8 @@ import type { ImportRow, SkippedLine } from '@/features/labs/types/lab-import';
 import type { LabResult, MarkerDef, PanelID, RefRange } from '@/features/labs/types/labs';
 import { MARKERS } from '@/features/labs/utils/lab-catalog';
 import { fmtRange, markerSpec } from '@/features/labs/utils/lab-display';
-import { foldName, resolveMarker, unitsCompatible } from '@/features/labs/utils/lab-import/normalize';
-import { parseLabText } from '@/features/labs/utils/lab-import/parse-text';
+import { foldName, normalizeUnit, resolveMarker, unitsCompatible } from '@/features/labs/utils/lab-import/normalize';
+import { detectMultiColumnPaste, parseLabText } from '@/features/labs/utils/lab-import/parse-text';
 import { MAX_PDF_BYTES, extractPdfText } from '@/features/labs/utils/lab-import/pdf-text';
 import { canonicalRange, printedSpec } from '@/features/labs/utils/lab-import/to-canonical';
 import { useActiveProfile, useUnits } from '@/features/profile/store/profile-store';
@@ -24,10 +24,14 @@ export type ImportStep = 'input' | 'review';
 export interface RowCheck {
   marker?: MarkerDef;
   canonical?: number;
+  /** Printed qualitative result ("Nonreactive"), when the row has no number. */
+  textValue?: string;
   /** Why this row can't be saved; it stays unticked while set. */
   problem?: string;
   /** How the printed range reads once stored, in the profile's units. */
   rangeReads?: string;
+  /** A note when the printed unit was rewritten to its stored spelling. */
+  unitNote?: string;
   ok: boolean;
 }
 
@@ -55,30 +59,42 @@ export function useLabImport(onClose: () => void) {
   const [search, setSearch] = useState('');
   const [skipped, setSkipped] = useState<SkippedLine[]>([]);
   const [labName, setLabName] = useState('');
+  const [orderingClinician, setOrderingClinician] = useState('');
+  const [collectedAt, setCollectedAt] = useState('');
+  const [multiColumn, setMultiColumn] = useState(false);
+  const [manualCount, setManualCount] = useState(0);
 
   const markers: MarkerDef[] = [...MARKERS, ...custom.filter((c) => c.profileID === profile.id)];
   const byKey = new Map(markers.map((mk) => [mk.key, mk]));
   const sameDay = results.filter((r) => r.profileID === profile.id && dayKey(r.date) === dayKey(date));
 
-  const alreadySaved = (key: string, canonical: number, list: LabResult[]) => list.some((r) => r.values[key] !== undefined && sameValue(r.values[key], canonical));
+  const alreadySaved = (key: string, canonical: number | undefined, printedText: string, list: LabResult[]) =>
+    list.some((r) => {
+      if (printedText !== '') return (r.textValues?.[key] ?? '') === printedText;
+      return r.values[key] !== undefined && canonical !== undefined && sameValue(r.values[key], canonical);
+    });
 
   const checkRow = (row: ImportRow, earlier: ImportRow[], list: LabResult[]): RowCheck => {
     const marker = row.markerKey ? byKey.get(row.markerKey) : undefined;
     if (!marker && row.candidates && row.candidates.length > 1) return { ok: false, problem: 'This name is printed for more than one test. Choose which one below.' };
     if (!marker) return { ok: false, problem: 'Not matched. Use Map to… to choose the test.' };
-    const n = parseNumber(row.valueText);
-    if (n === undefined) return { marker, ok: false, problem: 'Enter the number from the report.' };
-    if (!unitsCompatible(row.unit, marker)) {
-      return { marker, ok: false, problem: `Printed in ${row.unit}, but ${marker.label} is stored in ${marker.unit}. Fix the unit if it was misread, or map to another test.` };
+    const printedText = (row.textValue ?? '').trim();
+    const qualitative = printedText !== '';
+    const n = qualitative ? undefined : parseNumber(row.valueText);
+    if (!qualitative && n === undefined) return { marker, ok: false, problem: 'Enter the number from the report, or a printed result such as Nonreactive.' };
+    const norm = normalizeUnit(row.unit);
+    const unitNote = row.unit !== '' && norm !== row.unit ? `Saved as ${norm}` : undefined;
+    if (!qualitative && !unitsCompatible(row.unit, marker)) {
+      return { marker, unitNote, ok: false, problem: `Printed in ${row.unit}, but ${marker.label} is stored in ${marker.unit}. Fix the unit if it was misread, or map to another test.` };
     }
     const spec = printedSpec(marker, row.unit, units);
-    const canonical = spec.fromDisplay(n);
+    const canonical = n === undefined ? undefined : spec.fromDisplay(n);
     const ref = canonicalRange(row.rangeText, spec);
     const shown = markerSpec(marker, units);
     const rangeReads = ref ? `${fmtRange(ref, shown)}${ref.low !== undefined || ref.high !== undefined ? ` ${shown.label}`.trimEnd() : ''}` : undefined;
-    if (earlier.some((e) => e.included && e.markerKey === marker.key)) return { marker, canonical, rangeReads, ok: false, problem: 'Another row above already fills this test.' };
-    if (alreadySaved(marker.key, canonical, list)) return { marker, canonical, rangeReads, ok: false, problem: 'Already saved for this date.' };
-    return { marker, canonical, rangeReads, ok: true };
+    if (earlier.some((e) => e.included && e.markerKey === marker.key)) return { marker, canonical, textValue: qualitative ? printedText : undefined, rangeReads, unitNote, ok: false, problem: 'Another row above already fills this test.' };
+    if (alreadySaved(marker.key, canonical, printedText, list)) return { marker, canonical, textValue: qualitative ? printedText : undefined, rangeReads, unitNote, ok: false, problem: 'Already saved for this date.' };
+    return { marker, canonical, textValue: qualitative ? printedText : undefined, rangeReads, unitNote, ok: true };
   };
 
   const checks = new Map<string, RowCheck>();
@@ -96,11 +112,22 @@ export function useLabImport(onClose: () => void) {
     setSearch('');
     setSkipped([]);
     setLabName('');
+    setOrderingClinician('');
+    setCollectedAt('');
+    setMultiColumn(false);
+    setManualCount(0);
   };
 
   const close = () => {
     reset();
     onClose();
+  };
+
+  /** Load text from Scan lab report, starting a fresh import with it. */
+  const loadText = (next: string) => {
+    reset();
+    setText(next);
+    setNote('Loaded the text read from your photo. Check it, then tap Read results.');
   };
 
   const pasteClipboard = async () => {
@@ -159,13 +186,15 @@ export function useLabImport(onClose: () => void) {
     const next: ImportRow[] = [];
     for (const p of report.rows) {
       const match = resolveMarker(p.name, p.unit, markers);
+      const qualitative = p.textValue !== undefined;
       const row: ImportRow = {
         id: p.id,
         printedName: p.name,
         markerKey: match && 'key' in match ? match.key : undefined,
         candidates: match && 'ambiguous' in match ? match.ambiguous : undefined,
-        valueText: trimNumber(p.value, 6),
+        valueText: qualitative ? p.textValue ?? '' : trimNumber(p.value ?? 0, 6),
         comparator: p.comparator,
+        textValue: p.textValue,
         flag: p.flag,
         unit: p.unit,
         rangeText: p.rangeText,
@@ -177,6 +206,9 @@ export function useLabImport(onClose: () => void) {
     setRows(next);
     setSkipped(report.skipped);
     setLabName(report.labName ?? '');
+    setOrderingClinician(report.orderingClinician ?? '');
+    setCollectedAt(report.collectedAt ?? '');
+    setMultiColumn(detectMultiColumnPaste(text));
     setDate(report.date);
     setDateNote(report.dateClamped ? 'The date on the report is in the future, so today is shown. Check it.' : report.dateFound ? undefined : 'No collection date was found. Check the date.');
     setNote(undefined);
@@ -207,14 +239,24 @@ export function useLabImport(onClose: () => void) {
     updateRow(id, { markerKey: key, included: key !== undefined && ok });
   };
 
+  const addRow = () => {
+    const id = `manual${manualCount}`;
+    setManualCount(manualCount + 1);
+    setRows([...rows, { id, printedName: '', markerKey: undefined, valueText: '', unit: '', rangeText: '', included: false, manual: true }]);
+    setMapping(id);
+  };
+
   const save = () => {
-    const groups = new Map<PanelID, { values: Record<string, number>; refs: Record<string, RefRange> }>();
+    const groups = new Map<PanelID, { values: Record<string, number>; textValues: Record<string, string>; flags: Record<string, 'H' | 'L' | 'A' | '★'>; refs: Record<string, RefRange> }>();
     for (const row of ready) {
       const c = checks.get(row.id);
-      if (!c?.marker || c.canonical === undefined) continue;
-      const g = groups.get(c.marker.panelID) ?? { values: {}, refs: {} };
-      g.values[c.marker.key] = c.canonical;
-      const note = row.comparator ? `reported ${row.comparator} ${row.valueText}` : undefined;
+      if (!c?.marker) continue;
+      if (c.canonical === undefined && c.textValue === undefined) continue;
+      const g = groups.get(c.marker.panelID) ?? { values: {}, textValues: {}, flags: {}, refs: {} };
+      if (c.textValue !== undefined) g.textValues[c.marker.key] = c.textValue;
+      else if (c.canonical !== undefined) g.values[c.marker.key] = c.canonical;
+      if (row.flag !== undefined) g.flags[c.marker.key] = row.flag;
+      const note = row.comparator && c.textValue === undefined ? `reported ${row.comparator} ${row.valueText}` : undefined;
       const ref = canonicalRange(row.rangeText, printedSpec(c.marker, row.unit, units), note);
       if (ref) g.refs[c.marker.key] = ref;
       groups.set(c.marker.panelID, g);
@@ -222,6 +264,8 @@ export function useLabImport(onClose: () => void) {
     if (groups.size === 0) return;
     const reportID = uid('rp');
     const lab = labName.trim();
+    const clinician = orderingClinician.trim();
+    const collected = collectedAt.trim();
     for (const [panelID, g] of groups) {
       addResult({
         profileID: profile.id,
@@ -230,7 +274,11 @@ export function useLabImport(onClose: () => void) {
         values: g.values,
         reportID,
         source: 'import',
+        ...(Object.keys(g.textValues).length > 0 ? { textValues: g.textValues } : {}),
+        ...(Object.keys(g.flags).length > 0 ? { flags: g.flags } : {}),
         ...(lab !== '' ? { labName: lab } : {}),
+        ...(clinician !== '' ? { orderingClinician: clinician } : {}),
+        ...(collected !== '' ? { collectedAt: collected } : {}),
         ...(Object.keys(g.refs).length > 0 ? { refs: g.refs } : {}),
       });
     }
@@ -264,13 +312,20 @@ export function useLabImport(onClose: () => void) {
     skipped,
     labName,
     setLabName,
+    orderingClinician,
+    setOrderingClinician,
+    collectedAt,
+    setCollectedAt,
+    multiColumn,
     pasteClipboard,
     pickFile,
+    loadText,
     read,
     back: () => setStep('input'),
     updateRow,
     toggleRow,
     mapRow,
+    addRow,
     save,
     close,
   };

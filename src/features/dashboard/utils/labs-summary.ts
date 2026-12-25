@@ -29,7 +29,7 @@ export function labStatus(results: LabResult[], custom: CustomMarker[], override
       continue;
     }
     const status = statusOf(value, range);
-    const row: LabStatusRow = { key: marker.key, label: marker.short ?? marker.label, value: fmtValue(value, markerSpec(marker, units)), status, date: latest.date };
+    const row: LabStatusRow = { key: marker.key, label: marker.short ?? marker.label, value: fmtValue(value, markerSpec(marker, units)), status, date: latest.date, printedFlag: latest.flags?.[marker.key] };
     if (status === 'Below Range') out.below += 1;
     if (status === 'Above Range') out.above += 1;
     if (status === 'Within Range') out.within += 1;

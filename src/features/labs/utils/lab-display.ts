@@ -46,6 +46,10 @@ export interface MarkerReading {
   spec: UnitSpec;
   range: Range;
   value?: number;
+  /** Printed qualitative result ("Nonreactive") when the report has no number. */
+  textValue?: string;
+  /** The flag or marker printed beside the result ("H", "L", "A", "★"), copied as printed. */
+  printedFlag?: 'H' | 'L' | 'A' | '★';
   prior?: number;
   status?: RangeStatus;
   pct?: number;
@@ -75,11 +79,16 @@ export function readMarker(marker: MarkerDef, latest: LabResult | undefined, pri
   const { fromReport, ...range } = resolveRange(marker, latest, overrides);
   const value = latest?.values[marker.key];
   const before = prior?.values[marker.key];
-  if (value === undefined) return { marker, spec, range, tone: 'muted', vsRange: '', fromReport };
+  const textValue = latest?.textValues?.[marker.key];
+  const printedFlag = latest?.flags?.[marker.key];
+  if (value === undefined) {
+    if (textValue !== undefined) return { marker, spec, range, textValue, printedFlag, tone: 'muted', vsRange: '', fromReport };
+    return { marker, spec, range, printedFlag, tone: 'muted', vsRange: '', fromReport };
+  }
   const status = statusOf(value, range);
   const pct = before !== undefined && before !== 0 ? ((value - before) / before) * 100 : undefined;
   let vsRange = 'Within range';
   if (status === 'Above Range' && range.high !== undefined) vsRange = `${fmtValue(value - range.high, spec)} above high`;
   if (status === 'Below Range' && range.low !== undefined) vsRange = `${fmtValue(range.low - value, spec)} below low`;
-  return { marker, spec, range, value, prior: before, status, pct, tone: toneFor(value, before, range, status), vsRange, fromReport };
+  return { marker, spec, range, value, prior: before, status, pct, printedFlag, tone: toneFor(value, before, range, status), vsRange, fromReport };
 }

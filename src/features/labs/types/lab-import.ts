@@ -2,10 +2,13 @@
 export interface ParsedLabRow {
   id: string;
   name: string;
-  value: number;
+  /** Numeric value as printed. Undefined for a printed qualitative result ("Nonreactive"). */
+  value?: number;
   valueText: string;
-  /** "< 0.5" or "> 90" as printed; the number is kept and the comparator is noted on the saved range. */
-  comparator?: '<' | '>';
+  /** "< 0.5", "<= 0.5" or "> 90" as printed; the number is kept and the comparator is noted on the saved range. */
+  comparator?: '<' | '>' | '<=' | '>=';
+  /** Printed qualitative result ("Nonreactive", "Negative"), when the report has no number. */
+  textValue?: string;
   flag?: 'H' | 'L' | 'A' | '★';
   /** Normalized printed unit, or '' when none was printed. */
   unit: string;
@@ -23,6 +26,10 @@ export interface ParsedLabReport {
   skipped: SkippedLine[];
   /** The laboratory or health system name, when one is printed. */
   labName?: string;
+  /** The ordering clinician or provider, when one is printed. */
+  orderingClinician?: string;
+  /** The collection date and time as printed, when one is found. */
+  collectedAt?: string;
 }
 
 export type SkipReason = 'heading' | 'legend' | 'grid' | 'label' | 'echo' | 'unreadable' | 'boilerplate' | 'date';
@@ -38,11 +45,15 @@ export interface ImportRow {
   printedName: string;
   markerKey?: string;
   valueText: string;
-  comparator?: '<' | '>';
+  comparator?: '<' | '>' | '<=' | '>=';
+  /** Printed qualitative result ("Nonreactive"), when the report has no number. */
+  textValue?: string;
   flag?: ParsedLabRow['flag'];
   unit: string;
   rangeText: string;
   included: boolean;
   /** Markers the printed name could mean when the unit does not decide it. */
   candidates?: string[];
+  /** Added by hand in the review step because the parser missed it. */
+  manual?: boolean;
 }

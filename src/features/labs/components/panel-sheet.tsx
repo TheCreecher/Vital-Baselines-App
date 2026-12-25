@@ -94,8 +94,11 @@ export function PanelSheet({ panelID, onClose, onAddResult, onEditResult }: Pane
               <View key={res.id} className="flex-row items-center gap-3 rounded-xl bg-inset px-3 py-2">
                 <View className="flex-1">
                   <Text className="text-sm text-foreground">{fmtDate(res.date)}</Text>
-                  <Text className="text-xs text-muted" numberOfLines={1}>
-                    {Object.keys(res.values).length} values{res.labName ? ` · ${res.labName}` : ''}
+                  <Text className="text-xs text-muted" numberOfLines={2}>
+                    {Object.keys(res.values).length + Object.keys(res.textValues ?? {}).length} results
+                    {res.labName ? ` · ${res.labName}` : ''}
+                    {res.orderingClinician ? ` · ${res.orderingClinician}` : ''}
+                    {res.collectedAt ? ` · Collected ${res.collectedAt}` : ''}
                   </Text>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Edit test from ${fmtDate(res.date)}`} onPress={() => onEditResult(id, res.id)} className="px-1 py-1">
@@ -145,25 +148,27 @@ function MarkerCard({ marker: mk, latest, prior, overrides, editing, onToggleEdi
   const units = useUnits();
   const r = readMarker(mk, latest, prior, overrides, units);
   const included = (mk.panels ?? []).map((p) => commonPanelByID(p)?.short).filter((x) => x !== undefined);
+  const hasResult = r.value !== undefined || r.textValue !== undefined;
   return (
     <View className="gap-1.5 rounded-2xl bg-inset p-3">
       <View className="flex-row items-center gap-2">
         <View className="flex-1">
           <Text className="text-sm font-semibold text-foreground">{mk.label}</Text>
-          <Text className="text-xs text-muted">{r.value !== undefined ? r.vsRange : 'Not in latest test'}</Text>
+          <Text className="text-xs text-muted">{r.value !== undefined ? `App comparison: ${r.vsRange}` : r.textValue !== undefined ? 'Result as printed' : 'Not in latest test'}</Text>
         </View>
-        <Text className="text-lg font-bold text-foreground">{fmtValue(r.value, r.spec)}</Text>
-        <Text className="text-xs text-muted">{r.spec.label}</Text>
+        <Text className="text-lg font-bold text-foreground">{r.value !== undefined ? fmtValue(r.value, r.spec) : r.textValue ?? '—'}</Text>
+        <Text className="text-xs text-muted">{r.value !== undefined ? r.spec.label : ''}</Text>
       </View>
+      {r.printedFlag !== undefined ? <Text className="text-xs text-muted">Report flag / marker: {r.printedFlag}</Text> : null}
       {r.value !== undefined ? <RangeBar value={r.value} range={r.range} status={r.status} /> : null}
       <View className="flex-row items-center gap-2">
         <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${mk.label} range`} onPress={onToggleEdit} className="flex-1">
           <Text className="text-xs text-lavender">
-            Range {fmtRange(r.range, r.spec)}
+            Printed reference range {fmtRange(r.range, r.spec)}
             {r.fromReport ? ' (from this report)' : ''} · Edit
           </Text>
         </Pressable>
-        {r.status ? <Text className={cn('text-xs font-semibold', r.status === 'Within Range' ? 'text-mint' : 'text-rose')}>{r.status}</Text> : null}
+        {r.status ? <Text className={cn('text-xs font-semibold', r.status === 'Within Range' ? 'text-mint' : 'text-rose')}>App comparison: {r.status}</Text> : null}
         {r.value !== undefined ? <DeltaPill pct={r.pct} tone={r.tone} /> : null}
       </View>
       {r.prior !== undefined && r.value !== undefined ? (

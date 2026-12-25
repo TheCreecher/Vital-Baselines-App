@@ -15,6 +15,8 @@ type ScanCropProps = {
   onRotate: (degrees: 90 | -90) => void;
   onRead: () => void;
   onReadAll: () => void;
+  /** Copy under the photo; defaults to the Nutrition Facts wording. */
+  hint?: string;
 };
 
 const MIN = 0.12;
@@ -23,7 +25,7 @@ const HANDLE_ROOM = 48;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** The photo fitted to the space, with a crop box: drag a corner to resize, drag inside to move. */
-export function ScanCrop({ photo, crop, onCrop, busy, error, onRotate, onRead, onReadAll }: ScanCropProps) {
+export function ScanCrop({ photo, crop, onCrop, busy, error, onRotate, onRead, onReadAll, hint }: ScanCropProps) {
   const [area, setArea] = useState({ width: 0, height: 0 });
   const start = useRef<Box>(crop);
   const scale = Math.max(0, Math.min((area.width - HANDLE_ROOM) / photo.width, (area.height - HANDLE_ROOM) / photo.height)) || 0;
@@ -121,7 +123,7 @@ export function ScanCrop({ photo, crop, onCrop, busy, error, onRotate, onRead, o
         </View>
       </View>
       <View className="gap-3 px-5">
-        <Text className="text-xs text-muted">Drag the corners so the box holds only the Nutrition Facts panel. Rotate until the text reads level.</Text>
+        <Text className="text-xs text-muted">{hint ?? 'Drag the corners so the box holds only the Nutrition Facts panel. Rotate until the text reads level.'}</Text>
         <View className="flex-row gap-2">
           <MintButton label="Rotate left" icon="rotate-left" variant="ghost" onPress={() => onRotate(-90)} disabled={busy} className="flex-1" />
           <MintButton label="Rotate right" icon="rotate-right" variant="ghost" onPress={() => onRotate(90)} disabled={busy} className="flex-1" />

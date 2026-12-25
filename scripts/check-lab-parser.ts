@@ -5,7 +5,7 @@
 import { MARKERS } from '../src/features/labs/utils/lab-catalog';
 import { resolveMarker } from '../src/features/labs/utils/lab-import/normalize';
 import { assembleLines, type TextRun } from '../src/features/labs/utils/lab-import/pdf-text';
-import { healWords, parseLabText, splitGlued } from '../src/features/labs/utils/lab-import/parse-text';
+import { detectMultiColumnPaste, healWords, parseLabText, splitGlued } from '../src/features/labs/utils/lab-import/parse-text';
 
 let failures = 0;
 let passes = 0;
@@ -425,6 +425,40 @@ const df = parseLabText('Sep 02, 2026\nSodium 140 mmol/L 136-145', NOW);
 check('standalone date Sep 02, 2026', df.dateFound && df.date.getMonth() === 8 && df.date.getDate() === 2, String(df.date));
 const frag = expectRows('date fragment', 'Privia\nJune 27,\n2022\nVitamin D, 25-Hydroxy\n33 NG/mL\n30 100', [{ name: 'Vitamin D, 25-Hydroxy', value: 33, key: 'vitd' }], { noRows: ['June', 'June 27,'] });
 check('date fragment joined', frag.dateFound && frag.date.getFullYear() === 2022 && frag.date.getMonth() === 5, String(frag.date));
+
+// Comparators, printed qualitative results and report metadata
+const meta = `CentraCare Laboratory
+Ordering Provider: A. Rivera, MD
+Collected: 11/14/2026 7:42 AM
+Hepatitis B Surface Antigen Nonreactive Negative
+HIV-1/2 Antigen/Antibody Nonreactive Nonreactive
+Vitamin D, 25-Hydroxy <0.5 ng/mL 30-100
+eGFR >=60 mL/min/1.73
+Ferritin >100 ng/mL 15-150
+Glucose 95 mg/dL 65-99 H`;
+const mr = parseLabText(meta, NOW);
+const rowOf = (name: string) => mr.rows.find((x) => x.name === name);
+check('meta: <0.5 keeps value and <', rowOf('Vitamin D, 25-Hydroxy')?.value === 0.5 && rowOf('Vitamin D, 25-Hydroxy')?.comparator === '<', JSON.stringify(rowOf('Vitamin D, 25-Hydroxy')));
+check('meta: >=60 keeps value and >=', rowOf('eGFR')?.value === 60 && rowOf('eGFR')?.comparator === '>=', JSON.stringify(rowOf('eGFR')));
+check('meta: >100 keeps value and >', rowOf('Ferritin')?.value === 100 && rowOf('Ferritin')?.comparator === '>', JSON.stringify(rowOf('Ferritin')));
+check('meta: qualitative Nonreactive', rowOf('Hepatitis B Surface Antigen')?.textValue === 'Nonreactive' && rowOf('Hepatitis B Surface Antigen')?.value === undefined, JSON.stringify(rowOf('Hepatitis B Surface Antigen')));
+check('meta: qualitative second row', rowOf('HIV-1/2 Antigen/Antibody')?.textValue === 'Nonreactive', JSON.stringify(rowOf('HIV-1/2 Antigen/Antibody')));
+check('meta: printed flag kept', rowOf('Glucose')?.flag === 'H', JSON.stringify(rowOf('Glucose')));
+check('meta: ordering clinician', mr.orderingClinician === 'A. Rivera, MD', String(mr.orderingClinician));
+check('meta: collected date & time', mr.collectedAt === '11/14/2026 7:42 AM', String(mr.collectedAt));
+check('meta: facility name', mr.labName === 'CentraCare', String(mr.labName));
+
+for (const q of ['Negative', 'Positive', 'Trace', 'Not detected', 'Detected', 'Indeterminate', 'Pending']) {
+  const qr = parseLabText(`Urine Protein ${q}`, NOW);
+  check(`qualitative: ${q}`, qr.rows[0]?.textValue === q && qr.rows[0]?.value === undefined, JSON.stringify(qr.rows[0]));
+}
+
+const multiCol = `Glucose 95 mg/dL 65-99 H Sodium 140 mmol/L 136-145
+Potassium 4.1 mmol/L 3.5-5.1 Chloride 102 mmol/L 98-107
+CO2 24 mmol/L 22-29 Anion Gap 12 mmol/L 7-16`;
+check('multi-column: warning fires', detectMultiColumnPaste(multiCol));
+check('multi-column: single column does not', !detectMultiColumnPaste('Glucose 95 mg/dL 65-99\nSodium 140 mmol/L 136-145\nPotassium 4.1 mmol/L 3.5-5.1'));
+check('multi-column: qualitative report does not', !detectMultiColumnPaste(meta));
 
 console.log(`${passes} passed, ${failures} failed`);
 if (failures > 0) process.exit(1);

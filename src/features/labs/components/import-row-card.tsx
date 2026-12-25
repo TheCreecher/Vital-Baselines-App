@@ -27,25 +27,27 @@ interface Props {
 export function ImportRowCard({ row, check, markers, mapping, search, onSearch, onToggle, onOpenMap, onMap, onChange }: Props) {
   const blocked = !check?.ok;
   const checked = row.included && !blocked;
+  const qualitative = row.textValue !== undefined;
+  const printed = row.printedName.trim();
   return (
     <View className={cn('gap-2 rounded-xl border p-3', checked ? 'border-mint' : 'border-border', 'bg-inset')}>
       <View className="flex-row items-start gap-2.5">
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked, disabled: blocked && !row.included }}
-          accessibilityLabel={`Include ${row.printedName}`}
+          accessibilityLabel={`Include ${printed || 'added row'}`}
           onPress={onToggle}
           className={cn('size-6 items-center justify-center rounded-md border', checked ? 'border-mint bg-mint' : 'border-border bg-field')}>
           {checked ? <Icon name="check" size={16} color={Palette.onAccent} /> : null}
         </Pressable>
         <View className="flex-1 gap-0.5">
-          <Text className="text-xs text-muted">On report: {row.printedName}</Text>
+          <Text className="text-xs text-muted">Result as printed: {printed || 'Added by hand'}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Map to a test" onPress={onOpenMap} className="flex-row items-center gap-1">
             <Text className={cn('text-sm font-semibold', check?.marker ? 'text-foreground' : 'text-amber')}>{check?.marker ? check.marker.label : 'Map to…'}</Text>
             <Icon name={mapping ? 'chevron-up' : 'swap-horizontal'} size={14} color={Palette.lavender} />
           </Pressable>
         </View>
-        {row.flag ? <Text className="rounded-full bg-field px-2 py-0.5 text-xs text-muted">Report flag {row.flag}</Text> : null}
+        {row.flag ? <Text className="rounded-full bg-field px-2 py-0.5 text-xs text-muted">Report flag / marker {row.flag}</Text> : null}
       </View>
 
       {row.candidates && row.candidates.length > 1 && !mapping ? (
@@ -73,11 +75,33 @@ export function ImportRowCard({ row, check, markers, mapping, search, onSearch, 
       {mapping ? <MarkerPicker markers={markers} search={search} onSearch={onSearch} selected={row.markerKey} onPick={onMap} /> : null}
 
       <View className="flex-row gap-2">
-        <FieldInput className="flex-1" label={row.comparator ? `Value (reported ${row.comparator})` : 'Value'} value={row.valueText} onChangeText={(valueText) => onChange({ valueText })} numeric />
-        <FieldInput className="flex-1" label="Unit as printed" value={row.unit} onChangeText={(unit) => onChange({ unit })} placeholder={check?.marker?.unit ?? 'unit'} />
+        <FieldInput
+          className="flex-1"
+          label={qualitative ? 'Result as printed' : row.comparator ? `Result as printed (${row.comparator})` : 'Result as printed'}
+          value={qualitative ? row.textValue ?? '' : row.valueText}
+          onChangeText={(t) => (qualitative ? onChange({ textValue: t }) : onChange({ valueText: t }))}
+          numeric={!qualitative}
+          placeholder={qualitative ? 'Nonreactive' : 'e.g. 95'}
+        />
+        <FieldInput
+          className="flex-1"
+          label="Unit as printed"
+          value={row.unit}
+          onChangeText={(unit) => onChange({ unit })}
+          placeholder={check?.marker?.unit ?? 'unit'}
+          hint={check?.unitNote}
+        />
       </View>
-      <FieldInput label="Printed range" value={row.rangeText} onChangeText={(rangeText) => onChange({ rangeText })} placeholder="e.g. 65-99 or < 200" hint={check?.rangeReads ? `Saved as ${check.rangeReads}` : undefined} />
-      {row.comparator ? <Text className="text-xs text-muted">The report shows “{row.comparator} {row.valueText}”. The number is saved; the sign is noted with the printed range.</Text> : null}
+      <FieldInput
+        label="Printed reference range"
+        value={row.rangeText}
+        onChangeText={(rangeText) => onChange({ rangeText })}
+        placeholder="e.g. 65-99 or < 200"
+        hint={check?.rangeReads ? `Saved as ${check.rangeReads}` : undefined}
+      />
+      {row.comparator && !qualitative ? (
+        <Text className="text-xs text-muted">The report shows “{row.comparator} {row.valueText}”. The number is saved; the sign is noted with the printed reference range.</Text>
+      ) : null}
       {check?.problem ? <Text className="text-xs text-amber">{check.problem}</Text> : null}
     </View>
   );

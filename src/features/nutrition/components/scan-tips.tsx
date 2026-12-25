@@ -9,6 +9,8 @@ type ScanTipsProps = {
   busy: boolean;
   error: string | null;
   onTake: (from: 'camera' | 'gallery') => void;
+  /** 'lab' swaps the tips and privacy copy for scanning a printed lab report. */
+  variant?: 'nutrition' | 'lab';
 };
 
 const TIPS: { icon: IconName; tint: Tint; title: string; body: string }[] = [
@@ -18,12 +20,21 @@ const TIPS: { icon: IconName; tint: Tint; title: string; body: string }[] = [
   { icon: 'view-column-outline', tint: 'violet', title: 'One column per photo', body: 'If the panel wraps into two columns, take one photo of each column.' },
 ];
 
-export function ScanTips({ busy, error, onTake }: ScanTipsProps) {
+const LAB_TIPS: { icon: IconName; tint: Tint; title: string; body: string }[] = [
+  { icon: 'white-balance-sunny', tint: 'amber', title: 'Avoid glare', body: 'Tilt the page away from lights and windows until no shine sits on the numbers.' },
+  { icon: 'crop-free', tint: 'indigo', title: 'Fill the frame', body: 'Get close enough that the results table fills the photo, then hold still.' },
+  { icon: 'view-column-outline', tint: 'violet', title: 'One column per photo', body: 'If the report has two columns of results, take one photo of each column.' },
+  { icon: 'text-box-check-outline', tint: 'mint', title: 'Check every row', body: 'Reading is best-effort. Compare each row with the printed report before saving.' },
+];
+
+export function ScanTips({ busy, error, onTake, variant = 'nutrition' }: ScanTipsProps) {
+  const lab = variant === 'lab';
+  const tips = lab ? LAB_TIPS : TIPS;
   return (
     <ScrollView className="flex-1" contentContainerClassName="px-5 pt-2 pb-safe-offset-4 gap-6">
       <Section title="Before you take the photo">
         <Card list>
-          {TIPS.map((t) => (
+          {tips.map((t) => (
             <View key={t.title} className="flex-row items-start gap-3 py-3">
               <IconBadge icon={t.icon} tint={t.tint} size="sm" />
               <View className="flex-1 gap-0.5">
@@ -43,7 +54,7 @@ export function ScanTips({ busy, error, onTake }: ScanTipsProps) {
 
       <View className="gap-2">
         <Text className="text-xs text-muted">
-          The label is read on this phone. The photo is never uploaded, and it is deleted from the app when you save or close this screen. Nothing is saved until you
+          {lab ? 'The report' : 'The label'} is read on this phone. The photo is never uploaded, and it is deleted from the app when you save or close this screen. Nothing is saved until you
           confirm the values.
         </Text>
         {Platform.OS === 'android' ? (
