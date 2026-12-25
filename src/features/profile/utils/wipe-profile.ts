@@ -64,6 +64,7 @@ export function wipeProfile(id: string): boolean {
     customMicros: n.customMicros.filter(mine),
     tiers: omit(n.tiers ?? {}, byKey),
     pasteAliases: omit(n.pasteAliases ?? {}, byKey),
+    corrections: (n.corrections ?? []).filter(mine),
   });
 
   const labs = useLabsStore.getState();

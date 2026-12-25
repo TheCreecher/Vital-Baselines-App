@@ -4,6 +4,11 @@ import { readJSON, writeJSON, type KV, type Persisted } from './kv';
 /**
  * Rows older than the hot window move out of the live stores into one segment per kind and local
  * calendar month: `vl-arc:meals:2026-03`. 7D, 30D and 90D views read only the live stores.
+ *
+ * Only the three high-volume, date-ranged stores are archived: meals, log entries and dose marks.
+ * Journal entries, wearable days, labs, chart notes, clinicians and reminders stay whole in their
+ * own stores because screens and exports read all of them together (a journal list, a lab panel,
+ * a clinician list), so splitting them by month would only add reads without shrinking a view.
  */
 export const HOT_DAYS = 90;
 export const ARCHIVE_PREFIX = 'vl-arc:';

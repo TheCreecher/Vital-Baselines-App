@@ -13,6 +13,7 @@ import { netCarbs, sumNutrients } from '@/features/nutrition/store/nutrition-sto
 import type { Meal } from '@/features/nutrition/types/nutrition';
 import { kindDef, waterPortion } from '@/features/nutrition/utils/drinks';
 import { dayKey, fmtDate, fmtHoursMinutes, fmtTime, localTime } from '@/lib/dates';
+import { csvCell } from '@/lib/csv';
 import { trimNumber, unitSpec } from '@/lib/units';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -509,11 +510,6 @@ export function buildReportHTML(input: ReportInput): string {
   );
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>${wrapSections(parts.join(''))}</body></html>`;
 }
-
-const csvCell = (v: string | number) => {
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 
 /** Long ("tidy") format: one row per measurement, so it drops straight into a spreadsheet pivot. */
 /** Per-med dose tallies over the report range, for meds that have a daily schedule. */

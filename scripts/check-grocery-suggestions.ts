@@ -2,7 +2,7 @@
  * Checks for grocery unit consolidation and the deterministic suggestions filter.
  * Run with: bun scripts/check-grocery-suggestions.ts. Every fixture is hand-written.
  */
-import { aisleOf, consolidate, groceryFromIngredients, groceryLine, groceryText, nameKey } from '../src/features/nutrition/utils/cook/grocery';
+import { aisleOf, consolidate, groceryCSV, groceryFromIngredients, groceryLine, groceryText, nameKey } from '../src/features/nutrition/utils/cook/grocery';
 import { bestUnit, familyOf, kitchenNumber, toBase, unitKey } from '../src/features/nutrition/utils/cook/units';
 import { noRoomReason, roomFor, suggest } from '../src/features/nutrition/utils/cook/suggest';
 import type { GroceryItem, SuggestionCandidate } from '../src/features/nutrition/types/cookbook';
@@ -91,6 +91,11 @@ const txt = groceryText(items, 'text');
 const mdText = groceryText(items, 'markdown');
 check('text share', txt.includes('2 cups spinach') && txt.includes('Produce') && !txt.includes('- [ ]'), txt);
 check('markdown share', mdText.includes('- [ ] 2 cups spinach') && mdText.includes('- [x] 12 eggs') && mdText.startsWith('# Grocery list'), mdText);
+const csv = groceryCSV(items);
+const csvLines = csv.split('\n');
+check('csv header', csvLines[0] === 'aisle,item,quantity,unit,checked,source', csvLines[0]);
+check('csv row in aisle order', csvLines[1] === 'Produce,spinach,2,cup,no,' && csvLines[2] === 'Dairy & eggs,eggs,12,,yes,', J(csvLines));
+check('csv quotes a comma in a name', groceryCSV([{ ...items[0], name: 'spinach, baby' }]).split('\n')[1] === 'Produce,"spinach, baby",2,cup,no,', groceryCSV([{ ...items[0], name: 'spinach, baby' }]));
 
 // Suggestions
 const Z: Nutrients = { calories: 0, protein: 0, carbs: 0, fat: 0, fiberSoluble: 0, fiberInsoluble: 0, micros: {} };
