@@ -345,6 +345,12 @@ export interface NutritionState {
   pasteAliases: Record<string, Record<string, string>>;
   setPasteAlias: (profileID: string, alias: string, key: string) => void;
   removePasteAlias: (profileID: string, alias: string) => void;
+  /** Values the person corrected on review rows, applied to matching lines on later pastes. */
+  corrections: CorrectionMemory[];
+  /** Records a correction. Conflicting rules are quarantined; outliers and unit-family mismatches are refused. */
+  rememberCorrection: (input: Omit<CorrectionMemory, 'id' | 'createdAt' | 'updatedAt' | 'uses'>) => { ok: boolean; reason?: 'unit-family' | 'outlier' | 'invalid'; quarantined?: boolean };
+  removeCorrection: (id: string) => void;
+  clearCorrections: (profileID: string) => void;
   setTargets: (profileID: string, targets: Targets) => void;
   customMicros: CustomMicro[];
   addCustomMicro: (profileID: string, label: string, unit: string) => string;
@@ -387,8 +393,32 @@ export interface TargetsDraft {
   presetID: string;
 }
 
+/** Where a correction was made: pasted text, a scanned label, a drink review, or a hand-mapped line. */
+export type CorrectionSource = 'paste' | 'scan' | 'drink' | 'manual' | 'file';
+
+/** One value the person changed on a review row, kept so the same line reads right next time. */
+export interface CorrectionMemory {
+  id: string;
+  /** The line as pasted or scanned, before normalization. */
+  rawSnippet: string;
+  parsedValue: number;
+  parsedUnit: string;
+  editedValue: number;
+  editedUnit: string;
+  /** The metric key the correction applies to (macro or micro). */
+  canonicalKey: string;
+  sourceType: CorrectionSource;
+  profileID: string;
+  createdAt: string;
+  updatedAt: string;
+  uses: number;
+  /** A rule that conflicts with another or looks wrong is kept but never applied. */
+  quarantined?: boolean;
+  quarantineReason?: 'ambiguous' | 'outlier' | 'unit-family';
+}
+
 /** The unified add sheet: what is being added and how. */
 export type EntryKind = 'food' | 'drink';
-export type EntryMethod = 'paste' | 'scan' | 'file' | 'quick' | 'saved' | 'recipe' | 'manual';
+export type EntryMethod = 'paste' | 'scan' | 'file' | 'quick' | 'saved' | 'recipe' | 'manual' | 'recent';
 /** Saved Library filter chips: the fixed ones, or a category id. */
 export type LibraryFilter = 'all' | 'food' | 'drinks' | 'recent' | string;

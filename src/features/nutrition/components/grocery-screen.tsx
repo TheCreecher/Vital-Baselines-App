@@ -1,5 +1,7 @@
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Keyboard, Share, Text, View } from 'react-native';
+import { Alert, Keyboard, Share, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Presets } from 'react-native-pulsar';
 
@@ -17,7 +19,7 @@ import { OverlayFrame, OverlayHeader } from '@/features/nutrition/components/ove
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import { useNutritionUIStore } from '@/features/nutrition/store/nutrition-ui-store';
 import type { GroceryItem } from '@/features/nutrition/types/cookbook';
-import { AISLE_ORDER, aisleOf, groceryLine, groceryText } from '@/features/nutrition/utils/cook/grocery';
+import { AISLE_ORDER, aisleOf, groceryCSV, groceryLine, groceryText } from '@/features/nutrition/utils/cook/grocery';
 import { groceryFromPlans } from '@/features/nutrition/utils/cook/grocery-from-plans';
 import { parseIngredientLine } from '@/features/nutrition/utils/cook/ingredient-line';
 import { confirmDelete } from '@/lib/confirm';
@@ -89,6 +91,20 @@ function GroceryBody({ onClose }: { onClose: () => void }) {
     void Share.share({ message: groceryText(items, style, `Grocery list · ${profile.name}`) });
   };
 
+  const shareCSV = async () => {
+    const ok = await Sharing.isAvailableAsync();
+    if (!ok) {
+      Alert.alert('Sharing is not available here', 'This phone cannot open the share menu for a CSV file.');
+      return;
+    }
+    const f = new File(Paths.cache, `grocery-list-${dayKey(new Date())}.csv`);
+    if (f.exists) f.delete();
+    f.create();
+    f.write(groceryCSV(items));
+    Presets.System.notificationSuccess();
+    await Sharing.shareAsync(f.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: f.name });
+  };
+
   const removeItem = (g: GroceryItem) =>
     confirmDelete({ title: 'Remove this item?', message: `${groceryLine(g)} is removed from the list.`, confirmLabel: 'Remove', onConfirm: () => deleteGrocery(g.id) });
 
@@ -154,6 +170,7 @@ function GroceryBody({ onClose }: { onClose: () => void }) {
               <MintButton className="flex-1" label="Share as text" icon="share-variant" variant="ghost" onPress={() => share('text')} />
               <MintButton className="flex-1" label="Share Markdown" icon="language-markdown-outline" variant="ghost" onPress={() => share('markdown')} />
             </View>
+            <MintButton label="Share CSV" sublabel="One row per item, for a spreadsheet" icon="table-arrow-down" variant="ghost" onPress={() => void shareCSV()} />
             <Text className="text-xs text-dim">Sharing opens your phone's share menu; nothing is sent unless you pick an app. Long press an item to remove it.</Text>
             <MintButton
               label={`Clear ${checkedCount} checked`}

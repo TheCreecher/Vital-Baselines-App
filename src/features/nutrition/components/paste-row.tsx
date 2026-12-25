@@ -16,10 +16,13 @@ type PasteRowProps = {
   onToggleExcluded?: (id: string) => void;
   onToggleDV?: (id: string) => void;
   onPickForm?: (id: string, form: string) => void;
+  /** This value was prefilled from a remembered correction. */
+  remembered?: boolean;
+  onUndoRemembered?: () => void;
 };
 
 /** One metric read from the paste: editable value, its unit, how it was read, and the line it came from. */
-export function PasteRow({ row, review, onEdit, onToggleExcluded, onToggleDV, onPickForm }: PasteRowProps) {
+export function PasteRow({ row, review, onEdit, onToggleExcluded, onToggleDV, onPickForm, remembered, onUndoRemembered }: PasteRowProps) {
   const base = rowBaseValue(row, review);
   const excluded = !!review.excluded[row.id];
   const dvOnly = row.badges.includes('dvOnly');
@@ -39,7 +42,8 @@ export function PasteRow({ row, review, onEdit, onToggleExcluded, onToggleDV, on
               <ParseBadge key={b} badge={b} />
             ))}
             {converting ? <ParseBadge badge="converted" label="converted from %DV" /> : null}
-            {review.edits[row.id] !== undefined ? <ParseBadge badge="inferred" label="edited" /> : null}
+            {remembered ? <ParseBadge badge="inferred" label="remembered correction" /> : null}
+            {!remembered && review.edits[row.id] !== undefined ? <ParseBadge badge="inferred" label="edited" /> : null}
           </View>
         </View>
         {row.derived ? (
@@ -62,6 +66,11 @@ export function PasteRow({ row, review, onEdit, onToggleExcluded, onToggleDV, on
           Logged at × {trimNumber(review.multiplier, 2)}: {trimNumber(scaled, 2)} {row.unit}
         </Text>
       )}
+      {remembered ? (
+        <View className="flex-row flex-wrap gap-2">
+          <Chip label="Undo remembered correction" tone="indigo" onPress={() => onUndoRemembered?.()} />
+        </View>
+      ) : null}
       {row.forms && row.rawIU ? (
         <View className="gap-1.5">
           <Text className="text-xs text-muted">IU depends on the form. Which one is on the label?</Text>

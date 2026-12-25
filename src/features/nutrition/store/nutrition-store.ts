@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Meal, NetCarbRule, Nutrients, NutritionState, SavedMeal, Targets } from '@/features/nutrition/types/nutrition';
+import type { CorrectionMemory, Meal, NetCarbRule, Nutrients, NutritionState, SavedMeal, Targets } from '@/features/nutrition/types/nutrition';
+import { normalizeSnippet, validateCorrection } from '@/features/nutrition/utils/correction-memory';
 import { POLYOL_KEYS } from '@/features/nutrition/utils/metric-catalog';
 import { drinksCategoryID, migrateNutrition, normalizeOrder } from '@/features/nutrition/utils/nutrition-migrate';
 import { computeNetCarbs, DEFAULT_NET_CARB_RULE, fiberOf, sugarAlcoholTotal } from '@/features/nutrition/utils/net-carbs';
@@ -259,6 +260,37 @@ export const useNutritionStore = create<NutritionState>()(
         const { [alias.toLowerCase().trim()]: _gone, ...rest } = all[profileID] ?? {};
         set({ pasteAliases: { ...all, [profileID]: rest } });
       },
+      corrections: [],
+      rememberCorrection: (input) => {
+        const check = validateCorrection(input);
+        if (!check.ok) return { ok: false, reason: check.reason };
+        const now = new Date().toISOString();
+        const list = get().corrections ?? [];
+        const snippet = normalizeSnippet(input.rawSnippet);
+        const same = list.find(
+          (c) => c.profileID === input.profileID && c.sourceType === input.sourceType && c.canonicalKey === input.canonicalKey && normalizeSnippet(c.rawSnippet) === snippet,
+        );
+        if (same && same.editedValue === input.editedValue && same.editedUnit === input.editedUnit) {
+          set({ corrections: list.map((c) => (c.id === same.id ? { ...c, uses: c.uses + 1, updatedAt: now, quarantined: undefined, quarantineReason: undefined } : c)) });
+          return { ok: true };
+        }
+        if (same) {
+          // Two different corrections for the same line: keep both, apply neither until the person decides.
+          const next: CorrectionMemory = { ...input, id: uid('cr'), createdAt: now, updatedAt: now, uses: 1, quarantined: true, quarantineReason: 'ambiguous' };
+          set({
+            corrections: [
+              ...list.map((c) => (c.id === same.id ? { ...c, quarantined: true, quarantineReason: 'ambiguous' as const, updatedAt: now } : c)),
+              next,
+            ],
+          });
+          return { ok: true, quarantined: true };
+        }
+        const next: CorrectionMemory = { ...input, id: uid('cr'), createdAt: now, updatedAt: now, uses: 1 };
+        set({ corrections: [...list, next] });
+        return { ok: true };
+      },
+      removeCorrection: (id) => set({ corrections: (get().corrections ?? []).filter((c) => c.id !== id) }),
+      clearCorrections: (profileID) => set({ corrections: (get().corrections ?? []).filter((c) => c.profileID !== profileID) }),
       setTargets: (profileID, targets) => set({ targets: { ...get().targets, [profileID]: targets } }),
       customMicros: [],
       addCustomMicro: (profileID, label, unit) => {
@@ -275,7 +307,7 @@ export const useNutritionStore = create<NutritionState>()(
     {
       name: 'vl-nutrition',
       storage: createJSONStorage(() => sqliteStorage),
-      version: 3,
+      version: 4,
       // Runs on launch and on every restored backup. Adds the new fields; never changes a logged value.
       migrate: (persisted, from) => migrateNutrition(persisted, from, profileIDsOnDisk()) as unknown as NutritionState,
     },

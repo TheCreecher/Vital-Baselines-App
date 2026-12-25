@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import { Chip } from '@/components/chip';
@@ -8,14 +8,16 @@ import { MintButton } from '@/components/mint-button';
 import { Sheet } from '@/components/sheet';
 import { DrinkDayPreview } from '@/features/nutrition/components/drink-day-preview';
 import { DrinkFields } from '@/features/nutrition/components/drink-fields';
+import { NutrientFields } from '@/features/nutrition/components/nutrient-fields';
 import { TimeShortcuts } from '@/features/nutrition/components/time-shortcuts';
 import { infoFrom } from '@/features/nutrition/hooks/use-drink-review';
+import { useNutrientForm } from '@/features/nutrition/hooks/use-nutrient-form';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { DrinkDraft, DrinkInfo, Meal, Nutrients, SavedMeal, VolumeUnit } from '@/features/nutrition/types/nutrition';
 import { DRINK_SLOT, fromOz, ML_PER_OZ, guessKind, kindDef, waterPortion, withAlcoholEstimate } from '@/features/nutrition/utils/drinks';
 import { useActiveProfile } from '@/features/profile/store/profile-store';
 import { confirmDelete } from '@/lib/confirm';
-import { parseNumber, trimNumber } from '@/lib/units';
+import { trimNumber } from '@/lib/units';
 import { savePreset as savePresetPrompt } from '@/features/nutrition/utils/save-preset';
 
 type DrinkSheetProps = {
@@ -30,30 +32,6 @@ type DrinkSheetProps = {
 };
 
 const ZERO: Nutrients = { calories: 0, protein: 0, carbs: 0, fiberSoluble: 0, fiberInsoluble: 0, fat: 0, micros: {} };
-
-/** The values a drink sheet edits; everything else on the entry is kept as it was. */
-const FIELDS = [
-  { key: 'calories', label: 'Calories', unit: 'kcal' },
-  { key: 'carbs', label: 'Total carbs', unit: 'g' },
-  { key: 'total_sugar', label: 'Total sugars', unit: 'g' },
-  { key: 'added_sugar', label: 'Added sugars', unit: 'g' },
-  { key: 'sodium', label: 'Sodium', unit: 'mg' },
-  { key: 'potassium', label: 'Potassium', unit: 'mg' },
-  { key: 'caffeine', label: 'Caffeine', unit: 'mg' },
-  { key: 'alcohol', label: 'Alcohol', unit: 'g' },
-] as const;
-
-type FieldKey = (typeof FIELDS)[number]['key'];
-const PAIRS = [0, 2, 4, 6].map((i) => FIELDS.slice(i, i + 2));
-
-function valuesOf(n: Nutrients): Record<FieldKey, string> {
-  const get = (k: FieldKey) => {
-    const v = k === 'calories' ? n.calories : k === 'carbs' ? n.carbs : n.micros[k];
-    if (v === undefined || ((k === 'calories' || k === 'carbs') && v === 0)) return '';
-    return trimNumber(v, 1);
-  };
-  return Object.fromEntries(FIELDS.map((f) => [f.key, get(f.key)])) as Record<FieldKey, string>;
-}
 
 function draftOf(name: string, d: DrinkInfo | undefined, unit: VolumeUnit): DrinkDraft {
   const kind = d?.kind ?? guessKind(name);
@@ -71,32 +49,22 @@ function DrinkSheetBody({ onClose, profileID, meal, defaultAt, savedDrinks, rece
   const addMeal = useNutritionStore((s) => s.addMeal);
   const updateMeal = useNutritionStore((s) => s.updateMeal);
   const deleteMeal = useNutritionStore((s) => s.deleteMeal);
-  const [base, setBase] = useState<Nutrients>(meal ?? ZERO);
   const [name, setName] = useState(meal?.name ?? '');
   const [draft, setDraft] = useState<DrinkDraft>(() => draftOf(meal?.name ?? '', meal?.drink, unit));
-  const [values, setValues] = useState(() => valuesOf(meal ?? ZERO));
+  const nf = useNutrientForm(meal ?? ZERO);
   const [at, setAt] = useState(meal ? new Date(meal.eatenAt) : defaultAt);
   const [asPreset, setAsPreset] = useState(false);
   const [kindTouched, setKindTouched] = useState(meal !== undefined);
 
   const { info } = infoFrom(draft, 1);
-  const typed = (k: FieldKey) => parseNumber(values[k]);
-  const micros = { ...base.micros };
-  for (const f of FIELDS) {
-    if (f.key === 'calories' || f.key === 'carbs') continue;
-    const v = typed(f.key);
-    if (v === undefined) delete micros[f.key];
-    else micros[f.key] = v;
-  }
-  const typedNutrients: Nutrients = { ...base, calories: typed('calories') ?? 0, carbs: typed('carbs') ?? 0, micros };
+  const typedNutrients = nf.build();
   const { nutrients, estimated } = withAlcoholEstimate(typedNutrients, info);
   const canSave = name.trim() !== '' && (info.volumeOz > 0 || nutrients.calories > 0);
 
   const useTemplate = (t: { name: string; nutrients: Nutrients; drink?: DrinkInfo }) => {
     Presets.System.selection();
     setName(t.name);
-    setBase(t.nutrients);
-    setValues(valuesOf(t.nutrients));
+    nf.reset(t.nutrients);
     setDraft(draftOf(t.name, t.drink, unit));
     setKindTouched(true);
   };
@@ -109,6 +77,7 @@ function DrinkSheetBody({ onClose, profileID, meal, defaultAt, savedDrinks, rece
   };
 
   const save = () => {
+    Keyboard.dismiss();
     const entry = {
       ...nutrients,
       profileID,
@@ -168,23 +137,8 @@ function DrinkSheetBody({ onClose, profileID, meal, defaultAt, savedDrinks, rece
         }}
       />
       <Text className="text-xs font-semibold uppercase text-muted">Label values (optional)</Text>
-      {PAIRS.map((pair) => (
-        <View key={pair[0].key} className="flex-row gap-2">
-          {pair.map((f) => (
-          <View key={f.key} className="flex-1">
-            <FieldInput
-              label={f.label}
-              value={values[f.key]}
-              onChangeText={(v) => setValues({ ...values, [f.key]: v })}
-              placeholder={f.key === 'alcohol' && estimated ? `≈ ${trimNumber(nutrients.micros.alcohol ?? 0, 1)}` : '—'}
-              unit={f.unit}
-              numeric
-            />
-          </View>
-          ))}
-        </View>
-      ))}
-      {estimated ? <Text className="text-xs text-muted">Alcohol grams estimated from volume × ABV × 0.789 g/mL. Type a value to use the label's instead.</Text> : null}
+      <NutrientFields nf={nf} />
+      {estimated ? <Text className="text-xs text-muted">Alcohol grams estimated from volume × ABV × 0.789 g/mL: ≈ {trimNumber(nutrients.micros.alcohol ?? 0, 1)} g. Enter a value under Drinks › Alcohol to use the label's instead.</Text> : null}
       <TimeShortcuts label="Drank" value={at} onChange={setAt} />
       <DrinkDayPreview profileID={profileID} at={at} addOz={info.volumeOz} addWaterOz={waterPortion(info)} excludeMealID={meal?.id} />
       <Chip label={asPreset ? 'Saving as a preset too' : 'Also save as a preset'} tone="mint" selected={asPreset} onPress={() => setAsPreset(!asPreset)} />

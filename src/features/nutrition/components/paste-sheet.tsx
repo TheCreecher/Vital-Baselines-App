@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 
 import { FieldInput } from '@/components/field-input';
 import { MintButton } from '@/components/mint-button';
@@ -45,6 +45,7 @@ function PasteSheetBody({ onClose, onRead, initial = '', variant = 'food' }: Pas
 
   // Pasted JSON is turned into one block per row here, so the review shows each row on its own.
   const read = () => {
+    Keyboard.dismiss();
     if (!looksLikeJSON(text)) return onRead(text);
     const got = readImport('', text);
     setFileNote(got.note);

@@ -132,6 +132,7 @@ export default function NutritionScreen() {
     if (method === "file") return void openFile();
     if (method === "paste") return setPanel("paste");
     if (method === "quick") return setPanel(drink ? "drink" : "quick");
+    if (method === "recent") return setPanel("recent");
     if (method === "saved") {
       setLibraryFilter(drink ? "drinks" : "food");
       return setPanel("library");
@@ -216,22 +217,6 @@ export default function NutritionScreen() {
           onEdit={() => setPanel("targets")}
           onRule={() => setPanel("rule")}
           onMetrics={() => setPanel("tiers")}
-        />
-      </View>
-      <View className="flex-row gap-2">
-        <MintButton
-          label="Quick log"
-          icon="lightning-bolt"
-          variant="ghost"
-          onPress={() => setPanel("quick")}
-          className="flex-1"
-        />
-        <MintButton
-          label="Repeat recent"
-          icon="history"
-          variant="ghost"
-          onPress={() => setPanel("recent")}
-          className="flex-1"
         />
       </View>
       {s.slotViews.map((v, i) => {

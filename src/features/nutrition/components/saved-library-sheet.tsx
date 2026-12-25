@@ -13,6 +13,7 @@ import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
 import { Palette } from '@/constants/theme';
 import { DayBadge } from '@/features/day/components/day-badge';
+import { FOOD_LIBRARY, type FoodLibraryItem } from '@/features/nutrition/data/food-library';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { LibraryFilter, SavedMeal } from '@/features/nutrition/types/nutrition';
 import { logPreset } from '@/features/nutrition/utils/log-preset';
@@ -69,10 +70,18 @@ function Library({ onClose, profileID, initialFilter = 'all', dayKey, todayKey, 
       if (filter === 'drinks') return !!s.drink;
       if (filter === 'recent') return recentIDs.has(s.id);
       if (filter === 'all') return true;
+      if (filter === 'common') return false;
       return s.categoryIDs?.includes(filter) ?? false;
     })
     .filter((s) => (q ? s.name.toLowerCase().includes(q) : true))
     .sort((a, b) => (filter === 'recent' ? (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') : a.name.localeCompare(b.name)));
+  const common = FOOD_LIBRARY.filter((f) => {
+    if (filter === 'drinks') return f.category === 'Drinks';
+    if (filter === 'food') return f.category !== 'Drinks';
+    if (filter === 'recent') return false;
+    if (filter === 'common' || filter === 'all') return true;
+    return false;
+  }).filter((f) => (q ? f.name.toLowerCase().includes(q) : true));
   const editing = saved.find((s) => s.id === editingID) ?? null;
 
   const log = (s: SavedMeal) => {
@@ -80,6 +89,18 @@ function Library({ onClose, profileID, initialFilter = 'all', dayKey, todayKey, 
     Presets.System.notificationSuccess();
     const where = s.drink ? 'the Drinks Tracker' : (slotName ?? 'the day');
     setLogged({ key: Date.now(), text: `Logged ${s.name} to ${where}.` });
+  };
+
+  const logCommon = (f: FoodLibraryItem) => {
+    logPreset({ ...f.nutrients, id: f.id, profileID, name: f.name }, slotID, foodAt());
+    Presets.System.notificationSuccess();
+    setLogged({ key: Date.now(), text: `Logged ${f.name} to ${slotName ?? 'the day'}.` });
+  };
+
+  const saveCommon = (f: FoodLibraryItem) => {
+    useNutritionStore.getState().addSaved({ ...f.nutrients, profileID, name: f.name }, 'keep');
+    Presets.System.notificationSuccess();
+    setLogged({ key: Date.now(), text: `Saved ${f.name} to your library.` });
   };
 
   if (editing) return <PresetEditor saved={editing} onDone={() => setEditingID(null)} onAdjust={() => onAdjust(editing)} />;
@@ -99,6 +120,7 @@ function Library({ onClose, profileID, initialFilter = 'all', dayKey, todayKey, 
         <Chip label="Food" selected={filter === 'food'} onPress={() => setFilter('food')} />
         <Chip label="Drinks" selected={filter === 'drinks'} onPress={() => setFilter('drinks')} />
         <Chip label="Recent" selected={filter === 'recent'} onPress={() => setFilter('recent')} />
+        <Chip label="Common foods" tone="mint" selected={filter === 'common'} onPress={() => setFilter('common')} />
         {cats
           .filter((c) => c.name !== 'Drinks')
           .map((c) => (
@@ -112,17 +134,35 @@ function Library({ onClose, profileID, initialFilter = 'all', dayKey, todayKey, 
           <Text className="flex-1 text-sm text-foreground">{logged.text}</Text>
         </Animated.View>
       ) : null}
-      {shown.length === 0 ? (
+      {shown.length === 0 && common.length === 0 ? (
         <Text className="text-sm text-muted">
           {saved.length === 0 ? 'Nothing saved yet. Save a food or drink from any review or entry sheet and it appears here.' : 'No saved items match.'}
         </Text>
-      ) : (
+      ) : null}
+      {shown.length > 0 ? (
         <Card list>
           {shown.map((s) => (
             <ListRow key={s.id} title={s.name} subtitle={summary(s)} onPress={() => log(s)} onLongPress={() => setEditingID(s.id)} />
           ))}
         </Card>
-      )}
+      ) : null}
+      {common.length > 0 ? (
+        <View className="gap-2">
+          <Text className="text-xs font-semibold uppercase tracking-wider text-muted">Common foods · one serving</Text>
+          <Card list>
+            {common.map((f) => (
+              <ListRow
+                key={f.id}
+                title={f.name}
+                subtitle={`${Math.round(f.nutrients.calories)} cal · ${Math.round(f.nutrients.protein)}P ${Math.round(f.nutrients.carbs)}C ${Math.round(f.nutrients.fat)}F`}
+                onPress={() => logCommon(f)}
+                onLongPress={() => saveCommon(f)}
+              />
+            ))}
+          </Card>
+          <Text className="text-xs text-dim">Tap to log one serving. Hold to save it to your library.</Text>
+        </View>
+      ) : null}
     </Sheet>
   );
 }

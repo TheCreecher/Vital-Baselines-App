@@ -8,7 +8,7 @@ import { ReleaseStatusList } from "@/components/site/release-status-list";
 import { IOS_TIMING, STORES_TIMING, SUPPORT_EMAIL } from "@/lib/copy";
 
 export const metadata: Metadata = {
-  title: "Get the App",
+  title: "Get the Alpha",
   description: "Download the Vital Baselines Android .apk alpha, see how to install it, and see when iOS and the app stores arrive.",
 };
 
@@ -50,7 +50,7 @@ export default function AlphaPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-14 px-5 py-16 sm:py-20">
       <header className="flex flex-col gap-4">
-        <span className="font-mono text-xs uppercase tracking-[0.2em] text-sub">Get the App</span>
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-sub">Get the Alpha</span>
         <h1 className="font-display text-5xl font-bold">Get Vital Baselines.</h1>
         <p className="text-lg leading-relaxed text-muted-foreground">
           On Android, install the alpha today directly from an .apk file. The iOS .ipa is coming {IOS_TIMING.toLowerCase()}, and Google Play and App Store alpha releases are planned for {STORES_TIMING}.

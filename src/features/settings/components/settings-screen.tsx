@@ -22,6 +22,7 @@ import { Palette } from '@/constants/theme';
 import { useLabsStore } from '@/features/labs/store/labs-store';
 import { useLogStore } from '@/features/log/store/log-store';
 import { MICROS, useNutritionStore } from '@/features/nutrition/store/nutrition-store';
+import { metricLabel } from '@/features/nutrition/utils/correction-memory';
 import { usePrefsStore } from '@/features/prefs/store/prefs-store';
 import { applyPurposeOn } from '@/features/settings/utils/purpose-effects';
 import { ensureProfileID, useActiveProfile, useProfileStore } from '@/features/profile/store/profile-store';
@@ -33,6 +34,7 @@ import { diagnosticText } from '@/features/settings/utils/diagnostics';
 import { cn } from '@/lib/cn';
 import { confirmDelete } from '@/lib/confirm';
 import { toggleAppLock } from '@/lib/lock';
+import { trimNumber } from '@/lib/units';
 
 type Category = 'Suggestion' | 'Update' | 'Bug fix';
 const CATEGORIES: Category[] = ['Suggestion', 'Update', 'Bug fix'];
@@ -207,6 +209,8 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
           </Card>
         </Section>
 
+        <CorrectionMemorySection />
+
         <SampleDataSection />
 
         <Section title="Feedback">
@@ -247,6 +251,61 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
 }
 
 const isSample = (r: { id: string }) => r.id.startsWith('seed-');
+
+/** Corrections remembered from review edits: what will be applied to matching lines next time. */
+function CorrectionMemorySection() {
+  const profile = useActiveProfile();
+  const all = useNutritionStore((st) => st.corrections ?? []);
+  const removeCorrection = useNutritionStore((st) => st.removeCorrection);
+  const clearCorrections = useNutritionStore((st) => st.clearCorrections);
+  const mine = all.filter((c) => c.profileID === profile.id);
+  const active = mine.filter((c) => !c.quarantined).length;
+  const quarantined = mine.length - active;
+
+  const clear = () =>
+    confirmDelete({
+      title: 'Clear correction memory?',
+      message: 'Values you corrected on review rows will no longer be applied to matching lines. Nothing already logged changes.',
+      confirmLabel: 'Clear',
+      onConfirm: () => clearCorrections(profile.id),
+    });
+
+  return (
+    <Section title="Correction memory">
+      <Card className="gap-3">
+        <Text className="text-sm text-muted">
+          {mine.length === 0
+            ? 'When you change a value on a review row, the app can remember it and apply it to the same line next time. Nothing is remembered yet.'
+            : `${active} correction${active === 1 ? '' : 's'} remembered for ${profile.name}${quarantined > 0 ? `, ${quarantined} set aside because they conflict` : ''}. Hold a row to delete it.`}
+        </Text>
+        {mine.length > 0 ? (
+          <Card list>
+            {mine.slice(0, 8).map((c) => (
+              <ListRow
+                key={c.id}
+                title={`${metricLabel(c.canonicalKey)}: ${trimNumber(c.parsedValue, 2)} → ${trimNumber(c.editedValue, 2)} ${c.editedUnit}`}
+                subtitle={`${c.quarantined ? 'Set aside · ' : ''}“${c.rawSnippet.trim()}”`}
+                onLongPress={() =>
+                  confirmDelete({
+                    title: 'Delete this correction?',
+                    message: 'Matching lines will read as they did before.',
+                    onConfirm: () => removeCorrection(c.id),
+                  })
+                }
+              />
+            ))}
+          </Card>
+        ) : null}
+        {mine.length > 0 ? (
+          <Pressable accessibilityRole="button" onPress={clear} className="flex-row items-center justify-center gap-2 rounded-full border border-rose py-3.5">
+            <Icon name="delete-outline" size={18} color={Palette.rose} />
+            <Text className="text-base font-medium text-rose">Clear correction memory</Text>
+          </Pressable>
+        ) : null}
+      </Card>
+    </Section>
+  );
+}
 
 /** Opt-in demo rows for trying the charts. Never loaded on its own; every row is removable. */
 function SampleDataSection() {

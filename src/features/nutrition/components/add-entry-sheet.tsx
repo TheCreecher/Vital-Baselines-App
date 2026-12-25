@@ -50,6 +50,7 @@ export function AddEntrySheet({ open, onClose, kind, onKind, onPick, onGuide, da
         {drink ? null : (
           <ListRow title="Quick log" subtitle="Calories and macros only" left={<IconBadge icon="lightning-bolt" tint="amber" size="sm" />} onPress={() => onPick('quick')} />
         )}
+        <ListRow title="Repeat recent" subtitle="Log a meal or drink you had before" left={<IconBadge icon="history" tint="sky" size="sm" />} onPress={() => onPick('recent')} />
         <ListRow
           title="Saved Library"
           subtitle={savedCount > 0 ? `${savedCount} saved ${drink ? 'drink' : 'food'}${savedCount === 1 ? '' : 's'}, one tap to log` : `No saved ${drink ? 'drinks' : 'foods'} yet`}

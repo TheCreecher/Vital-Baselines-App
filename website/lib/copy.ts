@@ -14,7 +14,7 @@ export const APP_LOCK =
 
 export const NAV = [
   { href: "/", label: "Home" },
-  { href: "/alpha", label: "Get the App" },
+  { href: "/alpha", label: "Get the Alpha" },
   { href: "/support", label: "Support" },
   { href: "/privacy", label: "Privacy & Terms" },
 ] as const;

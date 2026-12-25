@@ -480,6 +480,52 @@ check('Multi tabs: almonds calories', near(sumOf(tsv.items[1]?.text ?? '', 'calo
 check('Multi: one food stays one', splitItems('Eggs (2 large): 140 kcal, 12 g protein, 10 g fat', index).items.length === 0);
 check('Multi: one named block stays one', splitItems('Oatmeal\nCalories 150\nProtein 5 g', index).items.length === 0);
 
+// 1. A one-line summary with a serving weight in parentheses beside the energy.
+const sandwich = parseText(
+  'Sandwich (226g, 1 sandwich): 590 cal, 18g protein, 73g carbs, 2g fiber, 6g sugar, 3g added sugar, 25g fat, 12g sat fat, 0g trans fat, 50mg cholesterol, 1170mg sodium, 400mg potassium, 300mg calcium, 5.1mg iron, 0mcg vitamin d',
+  index,
+);
+expect('Sandwich', sandwich, [
+  { key: 'calories', value: 590 },
+  { key: 'protein', value: 18 },
+  { key: 'carbs', value: 73 },
+  { key: 'fiberTotal', value: 2 },
+  { key: 'total_sugar', value: 6 },
+  { key: 'added_sugar', value: 3 },
+  { key: 'fat', value: 25 },
+  { key: 'sat_fat', value: 12 },
+  { key: 'trans_fat', value: 0 },
+  { key: 'cholesterol', value: 50 },
+  { key: 'sodium', value: 1170 },
+  { key: 'potassium', value: 400 },
+  { key: 'calcium', value: 300 },
+  { key: 'iron', value: 5.1 },
+  { key: 'vitamin_d', value: 0 },
+]);
+check('Sandwich: no unmatched lines', sandwich.unmatched.length === 0, JSON.stringify(sandwich.unmatched));
+check('Sandwich: serving grams', sandwich.serving.grams === 226, JSON.stringify(sandwich.serving));
+check('Sandwich: serving label', sandwich.serving.label === '1 sandwich', JSON.stringify(sandwich.serving));
+
+// 2. A prefix before the food name is not part of the name.
+const prefixed = parseText('Item: Greek yogurt, 150 cal, 15g protein, 8g carbs, 4g fat', index);
+expect('Prefix', prefixed, [
+  { key: 'calories', value: 150 },
+  { key: 'protein', value: 15 },
+  { key: 'carbs', value: 8 },
+  { key: 'fat', value: 4 },
+]);
+check('Prefix: no unmatched lines', prefixed.unmatched.length === 0, JSON.stringify(prefixed.unmatched));
+
+// 3. A comma-separated header line names its columns.
+const commaHeader = parseText('Per serving, per 100 g\nCalories 250 120\nProtein 10 g 5 g', index);
+check('Comma header: two columns', commaHeader.columns.length === 2, JSON.stringify(commaHeader.columns));
+expect('Comma header', commaHeader, [
+  { key: 'calories', value: 250, column: 'serving' },
+  { key: 'calories', value: 120, column: 'per100' },
+  { key: 'protein', value: 10, column: 'serving' },
+  { key: 'protein', value: 5, column: 'per100' },
+]);
+
 for (const text of singles) {
   const split = splitItems(text, index);
   check(`Single stays single: ${text.slice(0, 40).replace(/\n/g, ' / ')}`, split.items.length === 0, split.items.map((i) => i.name).join(' | '));

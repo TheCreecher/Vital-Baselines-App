@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import { Chip } from '@/components/chip';
@@ -44,6 +44,7 @@ function QuickLogBody({ open, onClose, profileID, slots, slotID, defaultAt }: Qu
   };
 
   const save = () => {
+    Keyboard.dismiss();
     if (calories === undefined) return;
     const now = new Date().toISOString();
     addMeal({

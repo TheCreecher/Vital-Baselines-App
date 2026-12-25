@@ -10,14 +10,16 @@ import { Sheet } from '@/components/sheet';
 import { CeilingPreview } from '@/features/nutrition/components/ceiling-preview';
 import { DrinkDayPreview } from '@/features/nutrition/components/drink-day-preview';
 import { DrinkFields } from '@/features/nutrition/components/drink-fields';
+import { NutrientFields } from '@/features/nutrition/components/nutrient-fields';
 import { PasteConflict } from '@/features/nutrition/components/paste-conflict';
 import { PasteRow } from '@/features/nutrition/components/paste-row';
 import { ServingMultiplier } from '@/features/nutrition/components/serving-multiplier';
 import { TimeShortcuts } from '@/features/nutrition/components/time-shortcuts';
 import { type DrinkLive, useDrinkReview } from '@/features/nutrition/hooks/use-drink-review';
 import { aliasIndexFor } from '@/features/nutrition/hooks/use-multi-paste-review';
+import { useNutrientForm } from '@/features/nutrition/hooks/use-nutrient-form';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
-import type { RecipeIngredient, VolumeUnit } from '@/features/nutrition/types/nutrition';
+import type { Nutrients, RecipeIngredient, VolumeUnit } from '@/features/nutrition/types/nutrition';
 import { combineDrinks, DRINK_SLOT, waterPortion } from '@/features/nutrition/utils/drinks';
 import { drinkIndex } from '@/features/nutrition/utils/drinks';
 import type { AliasIndex } from '@/features/nutrition/utils/parse/aliases';
@@ -74,7 +76,7 @@ type BodyProps = DrinkReviewSheetProps & { index: AliasIndex; items: SplitItem[]
 function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultAt, onAddToRecipe, index, items, totals, canSwitch, asOne, onSwitch }: BodyProps) {
   const profile = useActiveProfile();
   const unit: VolumeUnit = profile.units.fluid === 'oz' ? 'oz' : 'ml';
-  const r = useDrinkReview(items, index, unit);
+  const r = useDrinkReview(items, index, unit, profileID, 'drink');
   const addMeal = useNutritionStore((s) => s.addMeal);
   const [at, setAt] = useState(defaultAt);
   const [combinedName, setCombinedName] = useState('');
@@ -92,6 +94,7 @@ function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultA
   const noVolume = r.chosen.filter((it) => it.info.volumeOz <= 0).length;
 
   const logSeparate = () => {
+    r.recordCorrections();
     const now = new Date().toISOString();
     r.chosen.forEach((it, i) => {
       const s = it.result.serving;
@@ -114,6 +117,7 @@ function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultA
   };
 
   const logCombined = () => {
+    r.recordCorrections();
     const now = new Date().toISOString();
     addMeal({
       ...c,
@@ -134,6 +138,7 @@ function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultA
 
   const addIngredients = () => {
     if (!onAddToRecipe) return;
+    r.recordCorrections();
     onAddToRecipe(
       r.chosen.map((it, i) => ({
         ...it.nutrients,
@@ -199,6 +204,7 @@ function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultA
           onToggleDV={(rowID) => r.toggleDV(it.id, rowID)}
           onPickForm={(rowID, form) => r.pickForm(it.id, rowID, form)}
           onPickConflict={(key, rowID) => r.pickConflict(it.id, key, rowID)}
+          onManual={(n) => r.setManual(it.id, n)}
         />
       ))}
 
@@ -250,8 +256,11 @@ function DrinkReviewBody({ source, onClose, onBack, onSaved, profileID, defaultA
   );
 }
 
-function drinkLine(n: { carbs: number; micros: Record<string, number> }): string {
-  const parts = [`${trimNumber(n.carbs, 1)} g carbs`];
+function drinkLine(n: { protein: number; carbs: number; fat: number; micros: Record<string, number> }): string {
+  const parts: string[] = [];
+  if (n.protein > 0) parts.push(`${trimNumber(n.protein, 1)} g protein`);
+  parts.push(`${trimNumber(n.carbs, 1)} g carbs`);
+  if (n.fat > 0) parts.push(`${trimNumber(n.fat, 1)} g fat`);
   const m = n.micros;
   if (m.total_sugar !== undefined) parts.push(`${trimNumber(m.total_sugar, 1)} g sugars`);
   if (m.added_sugar !== undefined) parts.push(`${trimNumber(m.added_sugar, 1)} g added`);
@@ -260,6 +269,28 @@ function drinkLine(n: { carbs: number; micros: Record<string, number> }): string
   if (m.caffeine !== undefined) parts.push(`${Math.round(m.caffeine)} mg caffeine`);
   if (m.alcohol !== undefined) parts.push(`${trimNumber(m.alcohol, 1)} g alcohol`);
   return parts.join(' · ');
+}
+
+/** Full nutrient fields for a drink card, opened with "Type values". Typed values replace the parsed ones. */
+function DrinkManualFields({ item, onChange }: { item: DrinkLive; onChange: (nutrients: Nutrients | undefined) => void }) {
+  const nf = useNutrientForm(item.manual ?? item.out.nutrients, onChange);
+  return (
+    <View className="gap-3">
+      <NutrientFields nf={nf} />
+      {item.manual !== undefined ? (
+        <View className="flex-row flex-wrap gap-2">
+          <Chip
+            label="Back to parsed values"
+            tone="indigo"
+            onPress={() => {
+              nf.reset(item.out.nutrients);
+              onChange(undefined);
+            }}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 type DrinkItemCardProps = {
@@ -276,10 +307,12 @@ type DrinkItemCardProps = {
   onToggleDV: (rowID: string) => void;
   onPickForm: (rowID: string, form: string) => void;
   onPickConflict: (key: string, rowID: string) => void;
+  onManual: (nutrients: Nutrients | undefined) => void;
 };
 
-function DrinkItemCard({ item, position, total, placeholder, onName, onToggleIncluded, onMultiplier, onDraft, onEdit, onToggleExcluded, onToggleDV, onPickForm, onPickConflict }: DrinkItemCardProps) {
+function DrinkItemCard({ item, position, total, placeholder, onName, onToggleIncluded, onMultiplier, onDraft, onEdit, onToggleExcluded, onToggleDV, onPickForm, onPickConflict, onManual }: DrinkItemCardProps) {
   const [open, setOpen] = useState(total === 1);
+  const [typing, setTyping] = useState(false);
   const { count } = item.out;
   const printed = item.result.rows.filter((row) => !row.derived);
   const plain = printed.filter((row) => !row.badges.includes('conflict'));
@@ -306,16 +339,22 @@ function DrinkItemCard({ item, position, total, placeholder, onName, onToggleInc
           <ServingMultiplier serving={item.result.serving} value={m} onChange={onMultiplier} label="Servings / containers" />
           <View className="gap-0.5 rounded-xl bg-inset px-3 py-2.5">
             <Text className="text-sm font-semibold text-foreground">
-              {trimNumber(item.info.volumeOz, 1)} fl oz · {count === 0 ? 'no label values' : `${Math.round(nu.calories)} cal`}
+              {trimNumber(item.info.volumeOz, 1)} fl oz · {count === 0 && item.manual === undefined ? 'no label values' : `${Math.round(nu.calories)} cal`}
             </Text>
-            {count === 0 && nu.micros.alcohol === undefined ? null : <Text className="text-xs text-muted">{drinkLine(nu)}</Text>}
+            {count === 0 && item.manual === undefined && nu.micros.alcohol === undefined ? null : <Text className="text-xs text-muted">{drinkLine(nu)}</Text>}
             {item.alcoholEstimated ? <Text className="text-xs text-muted">Alcohol grams estimated from volume × ABV.</Text> : null}
           </View>
           {count > 0 ? (
             <View className="flex-row flex-wrap gap-2">
               <Chip label={open ? 'Hide values' : `Check ${count} value${count === 1 ? '' : 's'}`} tone="indigo" selected={open} onPress={() => setOpen(!open)} />
+              <Chip label={typing ? 'Done typing' : 'Type values'} tone="mint" selected={typing} onPress={() => setTyping(!typing)} />
             </View>
-          ) : null}
+          ) : (
+            <View className="flex-row flex-wrap gap-2">
+              <Chip label={typing ? 'Done typing' : 'Type values'} tone="mint" selected={typing} onPress={() => setTyping(!typing)} />
+            </View>
+          )}
+          {typing ? <DrinkManualFields item={item} onChange={onManual} /> : null}
           {item.result.unmatched.length > 0 ? (
             <Text className="text-xs text-amber">
               {plural(item.result.unmatched.length, 'line', 'lines')} not matched for this drink and left out. Edit the text to read {item.result.unmatched.length === 1 ? 'it' : 'them'}, or type the values in Log a drink.

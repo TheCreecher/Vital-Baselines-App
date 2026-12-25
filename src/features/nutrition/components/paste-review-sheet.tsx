@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import { Card } from '@/components/card';
@@ -74,7 +74,7 @@ function ReviewBody({
   foods,
   onSplit,
 }: PasteReviewSheetProps & { text: string; foods: number; onSplit: () => void }) {
-  const r = usePasteReview(text, profileID);
+  const r = usePasteReview(text, profileID, source === 'ocr' ? 'scan' : 'paste');
   const addMeal = useNutritionStore((s) => s.addMeal);
   const fallback = source === 'ocr' ? 'Scanned food' : 'Pasted food';
   const [name, setName] = useState(r.result.serving.label ? `${fallback} (${r.result.serving.label})` : fallback);
@@ -90,6 +90,8 @@ function ReviewBody({
   const done = onSaved ?? onClose;
 
   const log = () => {
+    Keyboard.dismiss();
+    r.recordCorrections();
     const now = new Date().toISOString();
     const s = r.result.serving;
     addMeal({
@@ -109,7 +111,9 @@ function ReviewBody({
   };
 
   const asIngredient = () => {
+    Keyboard.dismiss();
     if (!onAddToRecipe) return;
+    r.recordCorrections();
     const s = r.result.serving;
     const plain = label === fallback && s.label ? s.label : label;
     onAddToRecipe([
@@ -220,6 +224,8 @@ function ReviewBody({
                 onToggleExcluded={r.toggleExcluded}
                 onToggleDV={r.toggleDV}
                 onPickForm={r.pickForm}
+                remembered={r.rememberedIDs[row.id] !== undefined}
+                onUndoRemembered={() => r.undoRemembered(row.id)}
               />
             ))}
           </Card>
@@ -244,7 +250,19 @@ function ReviewBody({
           <Text className="text-xs font-semibold uppercase text-amber">Not matched · {r.unmatched.length}</Text>
           <Card list>
             {r.unmatched.map((u) => (
-              <PasteUnmatched key={u.id} line={u} targets={r.targets} onMap={r.mapLine} />
+              <PasteUnmatched
+                key={u.id}
+                line={u}
+                targets={r.targets}
+                onMap={r.mapLine}
+                onServing={r.servingLine}
+                onIgnore={r.ignoreLine}
+                remembered={r.rememberedFor(u)}
+                onUseRemembered={() => {
+                  const c = r.rememberedFor(u);
+                  return c ? r.useRemembered(u, c) : false;
+                }}
+              />
             ))}
           </Card>
         </View>

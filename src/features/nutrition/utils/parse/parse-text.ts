@@ -10,7 +10,7 @@ import {
   symbolAtStart,
 } from '@/features/nutrition/utils/parse/aliases';
 import { type CleanLine, cleanLine, normalizeText, splitSegments } from '@/features/nutrition/utils/parse/normalize';
-import { mergeServing, parseServingLine, servingFromHeader } from '@/features/nutrition/utils/parse/serving';
+import { mergeServing, parseServingLine, servingFromHeader, servingFromParen } from '@/features/nutrition/utils/parse/serving';
 import {
   canonUnit,
   FDA_DV,
@@ -338,7 +338,7 @@ function classifyColumn(piece: string): { kind: ColumnKind; label: string; grams
 
 function headerPieces(cl: CleanLine): { piece: string; cell?: number }[] {
   if (cl.aligned) return cl.cells.map((piece, cell) => ({ piece, cell }));
-  return cl.cells.flatMap((c) => c.split(/\s+\/\s+(?=(?:%|per\b|pour\b|par\b))|\s+(?=(?:per|pour|par)\s)|\s+(?=%\s*(?:dv|ri|daily|nrv|vq|valeur))/i)).map((piece) => ({ piece }));
+  return cl.cells.flatMap((c) => c.split(/\s+\/\s+(?=(?:%|per\b|pour\b|par\b))|\s+(?=(?:per|pour|par)\s)|\s+(?=%\s*(?:dv|ri|daily|nrv|vq|valeur))|\s*,\s*(?=(?:per|pour|par|amount|%)\b)/i)).map((piece) => ({ piece }));
 }
 
 /** A column header line, or undefined when the line holds nutrients. */
@@ -507,6 +507,20 @@ export function parseText(raw: string, index: AliasIndex): ParseResult {
           continue;
         }
       }
+      // "Sandwich (226g, 1 sandwich): 590 cal": a serving weight beside the energy is serving info, not a nutrient.
+      if (loose.length > 0) {
+        const energy = loose.filter((a) => isEnergy(a.unit));
+        const parens = [...seg.matchAll(/\([^()]*\)/g)].map((m) => ({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
+        const rest = loose.filter((a) => !isEnergy(a.unit) && a.unit !== '%');
+        const servingOnly = rest.every((a) => a.unit === 'g' || a.unit === 'ml' || (a.unit === undefined && within(a.start, parens)));
+        if (energy.length > 0 && servingOnly) {
+          const paren = servingFromParen(seg);
+          if (paren) serving = mergeServing(serving, paren);
+          const energyText = `Calories ${energy.map((a) => `${a.value} ${a.unit ?? 'kcal'}`).join(' ')}`;
+          matched += pushDrafts(draftsFromSegment(energyText, ctx).drafts, cl.raw);
+          continue;
+        }
+      }
       leftovers.push(seg);
     }
     if (matched > 0 && leftovers.every((l) => !/\d/.test(l))) continue;
@@ -590,25 +604,38 @@ function mergeEnergyLine(energy: Amount[], rows: ParsedRow[], kjRows: Set<string
   return true;
 }
 
-/** "Map to…": reads an unmatched line as the metric the user picked. */
-export function parseLineAs(line: string, key: string, index: AliasIndex, columns: ParseColumn[]): ParsedRow | undefined {
+/** "Map to…": reads an unmatched line as the metric the user picked, with an optional value/unit override. */
+export function parseLineAs(
+  line: string,
+  key: string,
+  index: AliasIndex,
+  columns: ParseColumn[],
+  override?: { value: number; unit?: PrintedUnit },
+): ParsedRow | undefined {
   const t = index.targets.find((x) => x.key === key);
   if (!t) return undefined;
   const text = stripIgnored(fixLine(line));
   const amounts = findAmounts(text, []);
-  if (amounts.length === 0) return undefined;
+  if (amounts.length === 0 && override === undefined) return undefined;
   const cols = valueColumns(columns);
   const byCol: Record<string, Amount[]> = {};
-  slotsOf(key, amounts.filter((a) => a.unit !== '%')).forEach((s, i) => {
+  const chosen: Amount[] = override ? [{ value: override.value, unit: override.unit, start: 0, end: 0, alt: false }] : amounts.filter((a) => a.unit !== '%');
+  slotsOf(key, chosen).forEach((s, i) => {
     const c = cols[i];
     if (c) byCol[c.id] = s;
   });
-  const pcts = amounts.filter((a) => a.unit === '%').map((a) => a.value);
+  const pcts = override ? [] : amounts.filter((a) => a.unit === '%').map((a) => a.value);
   const built = buildRow({ key, cols: byCol, pcts, parenUnits: [], seg: text, inferred: false }, line, t);
   return built.row;
 }
 
 const fixLine = (line: string) => cleanLine(line)?.text ?? line;
+
+/** The first amount on a line, offered as the starting value when mapping it by hand. */
+export function firstAmountOf(line: string): { value: number; unit?: PrintedUnit } | undefined {
+  const a = findAmounts(stripIgnored(fixLine(line)), [])[0];
+  return a ? { value: a.value, unit: a.unit } : undefined;
+}
 
 /** The words of a line before its first amount, as an alias to remember ("Fish oil 1000 mg" → "fish oil"). */
 export function labelTextOf(line: string): string {

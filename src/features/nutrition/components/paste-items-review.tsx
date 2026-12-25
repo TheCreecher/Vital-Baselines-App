@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { Presets } from 'react-native-pulsar';
 
 import { Chip } from '@/components/chip';
@@ -39,7 +39,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Review for a paste that lists several foods: each food keeps its own values, then log them apart or as one meal. */
 export function PasteItemsReview({ split, index, source, onClose, onBack, onSaved, onReadAsOne, profileID, slots, slotID, defaultAt, mode, onAddToRecipe }: PasteItemsReviewProps) {
-  const r = useMultiPasteReview(split.items, index);
+  const r = useMultiPasteReview(split.items, index, { profileID, sourceType: source === 'ocr' ? 'scan' : 'paste' });
   const addMeal = useNutritionStore((s) => s.addMeal);
   const [slot, setSlot] = useState(slotID ?? slots[0]?.id ?? '');
   const [at, setAt] = useState(defaultAt);
@@ -54,6 +54,8 @@ export function PasteItemsReview({ split, index, source, onClose, onBack, onSave
   const c = r.combined;
 
   const logSeparate = () => {
+    Keyboard.dismiss();
+    r.recordCorrections();
     const now = new Date().toISOString();
     r.chosen.forEach((it, i) => {
       const s = it.result.serving;
@@ -75,6 +77,8 @@ export function PasteItemsReview({ split, index, source, onClose, onBack, onSave
   };
 
   const logCombined = () => {
+    Keyboard.dismiss();
+    r.recordCorrections();
     const now = new Date().toISOString();
     addMeal({
       ...c,
@@ -93,7 +97,9 @@ export function PasteItemsReview({ split, index, source, onClose, onBack, onSave
   };
 
   const addIngredients = () => {
+    Keyboard.dismiss();
     if (!onAddToRecipe) return;
+    r.recordCorrections();
     onAddToRecipe(
       r.chosen.map((it, i) => {
         const s = it.result.serving;

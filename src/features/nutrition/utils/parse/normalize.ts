@@ -79,7 +79,7 @@ export function cleanLine(raw: string): CleanLine | null {
     : fixed.trim().split(/\s{2,}/);
   const cells = rawCells.map(stripDecor).filter((c) => aligned || c !== '');
   const joined = cells.filter((c) => c !== '').join(' ');
-  let text = stripDecor(joined);
+  let text = stripDecor(joined).replace(/^(?:item|name|food|drink|product)\s*:\s*/i, '');
   let sub = plusSub;
   if (SUB_PREFIX.test(text)) {
     sub = true;

@@ -125,3 +125,18 @@ function rank(aisle: string): number {
   const i = AISLE_ORDER.indexOf(aisle);
   return i < 0 ? AISLE_ORDER.length : i;
 }
+
+const csvCell = (v: string | number) => {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** The list as CSV, one row per item, in aisle order. */
+export function groceryCSV(items: GroceryItem[]): string {
+  const rows: (string | number)[][] = [['aisle', 'item', 'quantity', 'unit', 'checked', 'source']];
+  const sorted = [...items].sort((a, b) => rank(a.aisle ?? 'Other') - rank(b.aisle ?? 'Other') || (a.aisle ?? 'Other').localeCompare(b.aisle ?? 'Other'));
+  for (const i of sorted) {
+    rows.push([i.aisle ?? 'Other', i.name, i.quantity ?? '', i.unit ?? '', i.checked ? 'yes' : 'no', i.sourceLabel ?? '']);
+  }
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+}

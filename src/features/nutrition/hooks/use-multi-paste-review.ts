@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNutritionStore } from '@/features/nutrition/store/nutrition-store';
 import type { MealFlag, Nutrients } from '@/features/nutrition/types/nutrition';
 import type { ParseResult, ReviewState } from '@/features/nutrition/types/parse';
+import { type CorrectionCtx, correctionsFromReview, rememberedEdits } from '@/features/nutrition/utils/correction-memory';
 import { type AliasIndex, buildAliasIndex } from '@/features/nutrition/utils/parse/aliases';
 import { assemble, initialReview, type Assembled } from '@/features/nutrition/utils/parse/parse-result';
 import { parseText } from '@/features/nutrition/utils/parse/parse-text';
@@ -40,13 +41,16 @@ export function addNutrients(list: Nutrients[]): Nutrients {
 }
 
 /** Several foods read from one paste: each keeps its own rows, serving count and include toggle. */
-export function useMultiPasteReview(split: SplitItem[], index: AliasIndex) {
-  const [items, setItems] = useState<ReviewItem[]>(() =>
-    split.map((s, i) => {
+export function useMultiPasteReview(split: SplitItem[], index: AliasIndex, ctx?: CorrectionCtx) {
+  const rememberCorrection = useNutritionStore((s) => s.rememberCorrection);
+  const [items, setItems] = useState<ReviewItem[]>(() => {
+    const list = useNutritionStore.getState().corrections ?? [];
+    return split.map((s, i) => {
       const result = parseText(s.text, index);
-      return { id: `item${i}`, name: s.name, included: true, result, review: initialReview(result) };
-    }),
-  );
+      const remembered = ctx ? rememberedEdits(result, list, ctx) : { edits: {}, ids: {} };
+      return { id: `item${i}`, name: s.name, included: true, result, review: { ...initialReview(result), edits: remembered.edits } };
+    });
+  });
 
   const patch = (id: string, change: (item: ReviewItem) => ReviewItem) => setItems((list) => list.map((it) => (it.id === id ? change(it) : it)));
   const patchReview = (id: string, change: (r: ReviewState) => ReviewState) => patch(id, (it) => ({ ...it, review: change(it.review) }));
@@ -62,7 +66,14 @@ export function useMultiPasteReview(split: SplitItem[], index: AliasIndex) {
   const combined = addNutrients(chosen.map((it) => it.out.nutrients));
   const combinedFlags = [...new Set(chosen.flatMap((it) => it.out.flags))] as MealFlag[];
 
+  /** Save the corrections made on any card before the meal is logged. */
+  const recordCorrections = () => {
+    if (!ctx) return;
+    for (const it of items) for (const input of correctionsFromReview(it.result, it.review, ctx)) rememberCorrection(input);
+  };
+
   return {
+    recordCorrections,
     items: live,
     chosen,
     combined,

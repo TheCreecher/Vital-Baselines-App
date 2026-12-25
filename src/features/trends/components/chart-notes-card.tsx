@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { DateField } from '@/components/date-field';
@@ -24,6 +24,7 @@ export function ChartNotesCard({ notes, onAdd, onRemove }: ChartNotesCardProps) 
   const [label, setLabel] = useState('');
   const canAdd = label.trim().length > 0;
   const add = () => {
+    Keyboard.dismiss();
     if (!canAdd) return;
     onAdd(dayKey(date), label);
     setLabel('');

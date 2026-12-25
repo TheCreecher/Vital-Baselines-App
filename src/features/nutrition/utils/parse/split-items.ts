@@ -29,6 +29,7 @@ const LETTERS = /[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/;
 
 const tidyName = (s: string) =>
   s
+    .replace(/^(?:item|name|food|drink|product)\s*:\s*/i, '')
     .replace(/^\d+[.)]\s+/, '')
     .replace(/^[\s,;:|=-]+|[\s,;:|=–—-]+$/g, '')
     .replace(/\s+/g, ' ')

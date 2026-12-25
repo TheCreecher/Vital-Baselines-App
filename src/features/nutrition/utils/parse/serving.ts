@@ -69,6 +69,24 @@ export function servingFromHeader(text: string): ServingParse | undefined {
   return { label, ...servingAmounts(label) };
 }
 
+/**
+ * Serving info written in parentheses after a food name: "Sandwich (226g, 1 sandwich)".
+ * The weight is the grams; the rest ("1 sandwich") is the label.
+ */
+export function servingFromParen(text: string): ServingParse | undefined {
+  const m = text.match(/\(([^()]*\d[^()]*)\)/);
+  if (!m) return undefined;
+  const inner = m[1].trim();
+  const amounts = servingAmounts(inner);
+  if (amounts.grams === undefined && amounts.ml === undefined) return undefined;
+  const label = inner
+    .split(/\s*,\s*/)
+    .filter((p) => !/^\d+(?:\.\d+)?\s*(?:g|grams?|gr|ml)\b/i.test(p.trim()))
+    .join(', ')
+    .trim();
+  return { label: label === '' ? undefined : label, ...amounts };
+}
+
 export function mergeServing(a: ServingParse, b: ServingParse | undefined): ServingParse {
   if (!b) return a;
   return {
