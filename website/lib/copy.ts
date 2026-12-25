@@ -1,8 +1,8 @@
 export const SUPPORT_EMAIL = "support@vitalbaselines.com";
 export const NEWSLETTER_EMAIL = "newsletter@vitalbaselines.com";
-export const APK_VERSION: string = "v0.12.0-alpha";
+export const APK_VERSION: string = "v0.13.0-alpha";
 /** The newest .apk actually uploaded to GitHub Releases. File names changed at v0.10.3, so APK_URL is the exact link. */
-export const DOWNLOAD_VERSION: string = "v0.12.0-alpha";
+export const DOWNLOAD_VERSION: string = "v0.13.0-alpha";
 export const APK_URL = "https://github.com/TheCreecher/Vital-Baselines-App/releases/download/v0.10.3-alpha/VitalBaselines_v0.10.3-alpha.apk";
 /** Planned store timing, shown on Get the App. */
 export const IOS_TIMING = "Late December 2026 to January 2027";

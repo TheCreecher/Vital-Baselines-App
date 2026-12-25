@@ -41,7 +41,7 @@ export function ReleasePanel() {
     setMsg(null);
     try {
       const version = draft.release_version.trim();
-      if (!version) throw new Error("Enter the newest version, like v0.12.0-alpha.");
+      if (!version) throw new Error("Enter the newest version, like v0.13.0-alpha.");
       const clean: Partial<ReleaseConfig> = {
         release_version: version,
         brand_logo_url: imageUrl(draft.brand_logo_url, "The brand logo"),
@@ -70,7 +70,7 @@ export function ReleasePanel() {
       <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
         <h2 className="font-display text-xl font-semibold">Release</h2>
         <Field label="Newest version" hint="Shown in the version badges across the site.">
-          <TextInput value={draft.release_version} onChange={(v) => set("release_version", v)} placeholder="v0.12.0-alpha" />
+          <TextInput value={draft.release_version} onChange={(v) => set("release_version", v)} placeholder="v0.13.0-alpha" />
         </Field>
       </section>
 

@@ -2,18 +2,18 @@
   "expo": {
     "name": "Vital Baselines",
     "slug": "expo-base",
-    "version": "0.12.0-alpha",
+    "version": "0.13.0-alpha",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "expobase",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "buildNumber": "1200"
+      "buildNumber": "1300"
     },
     "android": {
       "package": "app.newly.preview",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 1200
+      "versionCode": 1300
     },
     "web": {
       "output": "single",

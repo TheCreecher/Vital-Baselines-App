@@ -17,6 +17,29 @@ interface Release {
 
 const releases: Release[] = [
   {
+    version: "v0.13.0-alpha",
+    from: "v0.12.0",
+    date: "Dec 25, 2026",
+    title: "Log hubs, swelling check-ins, and a bigger food library.",
+    groups: [
+      {
+        heading: "Log tab",
+        items: [
+          "Quick Record is grouped into category hubs, with Daily Launch and Recent Entries still one tap away.",
+          "New Edema & Swelling check-in: record 2 to 5 checks a day with location, left and right ankle and calf circumference, optional 0 to 4 ratings, elevation notes and free text.",
+          "The swelling form carries a permanent note that it is an informational record only, and it never labels a reading as normal or abnormal.",
+        ],
+      },
+      {
+        heading: "Food library",
+        items: [
+          "The built-in library is split into everyday foods, drinks and supplements, McDonald's and Perkins, with filter chips, chain search and source notes.",
+          "Log any library item at 0.5x, 1x, 1.5x, 2x or a custom multiplier, with a ceiling preview before saving.",
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.12.0-alpha",
     from: "v0.10.3",
     date: "Dec 25, 2026",
