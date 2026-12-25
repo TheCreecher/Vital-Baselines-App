@@ -17,6 +17,31 @@ interface Release {
 
 const releases: Release[] = [
   {
+    version: "v0.12.0-alpha",
+    from: "v0.10.3",
+    date: "Dec 25, 2026",
+    title: "Medical and labs, organized as printed.",
+    groups: [
+      {
+        heading: "Lab reports",
+        items: [
+          "Results, printed reference ranges, qualitative results such as Nonreactive, and printed flags (H, L, A, ★) are recorded exactly as they appear on your report.",
+          "Facility, ordering clinician, and the collected date and time printed on the report can be saved with each test.",
+          "Scan a printed lab report with your phone camera: the text is read on the phone (Apple Vision on iPhone, Google ML Kit on Android), and the photo is deleted when the text is handed to review or the screen closes.",
+          "The app's comparison with the printed range is labeled separately from the report's own flag. Nothing is diagnosed or interpreted.",
+          "A multi-column warning appears when pasted text holds more than one result per line.",
+        ],
+      },
+      {
+        heading: "Fixes",
+        items: [
+          "Scanning a lab report now opens the import review automatically with the scanned text loaded.",
+          "The import review no longer reloads the scanned text on unrelated screen updates.",
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.10.3-alpha",
     from: "v0.8.5",
     date: "Dec 13, 2026",

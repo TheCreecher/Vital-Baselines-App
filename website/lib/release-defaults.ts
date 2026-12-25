@@ -35,7 +35,7 @@ export function channelURL(config: ReleaseConfig, channel: ReleaseChannel): stri
   return "";
 }
 
-/** Normalizes a version for display: "0.10.3" and "v0.10.3" both read "v0.10.3". */
+/** Normalizes a version for display: "0.12.0" and "v0.12.0" both read "v0.12.0". */
 export function displayVersion(v: string): string {
   const t = v.trim();
   if (!t) return APK_VERSION;

@@ -56,7 +56,6 @@ export function useLabsScreen() {
   const [medFilter, setMedFilter] = useState<MedFilter>('all');
   const mentalOn = useSettingsStore((s) => s.purposes.includes('mental'));
   const [condOpen, setCondOpen] = useState(true);
-  const [importOpen, setImportOpen] = useState(false);
 
   const sel = useSelection();
   const views: PanelView[] = PANELS.filter((panel) => sel.isOn(`panel:${panel.id}`)).map((panel) => {
@@ -120,8 +119,6 @@ export function useLabsScreen() {
     setCondMode,
     condOpen,
     setCondOpen,
-    importOpen,
-    setImportOpen,
     topics: topics.filter((t) => t.profileID === profile.id),
   };
 }

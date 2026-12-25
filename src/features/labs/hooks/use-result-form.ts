@@ -4,7 +4,7 @@ import { useSelectedDay } from '@/features/day/hooks/use-selected-day';
 import { Presets } from 'react-native-pulsar';
 
 import { markersFor, useLabsStore } from '@/features/labs/store/labs-store';
-import type { LabResult, MarkerDef, PanelID, RefRange } from '@/features/labs/types/labs';
+import type { LabFlag, LabResult, MarkerDef, PanelID, RefRange } from '@/features/labs/types/labs';
 import { MARKERS, panelByID } from '@/features/labs/utils/lab-catalog';
 import { markerSpec } from '@/features/labs/utils/lab-display';
 import { parseRange } from '@/features/labs/utils/lab-import/parse-range';
@@ -96,9 +96,11 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
   const [text, setText] = useState<Record<string, string>>(initText);
   const [printed, setPrinted] = useState<Record<string, string>>(initPrinted);
   const [qualitative, setQualitative] = useState<Record<string, string>>(initQualitative);
+  const [flags, setFlags] = useState<Record<string, LabFlag>>({ ...(original?.flags ?? {}) });
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [touchedRefs, setTouchedRefs] = useState<Set<string>>(new Set());
   const [touchedQual, setTouchedQual] = useState<Set<string>>(new Set());
+  const [touchedFlags, setTouchedFlags] = useState<Set<string>>(new Set());
   const [extras, setExtras] = useState<string[]>(() =>
     [...Object.keys(original?.values ?? {}), ...Object.keys(original?.textValues ?? {})].filter((k) => !panelMarkers.some((mk) => mk.key === k)),
   );
@@ -124,6 +126,13 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
     setQualitative({ ...qualitative, [key]: t });
     setTouchedQual(new Set(touchedQual).add(key));
   };
+  const setFlag = (key: string, flag: LabFlag) => {
+    const next = { ...flags };
+    if (next[key] === flag) delete next[key];
+    else next[key] = flag;
+    setFlags(next);
+    setTouchedFlags(new Set(touchedFlags).add(key));
+  };
   const addExtra = (key: string) => {
     setExtras([...extras, key]);
     setPicking(false);
@@ -142,6 +151,7 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
     const values: Record<string, number> = { ...(base?.values ?? {}) };
     const textValues: Record<string, string> = { ...(base?.textValues ?? {}) };
     const refs: Record<string, RefRange> = { ...(base?.refs ?? {}) };
+    const outFlags: Record<string, LabFlag> = { ...(base?.flags ?? {}) };
     for (const mk of markers) {
       const spec = markerSpec(mk, units);
       const n = parseNumber(text[mk.key] ?? '');
@@ -155,8 +165,13 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
       if (ref && hasResult) refs[mk.key] = ref;
       if (!ref && (!base || touchedRefs.has(mk.key))) delete refs[mk.key];
       if (!hasResult) delete refs[mk.key];
+      if (touchedFlags.has(mk.key)) {
+        if (flags[mk.key] !== undefined) outFlags[mk.key] = flags[mk.key];
+        else delete outFlags[mk.key];
+      }
+      if (!hasResult) delete outFlags[mk.key];
     }
-    return { values, textValues, refs };
+    return { values, textValues, refs, flags: outFlags };
   };
 
   const filled = [...panelMarkers, ...extraMarkers].some(
@@ -217,6 +232,7 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
         ...shared,
         values: main.values,
         textValues: Object.keys(main.textValues).length > 0 ? main.textValues : undefined,
+        flags: Object.keys(main.flags).length > 0 ? main.flags : undefined,
         refs: Object.keys(main.refs).length > 0 ? main.refs : undefined,
         fastingHours: Number.isFinite(fh) ? fh : undefined,
         labName: lab !== '' ? lab : undefined,
@@ -241,6 +257,7 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
         ...textField(main.textValues),
         source: 'manual',
         ...shared,
+        ...(Object.keys(main.flags).length > 0 ? { flags: main.flags } : {}),
         ...(Object.keys(main.refs).length > 0 ? { refs: main.refs } : {}),
         ...(Number.isFinite(fh) ? { fastingHours: fh } : {}),
         ...(memo !== '' ? { note: memo } : {}),
@@ -254,6 +271,7 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
         ...textField(g.textValues),
         source: 'manual',
         ...shared,
+        ...(Object.keys(g.flags).length > 0 ? { flags: g.flags } : {}),
         ...(Object.keys(g.refs).length > 0 ? { refs: g.refs } : {}),
         ...(Number.isFinite(fh) ? { fastingHours: fh } : {}),
       });
@@ -288,9 +306,11 @@ export function useResultForm(panelID: PanelID, editID: string | null | undefine
     text,
     printed,
     qualitative,
+    flags,
     setValue,
     setPrintedValue,
     setQualitativeValue,
+    setFlag,
     showExpanded,
     setShowExpanded,
     picking,

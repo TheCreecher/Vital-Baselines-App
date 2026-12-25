@@ -62,6 +62,9 @@ export default function LabsScreen() {
   const [topicsOpen, setTopicsOpen] = useState(false);
   const sel = useSelection();
   const openScan = useLabsUIStore((st) => st.openScan);
+  const importOpen = useLabsUIStore((st) => st.importOpen);
+  const openImport = useLabsUIStore((st) => st.openImport);
+  const closeImport = useLabsUIStore((st) => st.closeImport);
   const mindVisible = useSectionVisible('mind');
   // Selections saved before the Condition tags pick existed don't list it, so a tracked mind metric shows it too.
   const showTags = s.mentalOn && (sel.isOn('mind:tags') || mindVisible);
@@ -105,7 +108,7 @@ export default function LabsScreen() {
               </Pressable>
             ) : null}
           </View>
-          <AddLink label="Import lab report" icon="file-import-outline" onPress={() => s.setImportOpen(true)} />
+          <AddLink label="Import lab report" icon="file-import-outline" onPress={openImport} />
           <AddLink label="Scan lab report" icon="camera-outline" onPress={openScan} />
         </Card>
 
@@ -174,7 +177,7 @@ export default function LabsScreen() {
       <MedSheet target={med} onClose={() => setMed(null)} />
       <ConditionSheet target={cond} onClose={() => setCond(null)} />
       <TopicsSheet open={topicsOpen} onClose={() => setTopicsOpen(false)} />
-      <ReviewImportSheet open={s.importOpen} onClose={() => s.setImportOpen(false)} />
+      <ReviewImportSheet open={importOpen} onClose={closeImport} />
     </>
   );
 }

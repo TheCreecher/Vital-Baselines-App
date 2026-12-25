@@ -148,7 +148,6 @@ function MarkerCard({ marker: mk, latest, prior, overrides, editing, onToggleEdi
   const units = useUnits();
   const r = readMarker(mk, latest, prior, overrides, units);
   const included = (mk.panels ?? []).map((p) => commonPanelByID(p)?.short).filter((x) => x !== undefined);
-  const hasResult = r.value !== undefined || r.textValue !== undefined;
   return (
     <View className="gap-1.5 rounded-2xl bg-inset p-3">
       <View className="flex-row items-center gap-2">

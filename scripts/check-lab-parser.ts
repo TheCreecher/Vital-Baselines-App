@@ -435,12 +435,14 @@ HIV-1/2 Antigen/Antibody Nonreactive Nonreactive
 Vitamin D, 25-Hydroxy <0.5 ng/mL 30-100
 eGFR >=60 mL/min/1.73
 Ferritin >100 ng/mL 15-150
+Vitamin B12 <=200 pg/mL 200-900
 Glucose 95 mg/dL 65-99 H`;
 const mr = parseLabText(meta, NOW);
 const rowOf = (name: string) => mr.rows.find((x) => x.name === name);
 check('meta: <0.5 keeps value and <', rowOf('Vitamin D, 25-Hydroxy')?.value === 0.5 && rowOf('Vitamin D, 25-Hydroxy')?.comparator === '<', JSON.stringify(rowOf('Vitamin D, 25-Hydroxy')));
 check('meta: >=60 keeps value and >=', rowOf('eGFR')?.value === 60 && rowOf('eGFR')?.comparator === '>=', JSON.stringify(rowOf('eGFR')));
 check('meta: >100 keeps value and >', rowOf('Ferritin')?.value === 100 && rowOf('Ferritin')?.comparator === '>', JSON.stringify(rowOf('Ferritin')));
+check('meta: <=200 keeps value and <=', rowOf('Vitamin B12')?.value === 200 && rowOf('Vitamin B12')?.comparator === '<=', JSON.stringify(rowOf('Vitamin B12')));
 check('meta: qualitative Nonreactive', rowOf('Hepatitis B Surface Antigen')?.textValue === 'Nonreactive' && rowOf('Hepatitis B Surface Antigen')?.value === undefined, JSON.stringify(rowOf('Hepatitis B Surface Antigen')));
 check('meta: qualitative second row', rowOf('HIV-1/2 Antigen/Antibody')?.textValue === 'Nonreactive', JSON.stringify(rowOf('HIV-1/2 Antigen/Antibody')));
 check('meta: printed flag kept', rowOf('Glucose')?.flag === 'H', JSON.stringify(rowOf('Glucose')));
@@ -448,7 +450,7 @@ check('meta: ordering clinician', mr.orderingClinician === 'A. Rivera, MD', Stri
 check('meta: collected date & time', mr.collectedAt === '11/14/2026 7:42 AM', String(mr.collectedAt));
 check('meta: facility name', mr.labName === 'CentraCare', String(mr.labName));
 
-for (const q of ['Negative', 'Positive', 'Trace', 'Not detected', 'Detected', 'Indeterminate', 'Pending']) {
+for (const q of ['Negative', 'Positive', 'Trace', 'Not detected', 'Detected', 'Indeterminate', 'Pending', 'Reactive', 'Nonreactive']) {
   const qr = parseLabText(`Urine Protein ${q}`, NOW);
   check(`qualitative: ${q}`, qr.rows[0]?.textValue === q && qr.rows[0]?.value === undefined, JSON.stringify(qr.rows[0]));
 }

@@ -1,6 +1,7 @@
 import { Switch, Text, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
+import { Chip } from '@/components/chip';
 import { DayBadge } from '@/features/day/components/day-badge';
 import { dayKey } from '@/lib/dates';
 import { FieldInput } from '@/components/field-input';
@@ -13,7 +14,7 @@ import { AddMarkerPicker } from '@/features/labs/components/add-marker-picker';
 import { LabRecordBanner } from '@/features/labs/components/lab-record-banner';
 import { aliasHint, useResultForm } from '@/features/labs/hooks/use-result-form';
 import { effectiveRange } from '@/features/labs/store/labs-store';
-import type { MarkerDef, PanelID } from '@/features/labs/types/labs';
+import type { LabFlag, MarkerDef, PanelID } from '@/features/labs/types/labs';
 import { GROUP_ORDER } from '@/features/labs/utils/lab-catalog';
 import { fmtRange, markerSpec } from '@/features/labs/utils/lab-display';
 
@@ -38,6 +39,8 @@ function grouped(markers: MarkerDef[]): { title?: string; list: MarkerDef[] }[] 
   return out.filter((g) => g.list.length > 0);
 }
 
+const FLAGS: LabFlag[] = ['H', 'L', 'A', '★'];
+
 function MarkerField({ mk, f }: { mk: MarkerDef; f: Form }) {
   const spec = markerSpec(mk, f.units);
   const hasValue = (f.text[mk.key] ?? '').trim() !== '' || (f.qualitative[mk.key] ?? '').trim() !== '';
@@ -54,13 +57,23 @@ function MarkerField({ mk, f }: { mk: MarkerDef; f: Form }) {
         placeholder="e.g. Nonreactive"
       />
       {hasValue ? (
-        <FieldInput
-          label="Printed reference range (optional)"
-          hint={`As shown on your report, in ${spec.label || 'the same units'}`}
-          value={f.printed[mk.key] ?? ''}
-          onChangeText={(t) => f.setPrintedValue(mk.key, t)}
-          placeholder="e.g. < 200 or 3.5–5.1"
-        />
+        <>
+          <View className="gap-1.5">
+            <Text className="text-xs text-muted">Report flag / marker (optional)</Text>
+            <View className="flex-row flex-wrap gap-2">
+              {FLAGS.map((flag) => (
+                <Chip key={flag} label={flag} selected={f.flags[mk.key] === flag} onPress={() => f.setFlag(mk.key, flag)} />
+              ))}
+            </View>
+          </View>
+          <FieldInput
+            label="Printed reference range (optional)"
+            hint={`As shown on your report, in ${spec.label || 'the same units'}`}
+            value={f.printed[mk.key] ?? ''}
+            onChangeText={(t) => f.setPrintedValue(mk.key, t)}
+            placeholder="e.g. < 200 or 3.5–5.1"
+          />
+        </>
       ) : null}
     </View>
   );

@@ -20,7 +20,9 @@ export function LabScanScreen() {
 
 function LabScanBody({ onClose }: { onClose: () => void }) {
   const flow = useLabScan((text) => {
-    useLabsUIStore.getState().setPendingImportText(text);
+    const st = useLabsUIStore.getState();
+    st.setPendingImportText(text);
+    st.openImport();
     onClose();
   });
 

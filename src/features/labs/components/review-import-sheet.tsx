@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Text, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
@@ -32,11 +32,16 @@ export function ReviewImportSheet({ open, onClose }: { open: boolean; onClose: (
   const pendingText = useLabsUIStore((st) => st.pendingImportText);
   const setPendingText = useLabsUIStore((st) => st.setPendingImportText);
   const [showSkipped, setShowSkipped] = useState(false);
+  const loadText = s.loadText;
+  const loadTextRef = useRef(loadText);
+  useEffect(() => {
+    loadTextRef.current = loadText;
+  });
   useEffect(() => {
     if (!open || pendingText === null) return;
-    s.loadText(pendingText);
+    loadTextRef.current(pendingText);
     setPendingText(null);
-  }, [open, pendingText, s, setPendingText]);
+  }, [open, pendingText, setPendingText]);
   const review = s.step === 'review';
   const saveLabel = `Save ${s.readyCount} ${s.readyCount === 1 ? 'result' : 'results'}`;
   const footer = review ? (

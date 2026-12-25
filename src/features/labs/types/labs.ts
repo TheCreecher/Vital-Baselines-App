@@ -35,6 +35,9 @@ export interface PanelDef {
   keyMarker: string;
 }
 
+/** The flag or marker printed beside a result ("H", "L", "A", "★"), copied as printed. */
+export type LabFlag = 'H' | 'L' | 'A' | '★';
+
 export interface LabResult {
   id: string;
   profileID: string;
@@ -47,7 +50,7 @@ export interface LabResult {
   /** Printed qualitative results ("Nonreactive", "Negative"), per marker. Numeric values stay in `values`. */
   textValues?: Record<string, string>;
   /** The flag or marker printed beside each result ("H", "L", "A", "★"), copied as printed. */
-  flags?: Record<string, 'H' | 'L' | 'A' | '★'>;
+  flags?: Record<string, LabFlag>;
   /** Results saved together from one imported report share this id. */
   reportID?: string;
   /** The laboratory or health system printed on the report. */
