@@ -23,7 +23,7 @@ export function useReportAvailability(): Record<ReportSection, boolean> {
   const any = (ids: SectionID[]) => ids.some((id) => sectionKeys(id, profile.id, customFields).some((k) => sel.isOn(k)));
   const keys = sel.keys;
   return {
-    body: any(['body']),
+    body: any(['body', 'edema']),
     sleep: sel.isOn('session:sleep') || any(['apnea', 'wearable']),
     fasting: sel.isOn('session:fasting') || keys.some((k) => k.startsWith('macro:')),
     meds: true,

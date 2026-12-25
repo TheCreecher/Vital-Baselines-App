@@ -33,6 +33,8 @@ export const useLogStore = create<LogState>()(
       celebratedStreak: {},
       measureCadence: {},
       setMeasureCadence: (profileID, c) => set({ measureCadence: { ...get().measureCadence, [profileID]: c } }),
+      edemaChecks: {},
+      setEdemaChecks: (profileID, n) => set({ edemaChecks: { ...get().edemaChecks, [profileID]: Math.min(5, Math.max(2, Math.round(n))) } }),
       nodeCadence: {},
       setNodeCadence: (profileID, familyID, c) => set({ nodeCadence: { ...get().nodeCadence, [`${profileID}:${familyID}`]: c } }),
       setDraftValue: (profileID, key, value) => {

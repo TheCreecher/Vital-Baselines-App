@@ -385,6 +385,7 @@ export function buildReportHTML(input: ReportInput): string {
     );
     parts.push(fieldTable('Vitals', fieldRows(sectionFields(['vitals']), entries, input)));
     parts.push(fieldTable('Body composition & tailor measurements', fieldRows(sectionFields(['body']), entries, input)));
+    parts.push(fieldTable('Edema & swelling', fieldRows(sectionFields(['edema']), entries, input)));
     parts.push(fieldTable('Energy & symptoms (1–5)', fieldRows(sectionFields(['energy']), entries, input)));
     parts.push(fieldTable('Training', fieldRows(sectionFields(['training']), entries, input)));
   }
@@ -541,6 +542,7 @@ export function buildCSV(input: ReportInput): string {
   const CSV_SECTION: Record<SectionID, boolean> = {
     vitals: on.body,
     body: on.body,
+    edema: on.body,
     training: on.body,
     energy: on.body,
     hydration: on.hydration,

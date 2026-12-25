@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Card } from '@/components/card';
+import { Chip } from '@/components/chip';
 import { Icon } from '@/components/icon-badge';
 import { Pressable } from '@/components/pressable';
 import { Sheet } from '@/components/sheet';
@@ -9,7 +11,7 @@ import { AddCustomMetric } from '@/features/log/components/add-custom-metric';
 import { FieldRow } from '@/features/log/components/field-row';
 import { MeasureCadenceCard } from '@/features/log/components/measure-cadence-card';
 import { PapSummaryCard } from '@/features/log/components/pap-summary-card';
-import { GroupedFields, RemoveCustom, Symmetry, TagChips, WaistHip } from '@/features/log/components/field-blocks';
+import { GroupedFields, RecordedDifference, RemoveCustom, Symmetry, TagChips, WaistHip } from '@/features/log/components/field-blocks';
 import { SaveEntryButton } from '@/features/log/components/save-entry-button';
 import { dayKey } from '@/lib/dates';
 import { DayBadge } from '@/features/day/components/day-badge';
@@ -46,6 +48,8 @@ function QuickLogForm({ form, onClose, onSave, onAddNode, onEditDailyForm, measu
   const customFields = useLogStore((s) => s.customFields);
   const now = useNow();
   const dailyKeys = useLogStore((s) => s.dailyForm?.[profile.id]);
+  const edemaChecks = useLogStore((s) => s.edemaChecks?.[profile.id] ?? 2);
+  const setEdemaChecks = useLogStore((s) => s.setEdemaChecks);
   const copyPrevious = useLogStore((s) => s.copyPrevious);
   const showSteps = useSettingsStore((s) => s.showSteps);
   const openPicker = useUIStore((s) => s.openMetricPicker);
@@ -57,10 +61,10 @@ function QuickLogForm({ form, onClose, onSave, onAddNode, onEditDailyForm, measu
     if (closeTimer.current) clearTimeout(closeTimer.current);
   }, []);
 
-  // Daily and Custom are already the user's own picks; the others follow the metric selection.
-  const filtered = form !== 'daily' && form !== 'custom' && sel.active;
+  // Daily, Custom and Edema are already the user's own picks; the others follow the metric selection.
+  const filtered = form !== 'daily' && form !== 'custom' && form !== 'edema' && sel.active;
   const keep = (f: FieldDef) => (filtered ? sel.isOn(f.key) : true) && (f.optIn !== 'steps' || showSteps);
-  const blocks = formBlocks(form, { profileID: profile.id, customFields, dailyKeys })
+  const blocks = formBlocks(form, { profileID: profile.id, customFields, dailyKeys, edemaChecks })
     .map((b) => ({ ...b, fields: b.fields.filter(keep), more: b.more.filter(keep) }))
     .filter((b) => b.fields.length + b.more.length > 0);
   const keys = blocks.flatMap((b) => [...b.fields, ...b.more].map((f) => f.key));
@@ -84,7 +88,9 @@ function QuickLogForm({ form, onClose, onSave, onAddNode, onEditDailyForm, measu
           }}
         />
       }>
+      {form === 'edema' ? <EdemaNotice /> : null}
       <DayBadge dayKey={dayKey(measuredAt ?? now)} today={dayKey(now)} />
+      {form === 'edema' ? <EdemaChecksCard checks={edemaChecks} onChange={(n) => setEdemaChecks(profile.id, n)} /> : null}
       <View className="flex-row flex-wrap gap-2">
         {keys.length > 0 ? <ChipButton icon="content-copy" label="Copy previous values" onPress={() => copyPrevious(profile.id, keys)} /> : null}
         {form === 'daily' ? <ChipButton icon="tune-variant" label="Edit daily form" onPress={onEditDailyForm} /> : null}
@@ -150,7 +156,9 @@ function BlockBody({ block, showTitle, profileID }: { block: FormBlock; showTitl
         shown.map((f) => (
           <View key={f.key} className="gap-1">
             <FieldRow field={f} value={draft.values[f.key]} previous={latestEntryWith(entries, profileID, f.key)} units={profile.units} onChange={(v) => onChange(f.key, v)} />
-            {f.side === 'R' && f.pair ? <Symmetry pair={f.pair} draft={draft} units={profile.units} /> : null}
+            {f.side === 'R' && f.pair ? (
+              block.id === 'edema' ? <RecordedDifference pair={f.pair} draft={draft} units={profile.units} /> : <Symmetry pair={f.pair} draft={draft} units={profile.units} />
+            ) : null}
             {f.key.startsWith('custom_') ? <RemoveCustom id={f.key} label={f.label} /> : null}
           </View>
         ))
@@ -161,6 +169,35 @@ function BlockBody({ block, showTitle, profileID }: { block: FormBlock; showTitl
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+function EdemaNotice() {
+  return (
+    <Card compact className="border-amber bg-amber/10 px-3">
+      <View className="flex-row items-start gap-2">
+        <Icon name="alert-outline" size={16} color={Palette.amber} />
+        <Text className="flex-1 text-xs text-amber">
+          Informational record only. Sudden, one-sided, painful, warm, or red swelling — or swelling with shortness of breath or chest pain — needs prompt medical evaluation; call 911 for emergencies.
+        </Text>
+      </View>
+    </Card>
+  );
+}
+
+function EdemaChecksCard({ checks, onChange }: { checks: number; onChange: (n: number) => void }) {
+  return (
+    <Card compact className="gap-2 px-3">
+      <View className="gap-0.5">
+        <Text className="text-sm font-semibold text-foreground">Checks per day</Text>
+        <Text className="text-xs text-muted">Choose 2–5 check-ins; the slot list updates.</Text>
+      </View>
+      <View className="flex-row flex-wrap gap-2">
+        {[2, 3, 4, 5].map((n) => (
+          <Chip key={n} label={`${n}×`} tone="indigo" selected={checks === n} onPress={() => onChange(n)} />
+        ))}
+      </View>
+    </Card>
   );
 }
 

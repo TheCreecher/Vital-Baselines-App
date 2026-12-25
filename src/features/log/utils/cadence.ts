@@ -15,6 +15,7 @@ export interface MeasureDue {
 export function measureDue(entries: LogEntry[], cadence: MeasureCadence, now: number): MeasureDue {
   let last: number | undefined;
   for (const e of entries) {
+    if (e.section === 'edema') continue;
     const n = Object.keys(e.values).filter((k) => BODY_KEYS.has(k) || k.startsWith('custom_')).length;
     if (n < 3) continue;
     const t = new Date(e.measuredAt).getTime();

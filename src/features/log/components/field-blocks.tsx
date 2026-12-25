@@ -60,6 +60,22 @@ export function Symmetry({ pair, draft, units }: { pair: string; draft: Draft; u
   );
 }
 
+/** Factual left/right difference for the edema form; no verdict or clinical label. */
+export function RecordedDifference({ pair, draft, units }: { pair: string; draft: Draft; units: Units }) {
+  const l = draft.values[`${pair}_l`];
+  const r = draft.values[`${pair}_r`];
+  if (typeof l !== 'number' || typeof r !== 'number') return null;
+  const spec = unitSpec('length', undefined, units);
+  return (
+    <View className="flex-row items-center gap-1.5 rounded-xl bg-inset px-3 py-2">
+      <Icon name="scale-balance" size={14} color={Palette.lavender} />
+      <Text className="text-xs text-muted">
+        Recorded difference: {trimNumber(spec.toDisplay(Math.abs(r - l)), 2)} {spec.label}
+      </Text>
+    </View>
+  );
+}
+
 export function SodiumPotassium({ ratio }: { ratio: number | undefined }) {
   if (ratio === undefined) return null;
   return (

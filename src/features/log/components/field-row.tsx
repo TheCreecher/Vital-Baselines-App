@@ -64,7 +64,7 @@ function boundsText(field: FieldDef): string {
 
 export function displayOf(v: FieldValue, field: FieldDef, toDisplay: (n: number) => number, digits: number): string {
   if (typeof v === 'string') return field.type === 'date' ? fmtDate(v) : v;
-  if (field.type === 'rating') return `${v}/5`;
+  if (field.type === 'rating') return `${v}/${field.max ?? 5}`;
   if (field.type === 'toggle') return v ? 'Yes' : 'No';
   return trimNumber(toDisplay(v), digits);
 }
@@ -80,7 +80,7 @@ type ControlProps = {
 };
 
 function FieldControl({ field, value, onChange, toDisplay, fromDisplay, digits, unit }: ControlProps) {
-  if (field.type === 'rating') return <RatingDots value={typeof value === 'number' ? value : undefined} onChange={onChange} label={field.label} />;
+  if (field.type === 'rating') return <RatingDots value={typeof value === 'number' ? value : undefined} onChange={onChange} label={field.label} min={field.min ?? 1} max={field.max ?? 5} />;
   if (field.type === 'toggle') {
     return (
       <View className="flex-row gap-2">
@@ -167,16 +167,29 @@ function NumberControl({ value, onChange, toDisplay, fromDisplay, digits, unit }
   );
 }
 
-export function RatingDots({ value, onChange, label }: { value: number | undefined; onChange: (v: number | undefined) => void; label: string }) {
+export function RatingDots({
+  value,
+  onChange,
+  label,
+  min = 1,
+  max = 5,
+}: {
+  value: number | undefined;
+  onChange: (v: number | undefined) => void;
+  label: string;
+  min?: number;
+  max?: number;
+}) {
+  const nums = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   return (
     <View className="flex-row gap-2">
-      {[1, 2, 3, 4, 5].map((n) => {
+      {nums.map((n) => {
         const on = value !== undefined && n <= value;
         return (
           <Pressable
             key={n}
             accessibilityRole="button"
-            accessibilityLabel={`${label} ${n} of 5`}
+            accessibilityLabel={`${label} ${n} of ${max}`}
             accessibilityState={{ selected: value === n }}
             onPress={() => onChange(value === n ? undefined : n)}
             className={cn('flex-1 items-center rounded-full py-2.5', on ? 'bg-violet' : 'bg-inset')}>

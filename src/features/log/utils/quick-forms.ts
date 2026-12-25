@@ -2,7 +2,7 @@ import type { CustomField, FieldDef, SectionID } from '@/features/log/types/log'
 import { sectionByID } from '@/features/log/utils/catalog';
 import { customToField } from '@/features/log/utils/custom-field';
 
-export type QuickFormID = 'daily' | 'body' | 'mind' | 'general' | 'custom';
+export type QuickFormID = 'daily' | 'body' | 'edema' | 'mind' | 'general' | 'custom';
 
 export interface QuickFormDef {
   id: QuickFormID;
@@ -19,12 +19,40 @@ export interface QuickFormDef {
 export const QUICK_FORMS: QuickFormDef[] = [
   { id: 'daily', title: 'Daily', subtitle: 'The fields you picked for every day', icon: 'calendar-today', tint: 'mint', tags: true },
   { id: 'body', title: 'Full Body & Tailor Audit', subtitle: 'Every body and tailoring measurement', icon: 'tape-measure', tint: 'violet', tags: false, section: 'body' },
+  { id: 'edema', title: 'Edema & Swelling', subtitle: '2–5 daily check-ins · circumference, ratings and notes', icon: 'water-outline', tint: 'indigo', tags: false, section: 'edema' },
   { id: 'mind', title: 'Mental Health', subtitle: 'Mood, anxiety, focus, motivation and notes', icon: 'head-heart-outline', tint: 'violet', tags: true, section: 'mind' },
   { id: 'general', title: 'General Health', subtitle: 'Vitals, sleep apnea & PAP, eye comfort', icon: 'heart-pulse', tint: 'indigo', tags: false },
   { id: 'custom', title: 'Custom', subtitle: 'Metrics you added yourself', icon: 'puzzle-outline', tint: 'indigo', tags: false },
 ];
 
+export interface QuickHubDef {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: string;
+  tint: 'violet' | 'indigo' | 'mint';
+  forms: QuickFormID[];
+}
+
+/** Category hubs on the Log tab. Empty hubs are hidden, so every hub has at least one live form. */
+export const QUICK_HUBS: QuickHubDef[] = [
+  { id: 'daily', title: 'Quick record', subtitle: 'Daily launch and your daily form', icon: 'calendar-today', tint: 'mint', forms: ['daily'] },
+  { id: 'body', title: 'Body', subtitle: 'Tailor audit and swelling check-ins', icon: 'tape-measure', tint: 'violet', forms: ['body', 'edema'] },
+  { id: 'health', title: 'Health', subtitle: 'Vitals, sleep apnea & PAP, eye comfort', icon: 'heart-pulse', tint: 'indigo', forms: ['general'] },
+  { id: 'mind', title: 'Mind', subtitle: 'Mood, anxiety, focus and notes', icon: 'head-heart-outline', tint: 'violet', forms: ['mind'] },
+  { id: 'custom', title: 'Custom', subtitle: 'Metrics you added yourself', icon: 'puzzle-outline', tint: 'indigo', forms: ['custom'] },
+];
+
 export const quickForm = (id: QuickFormID): QuickFormDef => QUICK_FORMS.find((f) => f.id === id) ?? QUICK_FORMS[0];
+
+/** Slot labels for the configured 2–5 daily edema check-ins. */
+export function edemaSlotOptions(checks: number): string[] {
+  const n = Math.min(5, Math.max(2, Math.round(checks)));
+  if (n === 2) return ['Morning', 'Evening'];
+  if (n === 3) return ['Morning', 'Midday', 'Evening'];
+  if (n === 4) return ['Morning', 'Midday', 'Afternoon', 'Evening'];
+  return ['Morning', 'Midday', 'Afternoon', 'Evening', 'Night'];
+}
 
 /** Sections the Daily form can draw fields from. Body has its own audit and hydration lives on Nutrition. */
 export const DAILY_SOURCES: SectionID[] = ['vitals', 'energy', 'wearable', 'training', 'mind', 'eyes', 'apnea'];
@@ -45,6 +73,8 @@ export interface FormContext {
   profileID: string;
   customFields: CustomField[];
   dailyKeys: string[] | undefined;
+  /** How many edema check-ins a day (2–5); drives the slot list. */
+  edemaChecks?: number;
 }
 
 function sectionFields(id: SectionID, ctx: FormContext): FieldDef[] {
@@ -65,6 +95,20 @@ export function dailyChoices(ctx: FormContext): { id: SectionID; title: string; 
 
 export function formBlocks(id: QuickFormID, ctx: FormContext): FormBlock[] {
   if (id === 'body') return [sectionBlock('body', 'Body & tailor measurements', ctx, true)];
+  if (id === 'edema') {
+    const own = sectionFields('edema', ctx);
+    const body = sectionFields('body', ctx);
+    const ownByKey = new Map(own.map((f) => [f.key, f] as const));
+    const bodyByKey = new Map(body.map((f) => [f.key, f] as const));
+    const slot = ownByKey.get('edema_slot');
+    const fields: FieldDef[] = [
+      ...(slot ? [{ ...slot, options: edemaSlotOptions(ctx.edemaChecks ?? 2) }] : []),
+      ...['edema_location', 'edema_puffiness', 'edema_tightness'].map((k) => ownByKey.get(k)).filter((f): f is FieldDef => f !== undefined),
+      ...['measure_method', 'ankle_l', 'ankle_r', 'calf_l', 'calf_r'].map((k) => bodyByKey.get(k)).filter((f): f is FieldDef => f !== undefined),
+      ...['edema_elevation_note', 'edema_notes'].map((k) => ownByKey.get(k)).filter((f): f is FieldDef => f !== undefined),
+    ];
+    return [{ id: 'edema', title: 'Edema & swelling', fields, more: [] }];
+  }
   if (id === 'mind') return [sectionBlock('mind', 'Mental health & behavior', ctx)];
   if (id === 'general') {
     const vitals = sectionFields('vitals', ctx);

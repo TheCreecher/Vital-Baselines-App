@@ -33,7 +33,7 @@ export type Combine = 'sum' | 'latest' | 'average';
 export type NodeCadence = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Bi-Annual' | 'Annually' | 'As-Needed';
 export type CustomType = 'number' | 'text' | 'rating' | 'toggle';
 
-export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'eyes' | 'vision' | 'training' | 'wearable' | 'mind';
+export type SectionID = 'vitals' | 'apnea' | 'hydration' | 'energy' | 'body' | 'edema' | 'eyes' | 'vision' | 'training' | 'wearable' | 'mind';
 
 export type Cadence = 'daily' | 'periodic' | 'exams';
 export type MeasureCadence = 'monthly' | 'biannual';
@@ -124,6 +124,9 @@ export interface LogState {
   celebratedStreak: Record<string, boolean>;
   measureCadence: Record<string, MeasureCadence>;
   setMeasureCadence: (profileID: string, c: MeasureCadence) => void;
+  /** Profile → how many edema check-ins a day (2–5). */
+  edemaChecks: Record<string, number>;
+  setEdemaChecks: (profileID: string, n: number) => void;
   /** `${profileID}:${familyID}` → how often that family is logged, set by + Add Node. */
   nodeCadence: Record<string, NodeCadence>;
   setNodeCadence: (profileID: string, familyID: string, c: NodeCadence) => void;
