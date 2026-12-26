@@ -1,5 +1,7 @@
 import { sectionByID } from '@/features/log/utils/catalog';
+import { useLogStore } from '@/features/log/store/log-store';
 import { useSelectionStore } from '@/features/selection/store/selection-store';
+import { purposesForKeys } from '@/features/selection/utils/pick-catalog';
 import { useSettingsStore } from '@/features/settings/store/settings-store';
 import type { Purpose } from '@/features/settings/types/settings-state';
 
@@ -20,12 +22,15 @@ export function applyPurposeOn(p: Purpose) {
   }
 }
 
-/** Newly ticking a mind metric (ratings, journal or tags) turns the optional mental purpose on. */
+/** Newly ticking any metric turns on the purposes its section needs, so a metric ticked in Tracked metrics shows even when setup was skipped with the Health & Labs default. */
 export function turnOnPickedPurposes(profileID: string, before: string[]) {
   const keys = useSelectionStore.getState().byProfile[profileID] ?? [];
-  const mind = (sectionByID('mind')?.fields ?? []).map((f) => f.key);
-  if (!keys.some((k) => !before.includes(k) && (mind.includes(k) || k.startsWith('mind:')))) return;
-  const { purposes, setPurposes } = useSettingsStore.getState();
-  if (purposes.includes('mental')) return;
-  setPurposes([...purposes, 'mental']);
+  const added = keys.filter((k) => !before.includes(k));
+  if (added.length === 0) return;
+  const { customFields } = useLogStore.getState();
+  const { purposes } = useSettingsStore.getState();
+  const need = purposesForKeys(profileID, added, customFields).filter((p) => !purposes.includes(p));
+  if (need.length === 0) return;
+  const { setPurposes } = useSettingsStore.getState();
+  setPurposes([...purposes, ...need]);
 }

@@ -55,15 +55,13 @@ import type { BMRFormula, GoalOffset, MetabolicInputs, TargetsDraft } from "@/fe
 import { IN_CM, LB_KG, buildMetabolic, targetsFrom } from "@/features/nutrition/utils/metabolic-form";
 import { ACTIVITY, DEFAULT_METABOLIC, GOAL_OFFSET } from "@/features/nutrition/utils/plan";
 import { parseNumber } from "@/lib/units";
-import type { SectionID } from "@/features/log/types/log";
 import { MetricPicker } from "@/features/selection/components/metric-picker";
 import { DailyFormPicker } from "@/features/log/components/daily-form-picker";
 import { applyPurposeOn } from "@/features/settings/utils/purpose-effects";
 import { useSelectionStore } from "@/features/selection/store/selection-store";
 import {
   defaultKeys,
-  SECTION_PURPOSE,
-  sectionKeys,
+  purposesForKeys,
 } from "@/features/selection/utils/pick-catalog";
 import { ArchetypeStep } from "@/features/settings/components/archetype-step";
 import { seedPurposesForArchetype } from "@/features/settings/utils/setup-archetype";
@@ -202,22 +200,7 @@ function SetupBody({
     const keys = useSelectionStore.getState().byProfile[activeID] ?? [];
     const { customFields } = useLogStore.getState();
     const needed = new Set(useSettingsStore.getState().purposes);
-    for (const id of Object.keys(SECTION_PURPOSE) as SectionID[]) {
-      if (sectionKeys(id, activeID, customFields).some((k) => keys.includes(k)))
-        needed.add(SECTION_PURPOSE[id][0]);
-    }
-    if (keys.some((k) => k === "lab:quick" || k.startsWith("panel:")))
-      needed.add("labs");
-    if (keys.some((k) => k.startsWith("mind:"))) needed.add("mental");
-    if (
-      keys.some(
-        (k) =>
-          k.startsWith("session:") ||
-          k.startsWith("macro:") ||
-          k.startsWith("micro:"),
-      )
-    )
-      needed.add("health");
+    for (const p of purposesForKeys(activeID, keys, customFields)) needed.add(p);
     setPurposes(Array.from(needed));
     setMetricsPending(false);
     clearSetupResume();

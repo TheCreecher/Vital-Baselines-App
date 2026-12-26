@@ -137,6 +137,18 @@ export function legacyKeys(profileID: string, purposes: Purpose[], customFields:
   return keys;
 }
 
+/** Every purpose a set of tracked keys needs: any section with a ticked key contributes its first purpose, plus labs, mental and health for the non-section families. The one derivation both setup's finish step and the Settings picker apply. */
+export function purposesForKeys(profileID: string, keys: string[], customFields: CustomField[]): Purpose[] {
+  const needed = new Set<Purpose>();
+  for (const id of Object.keys(SECTION_PURPOSE) as SectionID[]) {
+    if (sectionKeys(id, profileID, customFields).some((k) => keys.includes(k))) needed.add(SECTION_PURPOSE[id][0]);
+  }
+  if (keys.some((k) => k === 'lab:quick' || k.startsWith('panel:'))) needed.add('labs');
+  if (keys.some((k) => k.startsWith('mind:'))) needed.add('mental');
+  if (keys.some((k) => k.startsWith('session:') || k.startsWith('macro:') || k.startsWith('micro:'))) needed.add('health');
+  return Array.from(needed);
+}
+
 /** The core subset of a category, used by "Core Only" in + Add Node. */
 export function coreKeysFor(cat: PickCategory): string[] {
   if (cat.section) {
