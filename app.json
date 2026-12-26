@@ -2,18 +2,19 @@
   "expo": {
     "name": "Vital Baselines",
     "slug": "expo-base",
-    "version": "0.14.0-alpha",
+    "version": "0.15.0-alpha",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "expobase",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "buildNumber": "1400"
+      "bundleIdentifier": "com.vitalbaselines.app",
+      "buildNumber": "1500"
     },
     "android": {
-      "package": "app.newly.preview",
+      "package": "com.vitalbaselines.app",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 1400
+      "versionCode": 1500
     },
     "web": {
       "output": "single",
@@ -49,7 +50,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Vital Baselines uses Face ID to protect your health exports."
+          "faceIDPermission": "Vital Baselines uses Face ID to unlock the app and protect your health exports."
         }
       ],
       "expo-sqlite",
