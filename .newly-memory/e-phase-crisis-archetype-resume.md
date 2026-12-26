@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-26T09:37:20.206Z
+  modified: 2026-12-26T12:43:53.029Z
 ---
 
 v0.14.0-alpha (build 1400) Phase E, committed 0577a84 on dev:
@@ -37,6 +37,19 @@ v0.14 verification. Tests: scripts/check-setup-archetype.ts (16 assertions).
 **E3** — metric-picker CategoryCard header: Card now `gap-0 px-3 py-2`, header Pressable
 `py-1.5`, so taps in the padding strip below the title no longer collapse the card
 (device-verified pass/fail both directions).
+
+**Journal visibility rule (device-confirmed twice, 2026-12-26):** the Journal card (and so
+the 988 crisis card with it) renders on the Log tab ONLY when the Mental health module is
+on AND its keys are selected — `showJournal = mentalOn && (sel.isOn('mind:journal') ||
+mindVisible)` in log.tsx; `useSectionVisible('mind')` also requires one of the section's
+own keys (mh_* ratings) to be picked. Journal/condition-tags ride in
+MIND_EXTRA_ITEMS on the 'mind' pick category. Consequence for device checks: with
+Neurotypical-Default + "Skip · Health & Labs default" (no mental keys picked), there is
+NO journal composer on Log at all, so crisis-card E2E verification requires the
+Neurodivergent-Tailored archetype or enabling mental in Settings first. Also: a
+profile-less device re-runs the full 5-step setup, which consumed ~20+ device calls of
+the verification budget both passes. Pre-enable the archetype or accept the cost when
+budgeting check-app calls.
 
 **Why:** memory of what triggers the crisis card matters for any future surface that
 accepts free text; the gating rule explains a confusing "forced setup" observation.
