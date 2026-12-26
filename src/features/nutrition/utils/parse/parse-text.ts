@@ -153,11 +153,16 @@ function valueColumns(columns: ParseColumn[]): ParseColumn[] {
   return list.length > 0 ? list : [{ id: 'serving', kind: 'serving', label: 'Per serving' }];
 }
 
-function draftsFromSegment(segRaw: string, ctx: Ctx): { drafts: Draft[]; extras: string[]; loose: Amount[] } {
+function draftsFromSegment(segRaw: string, ctx: Ctx): { drafts: Draft[]; extras: string[]; loose: Amount[]; serving?: ServingParse } {
   const { seg, labels, parenUnits, extras } = readLabels(segRaw, ctx.index);
-  const amounts = findAmounts(seg, labels);
-  if (labels.length === 0) return { drafts: [], extras, loose: amounts };
-  const labelFirst = amounts.length === 0 || labels[0].start < amounts[0].start;
+  const allAmounts = findAmounts(seg, labels);
+  if (labels.length === 0) return { drafts: [], extras, loose: allAmounts };
+  const firstLabel = labels[0].start;
+  const parens = [...seg.matchAll(/\([^()]*\)/g)].map((m) => ({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
+  // "Yogurt (150g): 120 calories": a weight in the name's parentheses is serving info, not the nutrient value.
+  const amounts = allAmounts.filter((a) => !(a.start < firstLabel && within(a.start, parens)));
+  const serving = parens.some((p) => p.start < firstLabel) ? servingFromParen(segRaw) : undefined;
+  const labelFirst = amounts.length === 0 || firstLabel < amounts[0].start;
   const groups: Amount[][] = labels.map(() => []);
   for (const a of amounts) {
     if (labelFirst) {
@@ -181,7 +186,7 @@ function draftsFromSegment(segRaw: string, ctx: Ctx): { drafts: Draft[]; extras:
     });
     return { key: l.key, special: l.special, inferred: l.inferred, cols: byCol, pcts, parenUnits, seg: segRaw };
   });
-  return { drafts, extras, loose: [] };
+  return { drafts, extras, loose: [], serving };
 }
 
 /** A | or tab table row: amounts come from the cells under each header column. */
@@ -488,9 +493,10 @@ export function parseText(raw: string, index: AliasIndex): ParseResult {
     const queue = splitSegments(text);
     while (queue.length > 0) {
       const seg = queue.shift() ?? '';
-      const { drafts, extras, loose } = draftsFromSegment(seg, ctx);
+      const { drafts, extras, loose, serving: segServing } = draftsFromSegment(seg, ctx);
       queue.push(...extras);
       if (drafts.length > 0) {
+        if (segServing) serving = mergeServing(serving, segServing);
         const n = pushDrafts(drafts, cl.raw);
         matched += n;
         if (n === 0) leftovers.push(seg);
@@ -512,7 +518,7 @@ export function parseText(raw: string, index: AliasIndex): ParseResult {
         const energy = loose.filter((a) => isEnergy(a.unit));
         const parens = [...seg.matchAll(/\([^()]*\)/g)].map((m) => ({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
         const rest = loose.filter((a) => !isEnergy(a.unit) && a.unit !== '%');
-        const servingOnly = rest.every((a) => a.unit === 'g' || a.unit === 'ml' || (a.unit === undefined && within(a.start, parens)));
+        const servingOnly = rest.every((a) => a.unit === 'g' || a.unit === 'ml' || a.unit === 'fl oz' || (a.unit === undefined && within(a.start, parens)));
         if (energy.length > 0 && servingOnly) {
           const paren = servingFromParen(seg);
           if (paren) serving = mergeServing(serving, paren);

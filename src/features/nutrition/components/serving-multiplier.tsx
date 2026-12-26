@@ -37,7 +37,7 @@ export function ServingMultiplier({ serving, value, onChange, label = 'Servings 
         {PRESETS.map((p) => (
           <Chip
             key={p}
-            label={`${p}x`}
+            label={`${p}×`}
             selected={!showCustom && value === p}
             onPress={() => {
               setShowCustom(false);
@@ -47,7 +47,7 @@ export function ServingMultiplier({ serving, value, onChange, label = 'Servings 
         ))}
         {serving.perContainer && !PRESETS.includes(serving.perContainer) ? (
           <Chip
-            label={`Whole container (${trimNumber(serving.perContainer, 1)}x)`}
+            label={`Whole container (${trimNumber(serving.perContainer, 1)}×)`}
             selected={!showCustom && value === serving.perContainer}
             onPress={() => {
               setShowCustom(false);

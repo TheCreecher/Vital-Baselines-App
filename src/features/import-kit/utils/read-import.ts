@@ -1,4 +1,5 @@
 import type { ImportFormat, ImportResult, ImportRow } from '@/features/import-kit/types/import';
+import { readCSV } from '@/features/nutrition/utils/cook/csv';
 
 export const MAX_IMPORT_CHARS = 60000;
 export const IMPORT_EXTENSIONS = ['.txt', '.md', '.csv', '.json'] as const;
@@ -6,7 +7,10 @@ export const IMPORT_EXTENSIONS = ['.txt', '.md', '.csv', '.json'] as const;
 const NAME_KEYS = ['name', 'title', 'food', 'item', 'drink', 'description', 'label', 'product'];
 const LIST_KEYS = ['items', 'foods', 'drinks', 'meals', 'entries', 'rows', 'data', 'ingredients', 'results'];
 const NESTED_KEYS = ['nutrients', 'nutrition', 'macros', 'micros', 'values', 'facts'];
-const SKIP_KEYS = new Set(['id', 'uuid', 'date', 'time', 'timestamp', 'eatenat', 'createdat', 'updatedat', 'notes', 'note', 'source', 'url', 'image', 'brand', 'category', 'tags']);
+const SKIP_KEYS = new Set([
+  'id', 'uuid', 'date', 'time', 'timestamp', 'eatenat', 'createdat', 'updatedat', 'notes', 'note', 'source', 'url', 'image', 'brand', 'category', 'tags',
+  'servinglabel', 'volumefloz', 'isdrink', 'chain', 'section', 'sourceconfidence', 'caffeineestimated',
+]);
 
 /** JSON keys → the label the text reader already knows, with the unit it reads by default. */
 const LABELS: Record<string, [string, string]> = {
@@ -153,6 +157,26 @@ export function rowsOfJSON(value: unknown): ImportRow[] {
 /** Rows → blocks separated by blank lines: the multi-item shape the reader splits on. */
 export const rowsToText = (rows: ImportRow[]) => rows.map((r) => [r.name, ...r.lines].join('\n')).join('\n\n');
 
+/** CSV rows → the same name-and-lines shape JSON rows take; metadata columns are skipped. */
+export function rowsOfCSV(body: string): ImportRow[] {
+  const { headers, rows } = readCSV(body);
+  if (headers.length === 0) return [];
+  const nameKey = headers.find((h) => NAME_KEYS.includes(keyOf(h)));
+  if (!nameKey) return [];
+  return rows
+    .map((row, i) => {
+      const name = (row[nameKey] ?? '').trim() || `Item ${i + 1}`;
+      const lines: string[] = [];
+      for (const h of headers) {
+        if (h === nameKey) continue;
+        const line = fieldLine(h, row[h]);
+        if (line) lines.push(line);
+      }
+      return { name, lines };
+    })
+    .filter((r) => r.lines.length > 0);
+}
+
 export function formatOf(fileName: string, body: string): ImportFormat {
   const ext = fileName.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? '';
   if (ext === '.json') return 'json';
@@ -187,6 +211,13 @@ export function readImport(fileName: string, body: string): ImportResult {
     }
     const text = rowsToText(rows).slice(0, MAX_IMPORT_CHARS);
     return { format, text, rows: rows.length, ok: true, note: `Read ${rows.length} ${rows.length === 1 ? 'row' : 'rows'} from ${name}. Check them before saving.` };
+  }
+  if (format === 'csv') {
+    const rows = rowsOfCSV(body);
+    if (rows.length > 0) {
+      const text = rowsToText(rows).slice(0, MAX_IMPORT_CHARS);
+      return { format, text, rows: rows.length, ok: true, note: `Read ${rows.length} ${rows.length === 1 ? 'row' : 'rows'} from ${name}. Check them before saving.` };
+    }
   }
   const cut = body.length > MAX_IMPORT_CHARS;
   return {

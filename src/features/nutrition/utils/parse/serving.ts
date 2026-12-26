@@ -1,4 +1,5 @@
 import type { ServingParse } from '@/features/nutrition/types/parse';
+import { ML_PER_FL_OZ } from '@/features/nutrition/utils/parse/units';
 
 const num = (s: string) => {
   const t = s.trim();
@@ -10,11 +11,13 @@ const num = (s: string) => {
   return Number.isFinite(n) ? n : undefined;
 };
 
-/** "(55g)", "(250 mL)" or "30 g" inside a serving description. */
+/** "(55g)", "(250 mL)", "(21 fl oz)" or "30 g" inside a serving description. */
 export function servingAmounts(text: string): Pick<ServingParse, 'grams' | 'ml'> {
   const g = text.match(/(\d+(?:\.\d+)?)\s*(?:g|grams?|gr)\b/i);
   const ml = text.match(/(\d+(?:\.\d+)?)\s*ml\b/i);
-  return { grams: g ? Number(g[1]) : undefined, ml: ml ? Number(ml[1]) : undefined };
+  const oz = text.match(/(\d+(?:\.\d+)?)\s*(?:fl\.?\s*oz\.?|fluid\s+ounces?)(?![a-z])/i);
+  const mlValue = ml ? Number(ml[1]) : oz ? Math.round(Number(oz[1]) * ML_PER_FL_OZ * 10) / 10 : undefined;
+  return { grams: g ? Number(g[1]) : undefined, ml: mlValue };
 }
 
 const SERVINGS_PER = [
@@ -81,7 +84,7 @@ export function servingFromParen(text: string): ServingParse | undefined {
   if (amounts.grams === undefined && amounts.ml === undefined) return undefined;
   const label = inner
     .split(/\s*,\s*/)
-    .filter((p) => !/^\d+(?:\.\d+)?\s*(?:g|grams?|gr|ml)\b/i.test(p.trim()))
+    .filter((p) => !/^\d+(?:\.\d+)?\s*(?:g|grams?|gr|ml|fl\.?\s*oz\.?|fluid\s+ounces?)(?![a-z])/i.test(p.trim()))
     .join(', ')
     .trim();
   return { label: label === '' ? undefined : label, ...amounts };
