@@ -1,23 +1,10 @@
-import type { Nutrients } from '@/features/nutrition/types/nutrition';
+import { itemNutrients } from '@/features/nutrition/data/helpers';
+import type { FoodLibraryItem } from '@/features/nutrition/data/types';
 
-/** A built-in common food: one serving, read-only, never written into the saved library. */
-export interface FoodLibraryItem {
-  id: string;
-  name: string;
-  category: string;
-  nutrients: Nutrients;
-}
+export type { FoodLibraryItem } from '@/features/nutrition/data/types';
 
-const n = (calories: number, protein: number, carbs: number, fat: number, fiber: number, micros: Record<string, number> = {}): Nutrients => ({
-  calories,
-  protein,
-  carbs,
-  fat,
-  fiberSoluble: 0,
-  fiberInsoluble: 0,
-  fiberTotal: fiber,
-  micros,
-});
+const n = (calories: number, protein: number, carbs: number, fat: number, fiber: number, micros: Record<string, number> = {}) =>
+  itemNutrients(calories, protein, carbs, fat, fiber, micros);
 
 /**
  * Common foods with one-serving values from standard food-composition tables. Kept out of
@@ -37,7 +24,7 @@ export const FOOD_LIBRARY: FoodLibraryItem[] = [
   { id: 'fl-turkey-breast', name: 'Turkey breast, roasted', category: 'Protein', nutrients: n(135, 30, 0, 1, 0, { sodium: 55, zinc: 1.7 }) },
   { id: 'fl-pork-loin', name: 'Pork loin, cooked', category: 'Protein', nutrients: n(143, 26, 0, 3.5, 0, { sodium: 57, b1: 0.9, zinc: 2.2 }) },
   { id: 'fl-tofu-firm', name: 'Tofu, firm', category: 'Protein', nutrients: n(144, 17, 3, 9, 2, { calcium: 683, iron: 2.7 }) },
-  { id: 'fl-whey-scoop', name: 'Whey protein, 1 scoop', category: 'Protein', nutrients: n(120, 24, 3, 1.5, 0, { calcium: 130, sodium: 90 }) },
+  { id: 'fl-whey-scoop', name: 'Whey protein, 1 scoop', category: 'Protein', servingLabel: '1 scoop', sourceConfidence: 'verified', nutrients: n(120, 24, 3, 1.5, 0, { calcium: 130, sodium: 90 }) },
   { id: 'fl-bacon', name: 'Bacon, 2 slices', category: 'Protein', nutrients: n(87, 6, 0.2, 7, 0, { sodium: 380, sat_fat: 2.3 }) },
   { id: 'fl-deli-turkey', name: 'Deli turkey, 2 oz', category: 'Protein', nutrients: n(60, 12, 1, 1, 0, { sodium: 600 }) },
 
@@ -108,9 +95,9 @@ export const FOOD_LIBRARY: FoodLibraryItem[] = [
   { id: 'fl-potato-chips', name: 'Potato chips, 1 oz', category: 'Snacks', nutrients: n(152, 2, 15, 10, 1.2, { sodium: 149, potassium: 339 }) },
   { id: 'fl-protein-bar', name: 'Protein bar, 1 bar', category: 'Snacks', nutrients: n(200, 20, 21, 7, 3, { sodium: 180, calcium: 150 }) },
   { id: 'fl-granola-bar', name: 'Granola bar, 1 bar', category: 'Snacks', nutrients: n(190, 4, 29, 7, 2, { sodium: 120, iron: 1.2 }) },
-  { id: 'fl-coffee-black', name: 'Coffee, black, 1 cup', category: 'Drinks', nutrients: n(2, 0.3, 0, 0, 0, { caffeine: 95, potassium: 116 }) },
-  { id: 'fl-tea-black', name: 'Tea, black, 1 cup', category: 'Drinks', nutrients: n(2, 0, 0.5, 0, 0, { caffeine: 47, potassium: 88 }) },
-  { id: 'fl-orange-juice', name: 'Orange juice, 1 cup', category: 'Drinks', nutrients: n(112, 1.7, 26, 0.5, 0.5, { vitamin_c: 124, potassium: 496, folate: 74 }) },
-  { id: 'fl-cola', name: 'Cola, 12 fl oz', category: 'Drinks', nutrients: n(140, 0, 39, 0, 0, { sodium: 45, caffeine: 34 }) },
-  { id: 'fl-sports-drink', name: 'Sports drink, 12 fl oz', category: 'Drinks', nutrients: n(80, 0, 21, 0, 0, { sodium: 160, potassium: 45 }) },
+  { id: 'fl-coffee-black', name: 'Coffee, black, 1 cup', category: 'Drinks', servingLabel: '1 cup (8 fl oz)', volumeFlOz: 8, isDrink: true, sourceConfidence: 'verified', nutrients: n(2, 0.3, 0, 0, 0, { caffeine: 95, potassium: 116 }) },
+  { id: 'fl-tea-black', name: 'Tea, black, 1 cup', category: 'Drinks', servingLabel: '1 cup (8 fl oz)', volumeFlOz: 8, isDrink: true, sourceConfidence: 'verified', nutrients: n(2, 0, 0.5, 0, 0, { caffeine: 47, potassium: 88 }) },
+  { id: 'fl-orange-juice', name: 'Orange juice, 1 cup', category: 'Drinks', servingLabel: '1 cup (8 fl oz)', volumeFlOz: 8, isDrink: true, sourceConfidence: 'verified', nutrients: n(112, 1.7, 26, 0.5, 0.5, { vitamin_c: 124, potassium: 496, folate: 74 }) },
+  { id: 'fl-cola', name: 'Cola, 12 fl oz', category: 'Drinks', servingLabel: '12 fl oz can', volumeFlOz: 12, isDrink: true, sourceConfidence: 'verified', nutrients: n(140, 0, 39, 0, 0, { sodium: 45, caffeine: 34 }) },
+  { id: 'fl-sports-drink', name: 'Sports drink, 12 fl oz', category: 'Drinks', servingLabel: '12 fl oz bottle', volumeFlOz: 12, isDrink: true, sourceConfidence: 'verified', nutrients: n(80, 0, 21, 0, 0, { sodium: 160, potassium: 45 }) },
 ];

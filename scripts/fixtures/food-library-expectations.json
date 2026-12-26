@@ -1,0 +1,2139 @@
+{
+  "modules": {
+    "everyday": 76,
+    "mcdonalds": 117,
+    "perkins": 9,
+    "fast-food": 57,
+    "fast-casual": 30,
+    "pizza": 20,
+    "sit-down": 92,
+    "coffee-breakfast": 20,
+    "drinks-supplements": 0
+  },
+  "workbook": {
+    "total": 345,
+    "drinks": 74,
+    "food": 271,
+    "flags": {
+      "verified": 156,
+      "needs-review": 171,
+      "caffeine-override": 12,
+      "bug-flagged": 6
+    }
+  },
+  "microKeys": [
+    "sat_fat",
+    "trans_fat",
+    "cholesterol",
+    "total_sugar",
+    "added_sugar",
+    "sugar_alcohol",
+    "sodium",
+    "potassium",
+    "calcium",
+    "iron",
+    "vitamin_d",
+    "caffeine"
+  ],
+  "missingMicros": {
+    "fl-burger-king-whopper-w-cheese": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-burger-king-double-whopper-w-cheese": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-burger-king-medium-onion-rings": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-burger-king-large-fries": [
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-burger-king-large-root-beer": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-wendys-baconator-no-bun": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-wendys-large-chili": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-wendys-sour-cream-and-chive-baked-potato": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-chick-fil-a-spicy-deluxe-sandwich": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-chick-fil-a-grilled-nuggets-12-count": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-taco-bell-soft-taco-beef": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-taco-bell-grilled-cheese-burrito-beef": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-taco-bell-chicken-quesadilla": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-taco-bell-nachos-bellgrande": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-taco-bell-nachos-and-cheese-side": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-popeyes-spicy-tenders-3-pc": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-culvers-deluxe-double-butterburger": [
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-culvers-double-mushroom-and-swiss-butterburger": [
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-culvers-crinkle-cut-fries-medium": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-culvers-diet-root-beer-large": [
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-culvers-dr-pepper-large": [
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-five-guys-cheeseburger-all-toppings": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-five-guys-little-bacon-cheeseburger-lettuce-wrap": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-white-castle-cheese-slider": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-white-castle-bacon-and-cheese-slider": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-in-n-out-double-double-protein-style": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-subway-6-oven-roasted-turkey-wheat": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-subway-6-italian-b-m-t-wheat": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-pizza-hut-large-pepperoni-slice-1-8": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-pizza-hut-large-stuffed-crust-bbq-pep-mush-onion-slice": [
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-pizza-hut-cheese-stick-1-pc": [
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-pizza-hut-marinara-dip-cup": [
+      "total_sugar",
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-pizza-hut-ranch-dip-cup": [
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-perkins-brioche-french-toast-platter": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-glazed-strawberries": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-classic-cheeseburger": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-chicken-strips-dinner": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-grilled-salmon": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-classic-pot-roast": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-top-sirloin-steak": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-buttermilk-ranch-dressing": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-perkins-blue-cheese-dressing": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-dennys-grand-slam": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-dennys-lumberjack-slam-no-syrup": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-dennys-ultimate-omelette-omelette-only": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-dennys-cheesy-bacon-ranch-sliders-2-pc": [
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-dennys-moons-over-my-hammy": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-dennys-country-fried-steak-w-gravy": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-ihop-buttermilk-pancakes-3-stack-no-syrup": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-ihop-protein-pancakes-4-stack-no-syrup": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-ihop-original-french-toast-w-butter-no-syrup": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-ihop-big-steak-omelette-omelette-only": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-ihop-breakfast-sampler": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-ihop-classic-steakburger-no-sides": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-waffle-house-classic-waffle": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-waffle-house-all-star-special": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-waffle-house-hashbrowns-regular": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-waffle-house-2-scrambled-eggs": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-waffle-house-texas-cheesesteak-melt": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-waffle-house-texas-patty-melt": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-cracker-barrel-old-timers-breakfast": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-cracker-barrel-chicken-n-dumplins-entree-only": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-cracker-barrel-country-fried-steak-entree-only": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-cracker-barrel-hashbrown-casserole": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-cracker-barrel-buttermilk-biscuit-1-pc": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-texas-roadhouse-dinner-roll-w-cinnamon-butter": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-texas-roadhouse-8-oz-sirloin-plain": [
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-texas-roadhouse-12-oz-ft-worth-ribeye-plain": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-texas-roadhouse-half-slab-ribs": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-texas-roadhouse-grilled-bbq-chicken": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-texas-roadhouse-loaded-baked-potato": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-outback-steakhouse-bloomin-onion-whole": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-outback-steakhouse-6-oz-center-cut-sirloin": [
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-outback-steakhouse-8-oz-center-cut-sirloin": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-outback-steakhouse-grilled-salmon-7-oz": [
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-outback-steakhouse-alice-springs-chicken-5-oz": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-outback-steakhouse-aussie-fries": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-longhorn-steakhouse-wild-west-shrimp-appetizer": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-longhorn-steakhouse-renegade-sirloin-6-oz": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-longhorn-steakhouse-outlaw-ribeye-20-oz": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-longhorn-steakhouse-parmesan-crusted-chicken-9-oz": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-longhorn-steakhouse-loaded-baked-potato": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-chilis-tostada-chips-and-salsa-1-basket": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-chilis-oldtimer-burger-w-cheese-no-sides": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-chilis-chicken-fajitas-w-tortillas-and-toppings": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-chilis-crispy-chicken-crispers-5-ct-no-sides": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-chilis-6-oz-classic-sirloin-w-steamed-broccoli": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-chilis-quesadilla-explosion-salad": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-applebees-boneless-wings-classic-buffalo": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-applebees-classic-bacon-cheeseburger-no-sides": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-applebees-bourbon-street-chicken-and-shrimp-no-mash": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-applebees-fiesta-lime-chicken-no-rice-chips": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-applebees-three-cheese-chicken-penne-no-breadstick": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-applebees-triple-chocolate-meltdown": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-buffalo-wild-wings-traditional-wings-6-pc-no-sauce": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-buffalo-wild-wings-boneless-wings-6-pc-no-sauce": [
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-buffalo-wild-wings-all-american-cheeseburger": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-buffalo-wild-wings-french-fries-regular": [
+      "sat_fat",
+      "trans_fat",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-olive-garden-breadstick-1-stick": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-olive-garden-house-salad-w-dressing-bowl": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-olive-garden-zuppa-toscana-soup-1-serving": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-olive-garden-chicken-alfredo-lunch": [
+      "added_sugar",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-olive-garden-chicken-parmigiana": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-olive-garden-lasagna-classico": [
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-lobster-cheddar-bay-biscuit": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-lobster-garlic-shrimp-scampi-lunch": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-lobster-walts-favorite-shrimp-add-six-more": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-lobster-admirals-feast-without-sides-sauces": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-robin-red-robin-gourmet-cheeseburger": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-robin-whiskey-river-bbq-burger": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-robin-whiskey-river-bbq-chicken-wrap": [
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-red-robin-bottomless-steak-fries-1-serving": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-the-cheesecake-factory-avocado-eggrolls": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-the-cheesecake-factory-chicken-madeira": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-the-cheesecake-factory-cajun-jambalaya-pasta": [
+      "cholesterol",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-the-cheesecake-factory-original-cheesecake": [
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-p-f-changs-changs-chicken-lettuce-wraps-half-order": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-p-f-changs-mongolian-beef-1-serving": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-p-f-changs-gluten-free-changs-spicy-chicken-1-serving": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-p-f-changs-chicken-pad-thai": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-p-f-changs-fried-rice-1-serving": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-golden-corral-buffet-sirloin-steak-3-oz": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-golden-corral-bourbon-street-chicken": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-golden-corral-garlic-mashed-potatoes-1-2-cup": [
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-golden-corral-homestyle-yeast-roll": [
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-bob-evans-the-original-farmers-choice": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-bob-evans-sausage-gravy-and-biscuits": [
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-bob-evans-slow-roasted-turkey-and-dressing": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-bob-evans-country-fried-steak-platter": [
+      "sat_fat",
+      "trans_fat",
+      "cholesterol",
+      "total_sugar",
+      "added_sugar",
+      "sugar_alcohol",
+      "sodium",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-first-watch-the-traditional-breakfast": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-first-watch-avocado-toast": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-first-watch-lemon-ricotta-pancakes": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-first-watch-chickichanga": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-first-watch-kale-tonic-fresh-juice": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-chipotle-chicken-burrito-bowl": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-chipotle-keto-salad-bowl": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panda-express-orange-chicken": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panda-express-teriyaki-chicken": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panda-express-beijing-beef": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panda-express-broccoli-beef": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panda-express-fried-rice": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panda-express-steamed-super-greens": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panera-bread-broccoli-cheddar-soup": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-panera-bread-turkey-chili": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jersey-mikes-7-turkey-and-provolone-regular-white": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jersey-mikes-13-the-original-italian-regular-white": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jersey-mikes-17-mikes-famous-philly-regular-white": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jersey-mikes-13-the-original-italian-sub-in-a-tub": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jimmy-johns-1-the-pepe-8-inch-french": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jimmy-johns-4-turkey-tom-8-inch-french": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jimmy-johns-9-italian-night-club-8-inch-french": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-jimmy-johns-9-italian-night-club-unwich": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-firehouse-subs-hook-and-ladder-medium": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-firehouse-subs-firehouse-meatball-medium": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-firehouse-subs-italian-medium": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-firehouse-subs-engineer-medium": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-qdoba-cholula-hot-and-sweet-chicken-bowl": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-qdoba-cholula-hot-and-sweet-chicken-burrito": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-qdoba-grilled-adobo-chicken-serving": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-qdoba-3-cheese-queso-and-chips-regular": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-dominos-large-cheese-slice": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-dominos-large-pepperoni-slice": [
+      "sat_fat",
+      "trans_fat",
+      "added_sugar",
+      "sugar_alcohol",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-papa-johns-cheese-pizza-original-crust-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-papa-johns-pepperoni-pizza-original-crust-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-papa-johns-pepperoni-pizza-thin-crust-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-papa-johns-garlic-knots-1-piece": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-little-caesars-hot-n-ready-classic-cheese-pizza-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-little-caesars-hot-n-ready-classic-pepperoni-pizza-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-little-caesars-extramostbestest-pepperoni-pizza-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-little-caesars-crazy-bread-1-piece": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-pizza-ranch-cheese-pizza-original-crust-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-pizza-ranch-pepperoni-pizza-original-crust-large": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-pizza-ranch-crispy-chicken-breast": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-pizza-ranch-cactus-bread-medium": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-starbucks-pike-place-roast-grande": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-starbucks-caff-latte-grande": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-starbucks-caramel-macchiato-grande": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-starbucks-vanilla-sweet-cream-cold-brew-grande": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-starbucks-bacon-gouda-and-egg-sandwich": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-starbucks-butter-croissant": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-dunkin-original-blend-hot-coffee-medium-black": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-dunkin-iced-coffee-medium-black": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-dunkin-bacon-egg-and-cheese-croissant": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-dunkin-hash-browns": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-dunkin-glazed-donut": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-tim-hortons-original-blend-coffee-medium-black": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-tim-hortons-original-iced-capp-medium": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ],
+    "fl-tim-hortons-sausage-egg-and-cheese-croissant": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-tim-hortons-boston-cream-donut": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-einstein-bros-plain-bagel": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-einstein-bros-plain-whipped-shmear-single-portion": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-einstein-bros-bacon-and-cheddar-egg-sandwich-plain-bagel": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-einstein-bros-farmhouse-egg-sandwich-cheesy-hash-brown-bagel": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d",
+      "caffeine"
+    ],
+    "fl-einstein-bros-drip-coffee-medium-black": [
+      "added_sugar",
+      "sugar_alcohol",
+      "potassium",
+      "calcium",
+      "iron",
+      "vitamin_d"
+    ]
+  },
+  "missingMacros": {
+    "fl-olive-garden-lasagna-classico": [
+      "protein",
+      "carbs"
+    ],
+    "fl-red-lobster-cheddar-bay-biscuit": [
+      "protein"
+    ],
+    "fl-red-robin-bottomless-steak-fries-1-serving": [
+      "protein",
+      "fat",
+      "carbs"
+    ],
+    "fl-golden-corral-buffet-sirloin-steak-3-oz": [
+      "fat"
+    ],
+    "fl-golden-corral-bourbon-street-chicken": [
+      "protein",
+      "fat",
+      "carbs"
+    ],
+    "fl-golden-corral-garlic-mashed-potatoes-1-2-cup": [
+      "protein",
+      "carbs"
+    ],
+    "fl-bob-evans-slow-roasted-turkey-and-dressing": [
+      "protein",
+      "fat",
+      "carbs"
+    ],
+    "fl-bob-evans-country-fried-steak-platter": [
+      "protein",
+      "fat",
+      "carbs"
+    ]
+  },
+  "flagged": {
+    "verified": [
+      "fl-mcdonalds-bacon-egg-and-cheese-biscuit",
+      "fl-mcdonalds-sausage-biscuit",
+      "fl-mcdonalds-sausage-biscuit-with-egg",
+      "fl-mcdonalds-egg-cheese-biscuit",
+      "fl-mcdonalds-egg-mcmuffin",
+      "fl-mcdonalds-sausage-mcmuffin-with-egg",
+      "fl-mcdonalds-sausage-mcmuffin",
+      "fl-mcdonalds-sausage-egg-and-cheese-mcgriddles",
+      "fl-mcdonalds-sausage-mcgriddles",
+      "fl-mcdonalds-bacon-egg-and-cheese-mcgriddles",
+      "fl-mcdonalds-bacon-egg-and-cheese-bagel",
+      "fl-mcdonalds-big-breakfast",
+      "fl-mcdonalds-hotcakes-and-sausage",
+      "fl-mcdonalds-big-breakfast-with-hotcakes",
+      "fl-mcdonalds-hash-browns",
+      "fl-mcdonalds-fruit-and-maple-oatmeal",
+      "fl-mcdonalds-bagel-plain",
+      "fl-mcdonalds-hotcakes",
+      "fl-mcdonalds-sausage-burrito",
+      "fl-mcdonalds-big-mac",
+      "fl-mcdonalds-mcdouble",
+      "fl-mcdonalds-quarter-pounder-with-cheese-deluxe",
+      "fl-mcdonalds-double-quarter-pounder-with-cheese",
+      "fl-mcdonalds-quarter-pounder-with-cheese",
+      "fl-mcdonalds-double-cheeseburger",
+      "fl-mcdonalds-cheeseburger",
+      "fl-mcdonalds-bacon-quarter-pounder-with-cheese",
+      "fl-mcdonalds-hamburger",
+      "fl-mcdonalds-mccrispy",
+      "fl-mcdonalds-spicy-deluxe-mccrispy",
+      "fl-mcdonalds-spicy-mccrispy",
+      "fl-mcdonalds-deluxe-mccrispy",
+      "fl-mcdonalds-mcchicken",
+      "fl-mcdonalds-spicy-snack-wrap",
+      "fl-mcdonalds-ranch-snack-wrap",
+      "fl-mcdonalds-filet-o-fish",
+      "fl-mcdonalds-chicken-mcnuggets-4-pc",
+      "fl-mcdonalds-chicken-mcnuggets-6-pc",
+      "fl-mcdonalds-chicken-mcnuggets-10-pc",
+      "fl-mcdonalds-chicken-mcnuggets-20-pc",
+      "fl-mcdonalds-chicken-mcnuggets-40-pc",
+      "fl-mcdonalds-mccrispy-strips-3-pc",
+      "fl-mcdonalds-mccrispy-strips-4-pc",
+      "fl-mcdonalds-world-famous-fries-kids",
+      "fl-mcdonalds-world-famous-fries-small",
+      "fl-mcdonalds-world-famous-fries-medium",
+      "fl-mcdonalds-world-famous-fries-large",
+      "fl-mcdonalds-apple-slices",
+      "fl-mcdonalds-coca-cola-small",
+      "fl-mcdonalds-coca-cola-medium",
+      "fl-mcdonalds-coca-cola-large",
+      "fl-mcdonalds-diet-coke-small",
+      "fl-mcdonalds-diet-coke-medium",
+      "fl-mcdonalds-diet-coke-large",
+      "fl-mcdonalds-sprite-small",
+      "fl-mcdonalds-sprite-medium",
+      "fl-mcdonalds-sprite-large",
+      "fl-mcdonalds-dr-pepper-medium",
+      "fl-mcdonalds-lemonade-medium",
+      "fl-mcdonalds-sweet-tea-medium",
+      "fl-mcdonalds-vanilla-swirl-w-coca-cola-medium",
+      "fl-mcdonalds-dirty-dr-pepper-medium",
+      "fl-mcdonalds-iced-coffee-medium",
+      "fl-mcdonalds-iced-caramel-coffee-medium",
+      "fl-mcdonalds-iced-french-vanilla-coffee-medium",
+      "fl-mcdonalds-americano-medium",
+      "fl-mcdonalds-cappuccino-medium",
+      "fl-mcdonalds-caramel-cappuccino-medium",
+      "fl-mcdonalds-latte-medium",
+      "fl-mcdonalds-caramel-latte-medium",
+      "fl-mcdonalds-hot-mocha-medium",
+      "fl-mcdonalds-iced-mocha-medium",
+      "fl-mcdonalds-hot-caramel-macchiato-medium",
+      "fl-mcdonalds-iced-caramel-macchiato-medium",
+      "fl-mcdonalds-mocha-frapp-medium",
+      "fl-mcdonalds-caramel-frapp-medium",
+      "fl-mcdonalds-cookie-butter-frapp-medium",
+      "fl-mcdonalds-strawberry-watermelon-refresher-medium",
+      "fl-mcdonalds-blackberry-passion-fruit-refresher-medium",
+      "fl-mcdonalds-mango-pineapple-refresher-medium",
+      "fl-mcdonalds-hot-chocolate-medium",
+      "fl-mcdonalds-hot-tea-medium",
+      "fl-mcdonalds-mcflurry-with-oreo-cookies-mini",
+      "fl-mcdonalds-mcflurry-with-oreo-cookies-regular",
+      "fl-mcdonalds-mcflurry-with-m-and-ms-candies-mini",
+      "fl-mcdonalds-mcflurry-with-m-and-ms-candies-regular",
+      "fl-mcdonalds-everything-sundae-mcflurry-mini",
+      "fl-mcdonalds-everything-sundae-mcflurry-regular",
+      "fl-mcdonalds-vanilla-shake-small",
+      "fl-mcdonalds-vanilla-shake-medium",
+      "fl-mcdonalds-vanilla-shake-large",
+      "fl-mcdonalds-chocolate-shake-small",
+      "fl-mcdonalds-chocolate-shake-medium",
+      "fl-mcdonalds-chocolate-shake-large",
+      "fl-mcdonalds-strawberry-shake-small",
+      "fl-mcdonalds-strawberry-shake-medium",
+      "fl-mcdonalds-strawberry-shake-large",
+      "fl-mcdonalds-vanilla-cone",
+      "fl-mcdonalds-hot-fudge-sundae",
+      "fl-mcdonalds-hot-caramel-sundae",
+      "fl-mcdonalds-baked-apple-pie",
+      "fl-mcdonalds-chocolate-chip-cookie",
+      "fl-burger-king-whopper",
+      "fl-burger-king-original-chicken-sandwich",
+      "fl-wendys-daves-single",
+      "fl-wendys-baconator",
+      "fl-wendys-chicken",
+      "fl-wendys-spicy-chicken-sandwich",
+      "fl-wendys-chocolate-frosty-medium",
+      "fl-chick-fil-a-chick-fil-a-chicken-sandwich",
+      "fl-chick-fil-a-nuggets-and-strips",
+      "fl-chick-fil-a-chick-fil-a-nuggets-8-count",
+      "fl-chick-fil-a-waffle-potato-fries-medium",
+      "fl-taco-bell-crunchy-taco",
+      "fl-taco-bell-burritos",
+      "fl-taco-bell-burrito-supreme-beef",
+      "fl-taco-bell-crunchwrap-supreme",
+      "fl-taco-bell-mtn-dew-baja-blast-medium",
+      "fl-popeyes-classic-chicken-sandwich",
+      "fl-popeyes-spicy-chicken-sandwich",
+      "fl-kfc-original-recipe-chicken-breast",
+      "fl-kfc-famous-bowl",
+      "fl-culvers-culvers-butterburger-cheese-single",
+      "fl-culvers-sides",
+      "fl-culvers-fresh-frozen-custard-vanilla-1-scoop",
+      "fl-five-guys-cheeseburger",
+      "fl-sonic-sonic-cheeseburger",
+      "fl-sonic-cherry-limeade-route-44",
+      "fl-arbys-classic-roast-beef",
+      "fl-arbys-curly-fries-medium",
+      "fl-white-castle-original-slider",
+      "fl-in-n-out-double-double-with-onion",
+      "fl-in-n-out-cheeseburger-with-onion",
+      "fl-subway-6-oven-roasted-turkey-sub",
+      "fl-subway-6-italian-b-m-t-sub",
+      "fl-pizza-hut-pepperoni-pan-pizza-medium",
+      "fl-perkins-brioche-french-toast-platter",
+      "fl-perkins-glazed-strawberries",
+      "fl-perkins-classic-cheeseburger",
+      "fl-perkins-chicken-strips-dinner",
+      "fl-perkins-grilled-salmon",
+      "fl-perkins-classic-pot-roast",
+      "fl-perkins-top-sirloin-steak",
+      "fl-perkins-buttermilk-ranch-dressing",
+      "fl-chipotle-chicken-burrito-bowl",
+      "fl-chipotle-keto-salad-bowl",
+      "fl-panda-express-orange-chicken",
+      "fl-panda-express-teriyaki-chicken",
+      "fl-panda-express-beijing-beef",
+      "fl-panda-express-broccoli-beef",
+      "fl-panda-express-fried-rice",
+      "fl-panda-express-steamed-super-greens",
+      "fl-panera-bread-broccoli-cheddar-soup",
+      "fl-panera-bread-turkey-chili",
+      "fl-dominos-large-cheese-slice",
+      "fl-dominos-large-pepperoni-slice"
+    ],
+    "needs-review": [
+      "fl-mcdonalds-hi-c-orange-lavaburst-small",
+      "fl-mcdonalds-hi-c-orange-lavaburst-medium",
+      "fl-mcdonalds-hi-c-orange-lavaburst-large",
+      "fl-mcdonalds-reduced-sugar-vanilla-swirl-w-diet-coke-large",
+      "fl-mcdonalds-cookie-butter-hot-latte-medium",
+      "fl-mcdonalds-cookie-butter-iced-latte-medium",
+      "fl-burger-king-whopper-w-cheese",
+      "fl-burger-king-double-whopper-w-cheese",
+      "fl-burger-king-medium-onion-rings",
+      "fl-burger-king-large-fries",
+      "fl-burger-king-large-root-beer",
+      "fl-wendys-baconator-no-bun",
+      "fl-wendys-large-chili",
+      "fl-wendys-sour-cream-and-chive-baked-potato",
+      "fl-chick-fil-a-spicy-deluxe-sandwich",
+      "fl-chick-fil-a-grilled-nuggets-12-count",
+      "fl-taco-bell-soft-taco-beef",
+      "fl-taco-bell-grilled-cheese-burrito-beef",
+      "fl-taco-bell-chicken-quesadilla",
+      "fl-taco-bell-nachos-bellgrande",
+      "fl-taco-bell-nachos-and-cheese-side",
+      "fl-popeyes-spicy-tenders-3-pc",
+      "fl-culvers-deluxe-double-butterburger",
+      "fl-culvers-double-mushroom-and-swiss-butterburger",
+      "fl-culvers-crinkle-cut-fries-medium",
+      "fl-culvers-diet-root-beer-large",
+      "fl-culvers-dr-pepper-large",
+      "fl-five-guys-cheeseburger-all-toppings",
+      "fl-five-guys-little-bacon-cheeseburger-lettuce-wrap",
+      "fl-white-castle-cheese-slider",
+      "fl-white-castle-bacon-and-cheese-slider",
+      "fl-in-n-out-double-double-protein-style",
+      "fl-subway-6-oven-roasted-turkey-wheat",
+      "fl-subway-6-italian-b-m-t-wheat",
+      "fl-pizza-hut-large-pepperoni-slice-1-8",
+      "fl-pizza-hut-large-stuffed-crust-bbq-pep-mush-onion-slice",
+      "fl-pizza-hut-cheese-stick-1-pc",
+      "fl-pizza-hut-marinara-dip-cup",
+      "fl-pizza-hut-ranch-dip-cup",
+      "fl-perkins-blue-cheese-dressing",
+      "fl-dennys-grand-slam",
+      "fl-dennys-lumberjack-slam-no-syrup",
+      "fl-dennys-ultimate-omelette-omelette-only",
+      "fl-dennys-cheesy-bacon-ranch-sliders-2-pc",
+      "fl-dennys-moons-over-my-hammy",
+      "fl-dennys-country-fried-steak-w-gravy",
+      "fl-ihop-buttermilk-pancakes-3-stack-no-syrup",
+      "fl-ihop-protein-pancakes-4-stack-no-syrup",
+      "fl-ihop-original-french-toast-w-butter-no-syrup",
+      "fl-ihop-big-steak-omelette-omelette-only",
+      "fl-ihop-breakfast-sampler",
+      "fl-ihop-classic-steakburger-no-sides",
+      "fl-waffle-house-classic-waffle",
+      "fl-waffle-house-all-star-special",
+      "fl-waffle-house-hashbrowns-regular",
+      "fl-waffle-house-2-scrambled-eggs",
+      "fl-waffle-house-texas-cheesesteak-melt",
+      "fl-waffle-house-texas-patty-melt",
+      "fl-cracker-barrel-old-timers-breakfast",
+      "fl-cracker-barrel-chicken-n-dumplins-entree-only",
+      "fl-cracker-barrel-country-fried-steak-entree-only",
+      "fl-cracker-barrel-hashbrown-casserole",
+      "fl-cracker-barrel-buttermilk-biscuit-1-pc",
+      "fl-texas-roadhouse-dinner-roll-w-cinnamon-butter",
+      "fl-texas-roadhouse-8-oz-sirloin-plain",
+      "fl-texas-roadhouse-12-oz-ft-worth-ribeye-plain",
+      "fl-texas-roadhouse-half-slab-ribs",
+      "fl-texas-roadhouse-grilled-bbq-chicken",
+      "fl-texas-roadhouse-loaded-baked-potato",
+      "fl-outback-steakhouse-bloomin-onion-whole",
+      "fl-outback-steakhouse-6-oz-center-cut-sirloin",
+      "fl-outback-steakhouse-8-oz-center-cut-sirloin",
+      "fl-outback-steakhouse-grilled-salmon-7-oz",
+      "fl-outback-steakhouse-alice-springs-chicken-5-oz",
+      "fl-outback-steakhouse-aussie-fries",
+      "fl-longhorn-steakhouse-wild-west-shrimp-appetizer",
+      "fl-longhorn-steakhouse-renegade-sirloin-6-oz",
+      "fl-longhorn-steakhouse-outlaw-ribeye-20-oz",
+      "fl-longhorn-steakhouse-parmesan-crusted-chicken-9-oz",
+      "fl-longhorn-steakhouse-loaded-baked-potato",
+      "fl-chilis-tostada-chips-and-salsa-1-basket",
+      "fl-chilis-oldtimer-burger-w-cheese-no-sides",
+      "fl-chilis-chicken-fajitas-w-tortillas-and-toppings",
+      "fl-chilis-crispy-chicken-crispers-5-ct-no-sides",
+      "fl-chilis-6-oz-classic-sirloin-w-steamed-broccoli",
+      "fl-chilis-quesadilla-explosion-salad",
+      "fl-applebees-boneless-wings-classic-buffalo",
+      "fl-applebees-classic-bacon-cheeseburger-no-sides",
+      "fl-applebees-bourbon-street-chicken-and-shrimp-no-mash",
+      "fl-applebees-fiesta-lime-chicken-no-rice-chips",
+      "fl-applebees-three-cheese-chicken-penne-no-breadstick",
+      "fl-applebees-triple-chocolate-meltdown",
+      "fl-buffalo-wild-wings-traditional-wings-6-pc-no-sauce",
+      "fl-buffalo-wild-wings-boneless-wings-6-pc-no-sauce",
+      "fl-buffalo-wild-wings-all-american-cheeseburger",
+      "fl-buffalo-wild-wings-french-fries-regular",
+      "fl-olive-garden-breadstick-1-stick",
+      "fl-olive-garden-house-salad-w-dressing-bowl",
+      "fl-olive-garden-zuppa-toscana-soup-1-serving",
+      "fl-olive-garden-chicken-alfredo-lunch",
+      "fl-olive-garden-chicken-parmigiana",
+      "fl-olive-garden-lasagna-classico",
+      "fl-red-lobster-cheddar-bay-biscuit",
+      "fl-red-lobster-garlic-shrimp-scampi-lunch",
+      "fl-red-lobster-walts-favorite-shrimp-add-six-more",
+      "fl-red-lobster-admirals-feast-without-sides-sauces",
+      "fl-red-robin-red-robin-gourmet-cheeseburger",
+      "fl-red-robin-whiskey-river-bbq-burger",
+      "fl-red-robin-whiskey-river-bbq-chicken-wrap",
+      "fl-red-robin-bottomless-steak-fries-1-serving",
+      "fl-the-cheesecake-factory-avocado-eggrolls",
+      "fl-the-cheesecake-factory-chicken-madeira",
+      "fl-the-cheesecake-factory-cajun-jambalaya-pasta",
+      "fl-the-cheesecake-factory-original-cheesecake",
+      "fl-p-f-changs-changs-chicken-lettuce-wraps-half-order",
+      "fl-p-f-changs-mongolian-beef-1-serving",
+      "fl-p-f-changs-gluten-free-changs-spicy-chicken-1-serving",
+      "fl-p-f-changs-chicken-pad-thai",
+      "fl-p-f-changs-fried-rice-1-serving",
+      "fl-golden-corral-buffet-sirloin-steak-3-oz",
+      "fl-golden-corral-bourbon-street-chicken",
+      "fl-golden-corral-garlic-mashed-potatoes-1-2-cup",
+      "fl-golden-corral-homestyle-yeast-roll",
+      "fl-bob-evans-the-original-farmers-choice",
+      "fl-bob-evans-sausage-gravy-and-biscuits",
+      "fl-bob-evans-slow-roasted-turkey-and-dressing",
+      "fl-bob-evans-country-fried-steak-platter",
+      "fl-first-watch-the-traditional-breakfast",
+      "fl-first-watch-avocado-toast",
+      "fl-first-watch-lemon-ricotta-pancakes",
+      "fl-first-watch-chickichanga",
+      "fl-first-watch-kale-tonic-fresh-juice",
+      "fl-jersey-mikes-7-turkey-and-provolone-regular-white",
+      "fl-jersey-mikes-13-the-original-italian-regular-white",
+      "fl-jersey-mikes-17-mikes-famous-philly-regular-white",
+      "fl-jersey-mikes-13-the-original-italian-sub-in-a-tub",
+      "fl-jimmy-johns-1-the-pepe-8-inch-french",
+      "fl-jimmy-johns-4-turkey-tom-8-inch-french",
+      "fl-jimmy-johns-9-italian-night-club-8-inch-french",
+      "fl-jimmy-johns-9-italian-night-club-unwich",
+      "fl-firehouse-subs-hook-and-ladder-medium",
+      "fl-firehouse-subs-firehouse-meatball-medium",
+      "fl-firehouse-subs-italian-medium",
+      "fl-firehouse-subs-engineer-medium",
+      "fl-qdoba-cholula-hot-and-sweet-chicken-bowl",
+      "fl-qdoba-cholula-hot-and-sweet-chicken-burrito",
+      "fl-qdoba-grilled-adobo-chicken-serving",
+      "fl-qdoba-3-cheese-queso-and-chips-regular",
+      "fl-papa-johns-cheese-pizza-original-crust-large",
+      "fl-papa-johns-pepperoni-pizza-original-crust-large",
+      "fl-papa-johns-pepperoni-pizza-thin-crust-large",
+      "fl-papa-johns-garlic-knots-1-piece",
+      "fl-little-caesars-hot-n-ready-classic-cheese-pizza-large",
+      "fl-little-caesars-hot-n-ready-classic-pepperoni-pizza-large",
+      "fl-little-caesars-extramostbestest-pepperoni-pizza-large",
+      "fl-little-caesars-crazy-bread-1-piece",
+      "fl-pizza-ranch-cheese-pizza-original-crust-large",
+      "fl-pizza-ranch-pepperoni-pizza-original-crust-large",
+      "fl-pizza-ranch-crispy-chicken-breast",
+      "fl-pizza-ranch-cactus-bread-medium",
+      "fl-starbucks-bacon-gouda-and-egg-sandwich",
+      "fl-starbucks-butter-croissant",
+      "fl-dunkin-bacon-egg-and-cheese-croissant",
+      "fl-dunkin-hash-browns",
+      "fl-dunkin-glazed-donut",
+      "fl-tim-hortons-sausage-egg-and-cheese-croissant",
+      "fl-tim-hortons-boston-cream-donut",
+      "fl-einstein-bros-plain-bagel",
+      "fl-einstein-bros-plain-whipped-shmear-single-portion",
+      "fl-einstein-bros-bacon-and-cheddar-egg-sandwich-plain-bagel",
+      "fl-einstein-bros-farmhouse-egg-sandwich-cheesy-hash-brown-bagel"
+    ],
+    "caffeine-override": [
+      "fl-mcdonalds-premium-roast-coffee-small",
+      "fl-mcdonalds-premium-roast-coffee-medium",
+      "fl-mcdonalds-premium-roast-coffee-large",
+      "fl-starbucks-pike-place-roast-grande",
+      "fl-starbucks-caff-latte-grande",
+      "fl-starbucks-caramel-macchiato-grande",
+      "fl-starbucks-vanilla-sweet-cream-cold-brew-grande",
+      "fl-dunkin-original-blend-hot-coffee-medium-black",
+      "fl-dunkin-iced-coffee-medium-black",
+      "fl-tim-hortons-original-blend-coffee-medium-black",
+      "fl-tim-hortons-original-iced-capp-medium",
+      "fl-einstein-bros-drip-coffee-medium-black"
+    ],
+    "bug-flagged": [
+      "fl-mcdonalds-french-vanilla-cappuccino-small",
+      "fl-mcdonalds-french-vanilla-cappuccino-medium",
+      "fl-mcdonalds-french-vanilla-cappuccino-large",
+      "fl-mcdonalds-french-vanilla-latte-small",
+      "fl-mcdonalds-french-vanilla-latte-medium",
+      "fl-mcdonalds-french-vanilla-latte-large"
+    ]
+  },
+  "chains": [
+    "Applebee's",
+    "Arby's",
+    "Bob Evans",
+    "Buffalo Wild Wings",
+    "Burger King",
+    "Chick-fil-A",
+    "Chili's",
+    "Chipotle",
+    "Cracker Barrel",
+    "Culver's",
+    "Denny's",
+    "Domino's",
+    "Dunkin'",
+    "Einstein Bros.",
+    "Firehouse Subs",
+    "First Watch",
+    "Five Guys",
+    "Golden Corral",
+    "IHOP",
+    "In-N-Out",
+    "Jersey Mike's",
+    "Jimmy John's",
+    "KFC",
+    "Little Caesars",
+    "LongHorn Steakhouse",
+    "McDonald's",
+    "Olive Garden",
+    "Outback Steakhouse",
+    "P.F. Chang's",
+    "Panda Express",
+    "Panera Bread",
+    "Papa John's",
+    "Perkins",
+    "Pizza Hut",
+    "Pizza Ranch",
+    "Popeyes",
+    "Qdoba",
+    "Red Lobster",
+    "Red Robin",
+    "Sonic",
+    "Starbucks",
+    "Subway",
+    "Taco Bell",
+    "Texas Roadhouse",
+    "The Cheesecake Factory",
+    "Tim Hortons",
+    "Waffle House",
+    "Wendy's",
+    "White Castle"
+  ]
+}
