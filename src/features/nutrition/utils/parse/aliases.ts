@@ -253,6 +253,133 @@ export function fuzzyLabel(label: string, index: AliasIndex): LabelHit | undefin
   return undefined;
 }
 
+/**
+ * Restaurant and brand names from the imported food library, mapped from the way people type
+ * them (lowercase, with or without punctuation) to the chain name stored on each library row.
+ */
+export const BRAND_ALIASES: Record<string, string> = {
+  // Fast food
+  "mcdonald's": "McDonald's",
+  mcdonalds: "McDonald's",
+  mcd: "McDonald's",
+  "mcd's": "McDonald's",
+  "mickey d's": "McDonald's",
+  "burger king": "Burger King",
+  bk: "Burger King",
+  "wendy's": "Wendy's",
+  wendys: "Wendy's",
+  "chick-fil-a": "Chick-fil-A",
+  chickfila: "Chick-fil-A",
+  "chick fil a": "Chick-fil-A",
+  "taco bell": "Taco Bell",
+  popeyes: "Popeyes",
+  "popeye's": "Popeyes",
+  kfc: "KFC",
+  "kentucky fried chicken": "KFC",
+  "culver's": "Culver's",
+  culvers: "Culver's",
+  "five guys": "Five Guys",
+  sonic: "Sonic",
+  "arby's": "Arby's",
+  arbys: "Arby's",
+  "white castle": "White Castle",
+  "in-n-out": "In-N-Out",
+  "in n out": "In-N-Out",
+  innout: "In-N-Out",
+  // Fast casual
+  subway: "Subway",
+  chipotle: "Chipotle",
+  "panda express": "Panda Express",
+  "panera bread": "Panera Bread",
+  panera: "Panera Bread",
+  "jersey mike's": "Jersey Mike's",
+  "jersey mikes": "Jersey Mike's",
+  jerseymikes: "Jersey Mike's",
+  "jimmy john's": "Jimmy John's",
+  "jimmy johns": "Jimmy John's",
+  jimmyjohns: "Jimmy John's",
+  "firehouse subs": "Firehouse Subs",
+  firehouse: "Firehouse Subs",
+  qdoba: "Qdoba",
+  // Pizza
+  "domino's": "Domino's",
+  dominos: "Domino's",
+  "papa john's": "Papa John's",
+  "papa johns": "Papa John's",
+  "little caesars": "Little Caesars",
+  "pizza hut": "Pizza Hut",
+  "pizza ranch": "Pizza Ranch",
+  // Sit-down restaurants
+  perkins: "Perkins",
+  "denny's": "Denny's",
+  dennys: "Denny's",
+  ihop: "IHOP",
+  "waffle house": "Waffle House",
+  "cracker barrel": "Cracker Barrel",
+  "texas roadhouse": "Texas Roadhouse",
+  "outback steakhouse": "Outback Steakhouse",
+  outback: "Outback Steakhouse",
+  "longhorn steakhouse": "LongHorn Steakhouse",
+  longhorn: "LongHorn Steakhouse",
+  "chili's": "Chili's",
+  chilis: "Chili's",
+  "applebee's": "Applebee's",
+  applebees: "Applebee's",
+  "buffalo wild wings": "Buffalo Wild Wings",
+  bww: "Buffalo Wild Wings",
+  "olive garden": "Olive Garden",
+  "red lobster": "Red Lobster",
+  "red robin": "Red Robin",
+  "the cheesecake factory": "The Cheesecake Factory",
+  "cheesecake factory": "The Cheesecake Factory",
+  "p.f. chang's": "P.F. Chang's",
+  "p.f. changs": "P.F. Chang's",
+  "pf chang's": "P.F. Chang's",
+  "pf changs": "P.F. Chang's",
+  "golden corral": "Golden Corral",
+  "bob evans": "Bob Evans",
+  "first watch": "First Watch",
+  // Coffee and breakfast
+  starbucks: "Starbucks",
+  "dunkin'": "Dunkin'",
+  dunkin: "Dunkin'",
+  "dunkin donuts": "Dunkin'",
+  "tim hortons": "Tim Hortons",
+  "einstein bros.": "Einstein Bros.",
+  "einstein bros": "Einstein Bros.",
+  "einstein bagels": "Einstein Bros.",
+};
+
+const BRAND_KEYS = Object.keys(BRAND_ALIASES).sort((a, b) => b.length - a.length);
+const BRAND_BOUNDARY = /[a-z0-9]/;
+
+/**
+ * The chain a line names, matched on whole words so "subway" inside a longer word does not
+ * count. Returns the canonical chain name, or undefined when no imported chain is named.
+ */
+export function findBrand(text: string): string | undefined {
+  const lower = text.toLowerCase();
+  for (const alias of BRAND_KEYS) {
+    let from = 0;
+    for (;;) {
+      const at = lower.indexOf(alias, from);
+      if (at < 0) break;
+      const before = lower[at - 1];
+      const after = lower[at + alias.length];
+      const okBefore = before === undefined || !BRAND_BOUNDARY.test(before);
+      const okAfter = after === undefined || !BRAND_BOUNDARY.test(after);
+      if (okBefore && okAfter) return BRAND_ALIASES[alias];
+      from = at + 1;
+    }
+  }
+  return undefined;
+}
+
+/** Every alias that resolves to one canonical chain name. */
+export function brandAliases(chain: string): string[] {
+  return Object.keys(BRAND_ALIASES).filter((alias) => BRAND_ALIASES[alias] === chain);
+}
+
 /** Label boilerplate: removed from a line before it is read. */
 export const IGNORE_PATTERNS: RegExp[] = [
   /calories from (?:saturated )?fat\s*[:=]?\s*\d*/gi,
