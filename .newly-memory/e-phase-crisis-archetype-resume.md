@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 794a0c52-793b-4dce-87f1-330fb4bd363f
-  modified: 2026-12-26T14:19:26.801Z
+  modified: 2026-12-26T17:13:25.179Z
 ---
 
 v0.14.0-alpha (build 1400) Phase E, committed 0577a84 on dev:
@@ -28,11 +28,15 @@ displayed. Tests: scripts/check-crisis-cooldown.ts (11 clock-injected assertions
 Device-verified (Android emulator, 2026-12-26): with Neurotypical-Default + mental
 module OFF (no Journal card on Log), an Edema & Swelling entry whose "Edema notes" held
 a crisis phrase raised the card with fixed copy, no phrase echo, and the privacy line
-"Not now" dismiss → second matching entry re-raised it → second dismiss. The
-third-entry cooldown suppression (card stays hidden after 2 dismissals + 8h cooldown)
-is asserted in the test script but was NOT device-confirmed — the check ran out of
-device-call budget mid-step. The Daily form on the check device had only the default 8
-fields (no mh_notes), which is why edema notes were the proving surface.
+"Not now" dismiss → second matching entry re-raised it → second dismiss → third
+matching entry STAYED SUPPRESSED (cooldown confirmed on-device; check rebuilt the
+premise from scratch because the emulator's app storage had been wiped between
+sessions — profile "M" and both prior entries were gone, so the agent re-created the
+cycle fresh: card appeared, dismissed, appeared, dismissed, third entry hidden).
+Test entries all deleted afterward; Log tab left empty with no crisis card. The Daily
+form on the check device had only the default 8 fields (no mh_notes), which is why
+edema notes were the proving surface. The crisis card's "Not now" button sits under
+the floating tab bar until scrolled further — minor, consistent with known behavior.
 
 **E2 — Archetype step + resume.** Setup is now 5 steps: archetype → purpose → profile →
 metrics → daily. Archetype (Step 1): Neurotypical-Default (seeds health/labs/fitness) /
