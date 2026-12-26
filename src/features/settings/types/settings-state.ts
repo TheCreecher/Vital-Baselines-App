@@ -29,6 +29,16 @@ export interface SettingsState {
   /** The phrase typed to confirm deleting a profile. */
   deletePhrase: string;
   setDeletePhrase: (phrase: string) => void;
+  /** Save-as-you-go resume state for first-launch setup; null once setup finishes. */
+  setupResume: SetupResume | null;
+  saveSetupResume: (r: SetupResume) => void;
+  clearSetupResume: () => void;
+}
+
+export interface SetupResume {
+  step: 'archetype' | 'purpose' | 'profile' | 'metrics' | 'daily';
+  picked: Purpose[];
+  archetype: SetupArchetype | null;
 }
 
 export interface UIState {
@@ -71,3 +81,6 @@ export interface BodyBasics {
   age?: number;
   activity?: number;
 }
+
+/** The first-launch setup archetype: which card the person picked on Step 1. */
+export type SetupArchetype = 'default' | 'tailored' | 'custom';

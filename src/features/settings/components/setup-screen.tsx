@@ -43,6 +43,7 @@ import {
 import type {
   BodyBasics,
   Purpose,
+  SetupArchetype,
 } from "@/features/settings/types/settings-state";
 import { useLogStore } from "@/features/log/store/log-store";
 import {
@@ -64,10 +65,12 @@ import {
   SECTION_PURPOSE,
   sectionKeys,
 } from "@/features/selection/utils/pick-catalog";
+import { ArchetypeStep } from "@/features/settings/components/archetype-step";
+import { seedPurposesForArchetype } from "@/features/settings/utils/setup-archetype";
 import { cn } from "@/lib/cn";
 import { fadeIn } from "@/lib/motion";
 
-type Step = "purpose" | "profile" | "metrics" | "daily";
+type Step = "archetype" | "purpose" | "profile" | "metrics" | "daily";
 
 /**
  * First launch: step 1 picks what to track, step 2 creates the profile. Nothing is saved until
@@ -159,14 +162,21 @@ function SetupBody({
   const setMetricsPending = useSettingsStore((s) => s.setMetricsPending);
   const setPurposes = useSettingsStore((s) => s.setPurposes);
   const activeID = useProfileStore((s) => s.activeProfileID);
+  const savedResume = useSettingsStore((s) => s.setupResume);
+  const saveSetupResume = useSettingsStore((s) => s.saveSetupResume);
+  const clearSetupResume = useSettingsStore((s) => s.clearSetupResume);
   const [step, setStep] = useState<Step>(
-    startOnMetrics ? "metrics" : "purpose",
+    startOnMetrics ? "metrics" : needsProfile ? (savedResume?.step ?? "archetype") : "purpose",
   );
-  const [picked, setPicked] = useState<Purpose[]>(needsProfile ? [] : current);
+  const [archetype, setArchetype] = useState<SetupArchetype | null>(savedResume?.archetype ?? null);
+  const [picked, setPicked] = useState<Purpose[]>(
+    needsProfile ? (savedResume?.picked ?? []) : current,
+  );
 
   const toPurposeDone = (list: Purpose[]) => {
     setPicked(list);
     if (needsProfile) {
+      saveSetupResume({ step: "profile", picked: list, archetype });
       setStep("profile");
       return;
     }
@@ -184,6 +194,7 @@ function SetupBody({
     useSelectionStore.getState().setKeys(id, defaultKeys(picked));
     setMetricsPending(true);
     finish(picked);
+    saveSetupResume({ step: "metrics", picked, archetype });
     setStep("metrics");
   };
 
@@ -209,10 +220,23 @@ function SetupBody({
       needed.add("health");
     setPurposes(Array.from(needed));
     setMetricsPending(false);
+    clearSetupResume();
     Presets.System.notificationSuccess();
     onDone();
   };
 
+  if (step === "archetype")
+    return (
+      <ArchetypeStep
+        onPick={(a) => {
+          const seeded = seedPurposesForArchetype(a);
+          setArchetype(a);
+          setPicked(seeded);
+          saveSetupResume({ step: "purpose", picked: seeded, archetype: a });
+          setStep("purpose");
+        }}
+      />
+    );
   if (step === "metrics")
     return <MetricsStep profileID={activeID} onDone={() => setStep("daily")} />;
   if (step === "daily")
@@ -265,7 +289,7 @@ function PurposeStep({
             </Text>
             {stepped ? (
               <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
-                Step 1 of 4
+                Step 2 of 5
               </Text>
             ) : null}
           </View>
@@ -425,7 +449,7 @@ function ProfileStep({
             <Icon name="chevron-left" size={24} color={Palette.text} />
           </Pressable>
           <Text className="flex-1 text-xs font-semibold uppercase tracking-wider text-accent">
-            Step 2 of 4
+            Step 3 of 5
           </Text>
         </View>
         <View className="gap-2">
@@ -624,7 +648,7 @@ function MetricsStep({
         contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
       >
         <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Step 3 of 4
+          Step 4 of 5
         </Text>
         <View className="gap-2">
           <Text className="text-3xl font-bold text-foreground">
@@ -674,7 +698,7 @@ function DailyFormStep({
         contentContainerClassName="px-5 pt-safe-offset-4 pb-6 gap-6"
       >
         <Text className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Step 4 of 4
+          Step 5 of 5
         </Text>
         <View className="gap-2">
           <Text className="text-3xl font-bold text-foreground">

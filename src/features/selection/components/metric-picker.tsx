@@ -88,7 +88,7 @@ function CategoryCard({ cat, keys, profileID }: { cat: PickCategory; keys: strin
   };
 
   return (
-    <Card compact className="px-3">
+    <Card compact className="gap-0 px-3 py-2">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${cat.title}, ${count} of ${cat.items.length} selected`}
@@ -100,7 +100,7 @@ function CategoryCard({ cat, keys, profileID }: { cat: PickCategory; keys: strin
             setDirty(false);
           }
         }}
-        className="flex-row items-center gap-2.5">
+        className="flex-row items-center gap-2.5 py-1.5">
         <View className="flex-1 gap-0.5">
           <Text className="text-base font-semibold text-foreground">{cat.title}</Text>
           <Text className="text-xs text-muted">

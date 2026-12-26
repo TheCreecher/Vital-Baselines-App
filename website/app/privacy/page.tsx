@@ -95,6 +95,9 @@ export default function PrivacyPage() {
           <li>
             <strong>Files</strong> are only accessed when you choose a lab report, Oura export or backup file to open.
           </li>
+          <li>
+            <strong>Backups and exports.</strong> Export and share buttons ask for your face, fingerprint or device passcode first. The exported JSON and CSV files themselves are not encrypted — anyone who can open the file can read it. Keep exported backups somewhere only you can access, and delete them when you no longer need them.
+          </li>
         </ul>
       </Block>
 
