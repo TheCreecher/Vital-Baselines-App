@@ -3,6 +3,7 @@ import {
   CRISIS_MAX_DISMISSALS,
   crisisInCooldown,
   emptyCrisisState,
+  logEntryText,
   matchCrisis,
   recordCrisisDismissal,
   recordCrisisHandled,
@@ -98,6 +99,18 @@ check('handled list caps at 50 and keeps the most recent entries', () => {
   assertEq(s.handled.length, 50, 'capped at 50');
   assert(!shouldShowCrisis(s, 'e59'), 'most recent still known');
   assert(shouldShowCrisis(s, 'e0'), 'oldest dropped from the cap');
+});
+
+check('logEntryText joins string values only', () => {
+  const text = logEntryText({ bp_sys: 120, bp_dia: 80, mh_notes: 'rough day,  no reason to live ', tags: undefined });
+  assert(text.includes('rough day,  no reason to live'), 'text values joined');
+  assert(!text.includes('120'), 'numbers stay out');
+  assert(!text.includes('bp_sys'), 'keys stay out');
+});
+
+check('logEntryText skips empty/whitespace values', () => {
+  const text = logEntryText({ a: '  ', b: '', c: 'ok' });
+  assertEq(text, 'ok', 'only non-empty strings join');
 });
 
 check('constants', () => {

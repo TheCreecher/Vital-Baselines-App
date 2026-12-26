@@ -24,8 +24,8 @@ import { measureDue } from '@/features/log/utils/cadence';
 import { SECTION_HOME } from '@/features/log/utils/catalog';
 import { draftDay } from '@/features/log/utils/day-totals';
 import { QUICK_FORMS, QUICK_HUBS, type QuickFormID } from '@/features/log/utils/quick-forms';
-import { JournalWithCrisis } from '@/features/mind/components/journal-with-crisis';
 import { JournalCard } from '@/features/mind/components/journal-card';
+import { CrisisCardHost } from '@/features/mind/components/crisis-card-host';
 import { useSectionVisible } from '@/features/selection/hooks/use-section-visible';
 import { useSelection } from '@/features/selection/store/selection-store';
 import { useSettingsStore, useUIStore } from '@/features/settings/store/settings-store';
@@ -155,7 +155,8 @@ export default function LogScreen() {
       {showSession ? <SessionContextCard draft={draft} entries={entries} profileID={profile.id} now={now} lastMealAt={lastMeal} /> : null}
       <DoseCard profileID={profile.id} day={draftDay(draft.measuredAt, now)} today={today} />
       {wearableVisible ? <OuraCard profileID={profile.id} /> : null}
-      {showJournal ? <JournalWithCrisis profileID={profile.id} /> : null}
+      {showJournal ? <JournalCard profileID={profile.id} /> : null}
+      <CrisisCardHost profileID={profile.id} />
       <DisclaimerFooter />
 
       <QuickLogSheet

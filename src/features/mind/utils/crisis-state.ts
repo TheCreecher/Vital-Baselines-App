@@ -1,11 +1,12 @@
 /**
- * Local-only 988 support card state machine for journal entries: phrase matching,
+ * Local-only 988 support card state machine for journal entries and saved log-entry
+ * text (Daily/Mind form notes, symptom notes, custom text fields): phrase matching,
  * dismissals, cooldown. Pure functions, no react-native imports — check scripts
  * run these directly under bun.
  */
 
 export interface CrisisState {
-  /** Entry IDs already shown the card, so editing an old entry never re-fires it. */
+  /** Source row IDs already shown the card, so editing an old row never re-fires it. */
   handled: string[];
   /** ISO timestamps of card dismissals, kept only within the 8-hour window. */
   dismissals: string[];
@@ -33,15 +34,15 @@ export function crisisInCooldown(state: CrisisState, now = Date.now()): boolean 
   return now < new Date(state.cooldownUntil).getTime();
 }
 
-/** A fresh match may show the card unless this entry was already handled or cooldown is running. */
-export function shouldShowCrisis(state: CrisisState, entryID: string, now = Date.now()): boolean {
+/** A fresh match may show the card unless this row was already handled or cooldown is running. */
+export function shouldShowCrisis(state: CrisisState, rowID: string, now = Date.now()): boolean {
   if (crisisInCooldown(state, now)) return false;
-  return !state.handled.includes(entryID);
+  return !state.handled.includes(rowID);
 }
 
-/** Records that an entry was shown the card, so editing it later never re-fires. */
-export function recordCrisisHandled(state: CrisisState, entryID: string): CrisisState {
-  return { ...pruneCrisis(state), handled: [...state.handled, entryID].slice(-HANDLED_CAP) };
+/** Records that a row was shown the card, so editing it later never re-fires. */
+export function recordCrisisHandled(state: CrisisState, rowID: string): CrisisState {
+  return { ...pruneCrisis(state), handled: [...state.handled, rowID].slice(-HANDLED_CAP) };
 }
 
 /**
@@ -58,7 +59,7 @@ export function recordCrisisDismissal(state: CrisisState, now = Date.now()): Cri
 }
 
 /**
- * Unambiguous crisis phrases, matched case-insensitively anywhere in the entry text.
+ * Unambiguous crisis phrases, matched case-insensitively anywhere in the saved text.
  * Intentionally short: a missed match is worse than a rare false positive.
  */
 export const CRISIS_PHRASES: string[] = [
@@ -97,4 +98,16 @@ export function matchCrisis(text: string): CrisisMatch {
     if (norm.includes(phrase)) return { hit: true, phrase };
   }
   return { hit: false };
+}
+
+/**
+ * Joins every free-text value of a saved log entry so matching sees one line, the way
+ * the person wrote it. Only string values join; numbers and toggles stay out.
+ */
+export function logEntryText(values: Record<string, unknown>): string {
+  const parts: string[] = [];
+  for (const v of Object.values(values)) {
+    if (typeof v === 'string' && v.trim()) parts.push(v.trim());
+  }
+  return parts.join(' ');
 }
