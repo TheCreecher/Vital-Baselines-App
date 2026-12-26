@@ -73,7 +73,9 @@ function DrinkSheetBody({ onClose, profileID, meal, defaultAt, savedDrinks, rece
     setName(v);
     if (kindTouched) return;
     const kind = guessKind(v);
-    setDraft({ ...draft, kind, waterBased: kindDef(kind).waterBased });
+    if (kind !== draft.kind || kindDef(kind).waterBased !== draft.waterBased) {
+      setDraft((d) => ({ ...d, kind, waterBased: kindDef(kind).waterBased }));
+    }
   };
 
   const save = () => {
